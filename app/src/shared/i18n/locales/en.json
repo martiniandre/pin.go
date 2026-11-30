@@ -1,0 +1,19 @@
+{
+  "app": {
+    "name": "pin.go",
+    "tagline": "Take care of your water drop by staying consistent with logging water."
+  },
+  "common": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "offlineNotice": "No connection. Your log is saved and will sync when you are back online.",
+    "cancel": "Cancel",
+    "continue": "Continue",
+    "back": "Back"
+  },
+  "tabs": {
+    "home": "Home",
+    "history": "History",
+    "profile": "Profile"
+  }
+}

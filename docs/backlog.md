@@ -3,7 +3,7 @@
 Ordem sugerida de construção. O orquestrador marca `[x]` quando a entrega passa pelo `qa-reviewer`. Cada fase pode virar um `/orquestrar`.
 
 ## Fase 0 — Base
-- [ ] `/bootstrap`: app Expo e API FastAPI vazios, Postgres e Redis no Docker, CI com lint, tipos e testes
+- [x] `/bootstrap`: app Expo e API FastAPI vazios, Postgres e Redis no Docker, CI com lint, tipos e testes
 - [ ] Tema com os tokens de `design/tokens.md` e componentes base em `shared/ui` (botão, card, chip, campo, barra de progresso, navegação de 3 abas)
 
 ## Fase 1 — Conta (RF-01, RF-03, RF-04)

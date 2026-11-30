@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "pin.go",
+    "slug": "pingo",
+    "version": "0.1.0",
+    "scheme": "pingo",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.pingo.mobile"
+    },
+    "android": {
+      "package": "app.pingo.mobile",
+      "edgeToEdgeEnabled": true
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-localization",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

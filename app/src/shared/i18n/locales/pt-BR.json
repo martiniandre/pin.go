@@ -1,0 +1,19 @@
+{
+  "app": {
+    "name": "pin.go",
+    "tagline": "Cuide da sua gota mantendo a constância de registrar água."
+  },
+  "common": {
+    "loading": "Carregando…",
+    "retry": "Tentar de novo",
+    "offlineNotice": "Sem conexão. O registro fica guardado e sobe quando voltar.",
+    "cancel": "Cancelar",
+    "continue": "Continuar",
+    "back": "Voltar"
+  },
+  "tabs": {
+    "home": "Início",
+    "history": "Histórico",
+    "profile": "Perfil"
+  }
+}
