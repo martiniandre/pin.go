@@ -26,7 +26,7 @@ export default function GoalRoute() {
   return (
     <GoalScreen
       onNavigateToHome={() => {
-        router.replace('/(tabs)/home');
+        router.replace('/(auth)/notifications');
       }}
     />
   );

@@ -19,6 +19,7 @@ import type {
   AccountDeletionResponse,
   AccountExportResponse,
   AccountProfileResponse,
+  AccountProfileUpdateRequest,
   AuthSessionResponse,
   ConsentListResponse,
   EmailVerifyResponse,
@@ -61,6 +62,7 @@ export interface AuthContextValue {
   verifyEmail: (token: string) => Promise<EmailVerifyResponse>;
   submitRequiredConsents: () => Promise<ConsentListResponse>;
   refreshProfile: () => Promise<AccountProfileResponse>;
+  updateAccountProfile: (input: AccountProfileUpdateRequest) => Promise<AccountProfileResponse>;
   exportAccountData: () => Promise<AccountExportResponse>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<AccountDeletionResponse>;
@@ -350,6 +352,15 @@ export function AuthProvider({
     return profile;
   }, [apiClient]);
 
+  const updateAccountProfile = useCallback(
+    async (input: AccountProfileUpdateRequest) => {
+      const updatedUser = await apiClient.updateAccountProfile(input);
+      setUser(updatedUser);
+      return updatedUser;
+    },
+    [apiClient],
+  );
+
   const exportAccountData = useCallback(() => {
     return apiClient.exportAccount();
   }, [apiClient]);
@@ -403,6 +414,7 @@ export function AuthProvider({
       verifyEmail,
       submitRequiredConsents,
       refreshProfile,
+      updateAccountProfile,
       exportAccountData,
       signOut,
       deleteAccount,
@@ -422,6 +434,7 @@ export function AuthProvider({
       verifyEmail,
       submitRequiredConsents,
       refreshProfile,
+      updateAccountProfile,
       exportAccountData,
       signOut,
       deleteAccount,

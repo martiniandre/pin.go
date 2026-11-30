@@ -16,6 +16,7 @@ export {
   usePendingLogsCount,
   usePetQuery,
   useSyncPendingLogs,
+  useUpdateContainersMutation,
   useUpdateGoalMutation,
   useUpdatePetMutation,
   waterLogQueryKeys,

@@ -7,6 +7,7 @@ import type {
   AccountDeletionResponse,
   AccountExportResponse,
   AccountProfileResponse,
+  AccountProfileUpdateRequest,
   ApiErrorCode,
   ApiErrorPayload,
   AuthSessionResponse,
@@ -27,7 +28,12 @@ import type {
   PetEventsAckRequest,
   PetResponse,
   PetUpdateRequest,
+  PushTokenDeleteResponse,
+  PushTokenRegisterRequest,
+  PushTokenResponse,
   RefreshTokenRequest,
+  ReminderSettingsResponse,
+  ReminderSettingsUpdateRequest,
   TokenPairResponse,
   WaterLogCreateRequest,
   WaterLogCreateResponse,
@@ -52,6 +58,7 @@ const KNOWN_API_ERROR_CODES: readonly ApiErrorCode[] = [
   'ACCOUNT_DELETED',
   'MISSING_REQUIRED_CONSENTS',
   'PREMIUM_REQUIRED',
+  'REMINDER_LIMIT_EXCEEDED',
   'UNAUTHORIZED',
   'VALIDATION_ERROR',
   'FUTURE_DATE',
@@ -114,6 +121,7 @@ export interface AccountApiClient {
   refresh(request: RefreshTokenRequest): Promise<TokenPairResponse>;
   logout(request: LogoutRequest): Promise<LogoutResponse>;
   getMe(): Promise<AccountProfileResponse>;
+  updateAccountProfile(request: AccountProfileUpdateRequest): Promise<AccountProfileResponse>;
   submitConsents(request: ConsentSubmitRequest): Promise<ConsentListResponse>;
   exportAccount(): Promise<AccountExportResponse>;
   deleteAccount(): Promise<AccountDeletionResponse>;
@@ -129,6 +137,10 @@ export interface AccountApiClient {
   updateGoal(request: GoalUpdateRequest): Promise<GoalResponse>;
   getContainers(): Promise<ContainerPresetsResponse>;
   updateContainers(request: ContainerPresetsUpdateRequest): Promise<ContainerPresetsResponse>;
+  getReminders(): Promise<ReminderSettingsResponse>;
+  updateReminders(request: ReminderSettingsUpdateRequest): Promise<ReminderSettingsResponse>;
+  registerPushToken(request: PushTokenRegisterRequest): Promise<PushTokenResponse>;
+  deletePushToken(token: string): Promise<PushTokenDeleteResponse>;
 }
 
 export type AppApiClient = AccountApiClient;
@@ -251,6 +263,15 @@ export class HttpAccountApiClient implements AccountApiClient {
     return this.request<AccountProfileResponse>({
       method: 'GET',
       path: '/v1/me',
+      requiresAuth: true,
+    });
+  }
+
+  updateAccountProfile(request: AccountProfileUpdateRequest): Promise<AccountProfileResponse> {
+    return this.request<AccountProfileResponse>({
+      method: 'PATCH',
+      path: '/v1/me',
+      body: request,
       requiresAuth: true,
     });
   }
@@ -386,6 +407,40 @@ export class HttpAccountApiClient implements AccountApiClient {
       method: 'PUT',
       path: '/v1/containers',
       body: request,
+      requiresAuth: true,
+    });
+  }
+
+  getReminders(): Promise<ReminderSettingsResponse> {
+    return this.request<ReminderSettingsResponse>({
+      method: 'GET',
+      path: '/v1/reminders',
+      requiresAuth: true,
+    });
+  }
+
+  updateReminders(request: ReminderSettingsUpdateRequest): Promise<ReminderSettingsResponse> {
+    return this.request<ReminderSettingsResponse>({
+      method: 'PUT',
+      path: '/v1/reminders',
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
+  registerPushToken(request: PushTokenRegisterRequest): Promise<PushTokenResponse> {
+    return this.request<PushTokenResponse>({
+      method: 'POST',
+      path: '/v1/push-tokens',
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
+  deletePushToken(token: string): Promise<PushTokenDeleteResponse> {
+    return this.request<PushTokenDeleteResponse>({
+      method: 'DELETE',
+      path: `/v1/push-tokens/${encodeURIComponent(token)}`,
       requiresAuth: true,
     });
   }

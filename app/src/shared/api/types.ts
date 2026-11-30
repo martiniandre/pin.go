@@ -248,6 +248,56 @@ export interface HistoryResponse {
   today_logs: WaterLogItem[];
 }
 
+export type ReminderKind = 'fixed' | 'interval' | 'smart';
+
+export interface ReminderSettingsResponse {
+  enabled: boolean;
+  kind: ReminderKind;
+  times: string[];
+  interval_minutes: number;
+  interval_start: string;
+  interval_end: string;
+  quiet_start: string;
+  quiet_end: string;
+  max_per_day: number;
+  max_allowed_per_day: number;
+}
+
+export interface ReminderSettingsUpdateRequest {
+  enabled?: boolean;
+  kind?: ReminderKind;
+  times?: string[];
+  interval_minutes?: number;
+  interval_start?: string;
+  interval_end?: string;
+  quiet_start?: string;
+  quiet_end?: string;
+  max_per_day?: number;
+}
+
+export type PushPlatform = 'ios' | 'android' | 'web';
+
+export interface PushTokenRegisterRequest {
+  token: string;
+  platform: PushPlatform;
+}
+
+export interface PushTokenResponse {
+  id: string;
+  token: string;
+  platform: PushPlatform;
+  created_at: string;
+}
+
+export interface PushTokenDeleteResponse {
+  deleted: boolean;
+}
+
+export interface AccountProfileUpdateRequest {
+  timezone?: string;
+  display_name?: string;
+}
+
 export type ApiErrorCode =
   | 'INVALID_CREDENTIALS'
   | 'EMAIL_ALREADY_EXISTS'
@@ -258,6 +308,7 @@ export type ApiErrorCode =
   | 'ACCOUNT_DELETED'
   | 'MISSING_REQUIRED_CONSENTS'
   | 'PREMIUM_REQUIRED'
+  | 'REMINDER_LIMIT_EXCEEDED'
   | 'UNAUTHORIZED'
   | 'VALIDATION_ERROR'
   | 'FUTURE_DATE'

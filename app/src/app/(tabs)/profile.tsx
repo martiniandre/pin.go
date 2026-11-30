@@ -8,6 +8,9 @@ export default function ProfileTabRoute() {
 
   return (
     <ProfileScreen
+      onNavigateToReminders={() => {
+        router.push('/reminders');
+      }}
       onNavigateToDeleteAccount={() => {
         router.push('/delete-account');
       }}

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useRemindersQuery } from '@/features/reminders';
 import {
   formatVolumeNumber,
   useContainersQuery,
@@ -14,6 +15,11 @@ import { theme } from '@/shared/theme/tokens';
 import { Card, Chip, ListRow, NoticeBanner, SkeletonBlock } from '@/shared/ui';
 
 import { HealthNoticeModal } from '../components/HealthNoticeModal';
+import {
+  ContainersEditModal,
+  GoalEditModal,
+  TimezoneEditModal,
+} from '../components/ProfileSettingsModals';
 import {
   BellIcon,
   DownloadIcon,
@@ -30,6 +36,7 @@ import { VerifyEmailModal } from '../components/VerifyEmailModal';
 import { formatTimezoneLabel, getUserInitial } from '../utils/formatters';
 
 export interface ProfileScreenProps {
+  onNavigateToReminders?: () => void;
   onNavigateToDeleteAccount?: () => void;
   onSignedOut?: () => void;
 }
@@ -45,6 +52,7 @@ interface FeedbackState {
  * Screen 14 (Perfil): faithful to Profile.html with health notice (RF-32), free JSON export (RF-04), delete entry, and sign-out.
  */
 export function ProfileScreen({
+  onNavigateToReminders,
   onNavigateToDeleteAccount,
   onSignedOut,
 }: ProfileScreenProps) {
@@ -56,14 +64,19 @@ export function ProfileScreen({
     hydrationError,
     dismissReactivationNotice,
     retryHydration,
+    updateAccountProfile,
     exportAccountData,
     signOut,
   } = useAuth();
   const goalQuery = useGoalQuery();
   const containersQuery = useContainersQuery();
+  const remindersQuery = useRemindersQuery();
 
   const [healthNoticeVisible, setHealthNoticeVisible] = useState(false);
   const [verifyModalVisible, setVerifyModalVisible] = useState(false);
+  const [goalModalVisible, setGoalModalVisible] = useState(false);
+  const [containersModalVisible, setContainersModalVisible] = useState(false);
+  const [timezoneModalVisible, setTimezoneModalVisible] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [topFeedback, setTopFeedback] = useState<Omit<FeedbackState, 'retryTarget'> | null>(null);
@@ -167,10 +180,11 @@ export function ProfileScreen({
   const goalValueLabel = goalQuery.data
     ? `${formatVolumeNumber(goalQuery.data.goal_ml, i18n.language)} ml`
     : t('common.comingSoon');
-  const cupVolume = containersQuery.data?.items.find((item) => item.kind === 'cup')?.volume_ml;
-  const bottleVolume = containersQuery.data?.items.find(
-    (item) => item.kind === 'bottle',
-  )?.volume_ml;
+  const cupPreset = containersQuery.data?.items.find((item) => item.kind === 'cup');
+  const bottlePreset = containersQuery.data?.items.find((item) => item.kind === 'bottle');
+  const cupVolume = cupPreset?.volume_ml;
+  const bottleVolume = bottlePreset?.volume_ml;
+  const defaultContainerKind = bottlePreset?.is_default ? 'bottle' : 'cup';
   const containersValueLabel =
     cupVolume !== undefined && bottleVolume !== undefined
       ? t('profile.containersValue', {
@@ -178,6 +192,16 @@ export function ProfileScreen({
           bottle: formatVolumeNumber(bottleVolume, i18n.language),
         })
       : t('common.comingSoon');
+  const remindersValueLabel = remindersQuery.data
+    ? remindersQuery.data.enabled
+      ? t('profile.remindersSummaryCount', {
+          count:
+            remindersQuery.data.kind === 'fixed'
+              ? remindersQuery.data.times.length
+              : remindersQuery.data.max_per_day,
+        })
+      : t('profile.remindersSummaryOff')
+    : t('common.comingSoon');
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
@@ -247,7 +271,7 @@ export function ProfileScreen({
             label={t('profile.rows.dailyGoal')}
             leftIcon={<TargetIcon />}
             value={goalValueLabel}
-            onPress={() => handleUpcomingPress(t('profile.rows.dailyGoal'))}
+            onPress={() => setGoalModalVisible(true)}
             testID="profile-row-goal"
           />
           <ListRow
@@ -255,15 +279,17 @@ export function ProfileScreen({
             leftIcon={<RulerIcon />}
             value={containersValueLabel}
             showDivider
-            onPress={() => handleUpcomingPress(t('profile.rows.containers'))}
+            onPress={() => setContainersModalVisible(true)}
             testID="profile-row-containers"
           />
           <ListRow
             label={t('profile.rows.reminders')}
             leftIcon={<BellIcon />}
-            value={t('common.comingSoon')}
+            value={remindersValueLabel}
             showDivider
-            onPress={() => handleUpcomingPress(t('profile.rows.reminders'))}
+            onPress={() => {
+              onNavigateToReminders?.();
+            }}
             testID="profile-row-reminders"
           />
           <ListRow
@@ -287,7 +313,7 @@ export function ProfileScreen({
             label={t('profile.rows.timezone')}
             leftIcon={<GlobeIcon />}
             value={timezoneLabel}
-            showChevron={false}
+            onPress={() => setTimezoneModalVisible(true)}
             testID="profile-row-timezone"
           />
           <ListRow
@@ -356,6 +382,37 @@ export function ProfileScreen({
       <HealthNoticeModal
         visible={healthNoticeVisible}
         onClose={() => setHealthNoticeVisible(false)}
+      />
+
+      <GoalEditModal
+        visible={goalModalVisible}
+        initialGoalMl={goalQuery.data?.goal_ml ?? 2000}
+        safetyCapMl={goalQuery.data?.safety_cap_ml ?? 4000}
+        onClose={() => setGoalModalVisible(false)}
+        onSaved={() => {
+          setTopFeedback({ variant: 'success', message: t('profile.savedSuccess') });
+        }}
+      />
+
+      <ContainersEditModal
+        visible={containersModalVisible}
+        initialCupMl={cupVolume ?? 250}
+        initialBottleMl={bottleVolume ?? 500}
+        initialDefaultKind={defaultContainerKind}
+        onClose={() => setContainersModalVisible(false)}
+        onSaved={() => {
+          setTopFeedback({ variant: 'success', message: t('profile.savedSuccess') });
+        }}
+      />
+
+      <TimezoneEditModal
+        visible={timezoneModalVisible}
+        currentTimezone={user?.timezone ?? 'America/Sao_Paulo'}
+        onSelectTimezone={async (tz) => {
+          await updateAccountProfile({ timezone: tz });
+          setTopFeedback({ variant: 'success', message: t('profile.savedSuccess') });
+        }}
+        onClose={() => setTimezoneModalVisible(false)}
       />
 
       <VerifyEmailModal

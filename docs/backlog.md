@@ -23,8 +23,8 @@ Ordem sugerida de construção. O orquestrador marca `[x]` quando a entrega pass
 - [x] App: telas 12 Perdeu uma vida, 13 Desmaiado, 10 Histórico
 
 ## Fase 4 — Lembretes (RF-40 a RF-43)
-- [ ] Backend: lembretes, horário silencioso, limite diário, push pelo Expo
-- [ ] App: telas 5 Permitir avisos, 15 Lembretes, 14 Perfil
+- [x] Backend: lembretes, horário silencioso, limite diário, push pelo Expo
+- [x] App: telas 5 Permitir avisos, 15 Lembretes, 14 Perfil
 
 ## Fase 5 — Widget e atalhos (RF-25, RF-26)
 - [ ] Módulo nativo: WidgetKit e Glance com App Group compartilhado

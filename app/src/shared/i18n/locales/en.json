@@ -75,6 +75,7 @@
     "RETRO_LIMIT": "You can only log entries for today or yesterday.",
     "GOAL_ABOVE_CAP": "Daily hydration goal exceeds the safety cap.",
     "GOAL_BELOW_MIN": "Minimum daily hydration goal is 500 ml.",
+    "REMINDER_LIMIT_EXCEEDED": "The maximum limit is 6 reminders per day.",
     "WATER_LOG_NOT_FOUND": "This water log was not found or was already removed.",
     "PET_NOT_FOUND": "Could not load your pet details right now.",
     "NETWORK_ERROR": "No connection right now. Please check your internet and try again.",
@@ -343,7 +344,67 @@
       "errorTitle": "Could not export right now"
     },
     "signOutConfirm": "Sign out",
-    "loadError": "Could not refresh your profile right now."
+    "loadError": "Could not refresh your profile right now.",
+    "remindersSummaryOff": "Off",
+    "remindersSummaryCount": "{{count}} per day",
+    "saveButton": "Save",
+    "savedSuccess": "Changes saved.",
+    "goalModal": {
+      "title": "Daily goal",
+      "subtitle": "Adjust your personal reference. For your pet, one logged glass already counts the day."
+    },
+    "containersModal": {
+      "title": "Cup and bottle",
+      "cupLabel": "Cup (ml)",
+      "bottleLabel": "Bottle (ml)",
+      "defaultLabel": "Default container",
+      "cupOption": "Cup",
+      "bottleOption": "Bottle",
+      "invalidRange": "Choose a value between 50 ml and 2,000 ml."
+    },
+    "timezoneModal": {
+      "title": "Timezone",
+      "subtitle": "Day rollover and reminder times follow the selected timezone."
+    }
+  },
+  "notifications": {
+    "step": "STEP 4 OF 4",
+    "title": "Want {{name}} to remind you?",
+    "subtitle": "Short, gentle reminders, at most 6 per day, never overnight.",
+    "exampleNow": "now",
+    "exampleBody": "Time for a glass of water? {{name}} is happy to keep you company.",
+    "exampleHint": "Example reminder. Schedule and limit can be changed in Profile.",
+    "allowButton": "Allow reminders",
+    "notNowButton": "Not now"
+  },
+  "reminders": {
+    "title": "Reminders",
+    "enabledLabel": "Reminders on",
+    "deniedTitle": "Notifications blocked on device",
+    "deniedBody": "To receive reminders, enable notifications in your device settings.",
+    "openSettings": "Open settings",
+    "kindTabListLabel": "Reminder type",
+    "kindFixed": "Fixed times",
+    "kindInterval": "Interval",
+    "removeTimeLabel": "Remove {{time}}",
+    "addTime": "Add time",
+    "maxTimesReached": "You reached the maximum of 6 reminders per day.",
+    "addTimeModalTitle": "Choose a time",
+    "intervalLabel": "How often",
+    "intervalOption": "Every {{hours}}h",
+    "intervalWindowLabel": "Between {{start}} and {{end}}",
+    "quietHoursLabel": "Do not disturb",
+    "quietHoursValue": "{{start}} to {{end}}",
+    "quietModalTitle": "Quiet hours",
+    "quietModalHint": "No reminders are sent during quiet hours. Life notices are also never sent overnight.",
+    "maxPerDayLabel": "Max per day",
+    "maxPerDayValue": "{{count}} alerts",
+    "decreaseMaxLabel": "Decrease max per day",
+    "increaseMaxLabel": "Increase max per day",
+    "smartTitle": "Smart reminders",
+    "smartSubtitle": "More reminders on hot days and matched to your rhythm",
+    "smartNotice": "Smart weather and routine reminders are part of the upcoming Premium plan.",
+    "savedNotice": "Reminders updated."
   },
   "deleteAccount": {
     "title": "Delete account",

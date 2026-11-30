@@ -75,6 +75,7 @@
     "RETRO_LIMIT": "Só é possível registrar algo de hoje ou de ontem.",
     "GOAL_ABOVE_CAP": "A meta diária passou do teto de segurança.",
     "GOAL_BELOW_MIN": "A meta diária mínima é de 500 ml.",
+    "REMINDER_LIMIT_EXCEEDED": "O limite máximo é de 6 avisos por dia.",
     "WATER_LOG_NOT_FOUND": "Esse registro não foi encontrado ou já foi removido.",
     "PET_NOT_FOUND": "Não encontramos os dados do seu pet agora.",
     "NETWORK_ERROR": "Sem conexão no momento. Verifique sua internet e tente de novo.",
@@ -343,7 +344,67 @@
       "errorTitle": "Não foi possível exportar agora"
     },
     "signOutConfirm": "Sair da conta",
-    "loadError": "Não foi possível atualizar seu perfil agora."
+    "loadError": "Não foi possível atualizar seu perfil agora.",
+    "remindersSummaryOff": "Desligados",
+    "remindersSummaryCount": "{{count}} por dia",
+    "saveButton": "Salvar",
+    "savedSuccess": "Alterações salvas.",
+    "goalModal": {
+      "title": "Meta diária",
+      "subtitle": "Ajuste sua referência diária. Para o pet, um copo registrado já conta o dia."
+    },
+    "containersModal": {
+      "title": "Copo e garrafa",
+      "cupLabel": "Copo (ml)",
+      "bottleLabel": "Garrafa (ml)",
+      "defaultLabel": "Recipiente padrão",
+      "cupOption": "Copo",
+      "bottleOption": "Garrafa",
+      "invalidRange": "Escolha um valor entre 50 ml e 2.000 ml."
+    },
+    "timezoneModal": {
+      "title": "Fuso horário",
+      "subtitle": "A virada do dia e os horários dos lembretes seguem o fuso escolhido."
+    }
+  },
+  "notifications": {
+    "step": "PASSO 4 DE 4",
+    "title": "Quer que o {{name}} te lembre?",
+    "subtitle": "Avisos curtos e gentis, no máximo 6 por dia, nunca de madrugada.",
+    "exampleNow": "agora",
+    "exampleBody": "Hora de um copinho? O {{name}} topa te acompanhar.",
+    "exampleHint": "Exemplo de aviso. Horários e limite mudam no Perfil.",
+    "allowButton": "Permitir avisos",
+    "notNowButton": "Agora não"
+  },
+  "reminders": {
+    "title": "Lembretes",
+    "enabledLabel": "Lembretes ligados",
+    "deniedTitle": "Avisos bloqueados no aparelho",
+    "deniedBody": "Para receber lembretes, libere as notificações nos ajustes do aparelho.",
+    "openSettings": "Abrir ajustes",
+    "kindTabListLabel": "Tipo de lembrete",
+    "kindFixed": "Horários fixos",
+    "kindInterval": "Intervalo",
+    "removeTimeLabel": "Remover {{time}}",
+    "addTime": "Adicionar horário",
+    "maxTimesReached": "Você atingiu o máximo de 6 horários por dia.",
+    "addTimeModalTitle": "Escolher horário",
+    "intervalLabel": "A cada quanto tempo",
+    "intervalOption": "A cada {{hours}}h",
+    "intervalWindowLabel": "Entre {{start}} e {{end}}",
+    "quietHoursLabel": "Não incomodar",
+    "quietHoursValue": "{{start}} às {{end}}",
+    "quietModalTitle": "Horário silencioso",
+    "quietModalHint": "Nenhum aviso sai durante esse horário. Avisos de vida também nunca saem de madrugada.",
+    "maxPerDayLabel": "Máximo por dia",
+    "maxPerDayValue": "{{count}} avisos",
+    "decreaseMaxLabel": "Diminuir máximo por dia",
+    "increaseMaxLabel": "Aumentar máximo por dia",
+    "smartTitle": "Lembretes inteligentes",
+    "smartSubtitle": "Mais avisos em dia quente e no seu ritmo",
+    "smartNotice": "Lembretes inteligentes por clima e rotina fazem parte do plano Premium da próxima fase.",
+    "savedNotice": "Lembretes atualizados."
   },
   "deleteAccount": {
     "title": "Excluir conta",

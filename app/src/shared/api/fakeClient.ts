@@ -3,6 +3,7 @@ import type {
   AccountDeletionResponse,
   AccountExportResponse,
   AccountProfileResponse,
+  AccountProfileUpdateRequest,
   AuthSessionResponse,
   ConsentListResponse,
   ConsentRecord,
@@ -25,7 +26,12 @@ import type {
   PetEventsAckRequest,
   PetResponse,
   PetUpdateRequest,
+  PushTokenDeleteResponse,
+  PushTokenRegisterRequest,
+  PushTokenResponse,
   RefreshTokenRequest,
+  ReminderSettingsResponse,
+  ReminderSettingsUpdateRequest,
   TokenPairResponse,
   WaterLogCreateRequest,
   WaterLogCreateResponse,
@@ -41,6 +47,7 @@ export interface FakeAccountApiClientOptions {
   initialPet?: PetResponse | null;
   initialGoal?: GoalResponse | null;
   initialContainers?: ContainerPresetItem[] | null;
+  initialReminders?: ReminderSettingsResponse | null;
   initialWaterLogs?: WaterLogItem[];
   initialHistoryItems?: HistoryDayItem[];
   isNewUserOnOAuth?: boolean;
@@ -165,6 +172,28 @@ export function buildDefaultContainers(): ContainerPresetItem[] {
   ];
 }
 
+export function buildFakeReminders(
+  overrides: Partial<ReminderSettingsResponse> = {},
+): ReminderSettingsResponse {
+  return {
+    enabled: true,
+    kind: 'fixed',
+    times: ['09:00', '11:30', '14:00', '16:30', '19:00'],
+    interval_minutes: 120,
+    interval_start: '09:00',
+    interval_end: '20:00',
+    quiet_start: '22:00',
+    quiet_end: '08:00',
+    max_per_day: 6,
+    max_allowed_per_day: 6,
+    ...overrides,
+  };
+}
+
+function isValidTimeHHmm(value: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
 /**
  * In-memory deterministic fake client implementing AccountApiClient for Jest tests and offline previews.
  */
@@ -173,6 +202,8 @@ export class FakeAccountApiClient implements AccountApiClient {
   pet: PetResponse;
   goal: GoalResponse;
   containers: ContainerPresetItem[];
+  reminders: ReminderSettingsResponse;
+  pushTokens: PushTokenResponse[] = [];
   waterLogs: WaterLogItem[];
   historyItemsOverride?: HistoryDayItem[];
   isNewUserOnOAuth: boolean;
@@ -193,6 +224,7 @@ export class FakeAccountApiClient implements AccountApiClient {
         safety_cap_ml: this.pet.today.safety_cap_ml,
       });
     this.containers = options.initialContainers ?? buildDefaultContainers();
+    this.reminders = options.initialReminders ?? buildFakeReminders();
     this.waterLogs = [...(options.initialWaterLogs ?? [])];
     this.historyItemsOverride = options.initialHistoryItems
       ? [...options.initialHistoryItems]
@@ -381,6 +413,25 @@ export class FakeAccountApiClient implements AccountApiClient {
     if (!this.user) {
       throw new ApiError(401, 'UNAUTHORIZED', 'Authentication credentials were missing or invalid.');
     }
+    return this.user;
+  }
+
+  async updateAccountProfile(
+    request: AccountProfileUpdateRequest,
+  ): Promise<AccountProfileResponse> {
+    this.calls.push({ method: 'updateAccountProfile', payload: request });
+    await this.maybeDelayOrThrow();
+    if (!this.user) {
+      throw new ApiError(401, 'UNAUTHORIZED', 'Authentication credentials were missing or invalid.');
+    }
+
+    this.user = {
+      ...this.user,
+      timezone: request.timezone !== undefined ? request.timezone.trim() : this.user.timezone,
+      display_name:
+        request.display_name !== undefined ? request.display_name.trim() : this.user.display_name,
+    };
+
     return this.user;
   }
 
@@ -794,5 +845,93 @@ export class FakeAccountApiClient implements AccountApiClient {
     await this.maybeDelayOrThrow();
     this.containers = request.items;
     return { items: this.containers };
+  }
+
+  async getReminders(): Promise<ReminderSettingsResponse> {
+    this.calls.push({ method: 'getReminders' });
+    await this.maybeDelayOrThrow();
+    return this.reminders;
+  }
+
+  async updateReminders(
+    request: ReminderSettingsUpdateRequest,
+  ): Promise<ReminderSettingsResponse> {
+    this.calls.push({ method: 'updateReminders', payload: request });
+    await this.maybeDelayOrThrow();
+
+    if (request.kind === 'smart') {
+      throw new ApiError(
+        403,
+        'PREMIUM_REQUIRED',
+        'Smart reminders require an active Premium subscription.',
+      );
+    }
+
+    const nextMaxPerDay = request.max_per_day ?? this.reminders.max_per_day;
+    const nextTimes = request.times ?? this.reminders.times;
+    if (nextMaxPerDay > 6 || nextTimes.length > 6) {
+      throw new ApiError(
+        422,
+        'REMINDER_LIMIT_EXCEEDED',
+        'A maximum of 6 daily reminders is allowed.',
+      );
+    }
+    if (nextMaxPerDay < 1) {
+      throw new ApiError(422, 'VALIDATION_ERROR', 'max_per_day must be at least 1.');
+    }
+
+    const timeFields = [
+      ...nextTimes,
+      request.interval_start ?? this.reminders.interval_start,
+      request.interval_end ?? this.reminders.interval_end,
+      request.quiet_start ?? this.reminders.quiet_start,
+      request.quiet_end ?? this.reminders.quiet_end,
+    ];
+    if (timeFields.some((item) => !isValidTimeHHmm(item))) {
+      throw new ApiError(422, 'VALIDATION_ERROR', 'Invalid HH:MM time format.');
+    }
+
+    this.reminders = {
+      ...this.reminders,
+      enabled: request.enabled ?? this.reminders.enabled,
+      kind: request.kind ?? this.reminders.kind,
+      times: nextTimes,
+      interval_minutes: request.interval_minutes ?? this.reminders.interval_minutes,
+      interval_start: request.interval_start ?? this.reminders.interval_start,
+      interval_end: request.interval_end ?? this.reminders.interval_end,
+      quiet_start: request.quiet_start ?? this.reminders.quiet_start,
+      quiet_end: request.quiet_end ?? this.reminders.quiet_end,
+      max_per_day: nextMaxPerDay,
+    };
+
+    return this.reminders;
+  }
+
+  async registerPushToken(request: PushTokenRegisterRequest): Promise<PushTokenResponse> {
+    this.calls.push({ method: 'registerPushToken', payload: request });
+    await this.maybeDelayOrThrow();
+
+    const existing = this.pushTokens.find((item) => item.token === request.token);
+    if (existing) {
+      return existing;
+    }
+
+    const created: PushTokenResponse = {
+      id: `push-${this.pushTokens.length + 1}`,
+      token: request.token,
+      platform: request.platform,
+      created_at: new Date().toISOString(),
+    };
+    this.pushTokens.push(created);
+    return created;
+  }
+
+  async deletePushToken(token: string): Promise<PushTokenDeleteResponse> {
+    this.calls.push({ method: 'deletePushToken', payload: token });
+    await this.maybeDelayOrThrow();
+
+    const before = this.pushTokens.length;
+    this.pushTokens = this.pushTokens.filter((item) => item.token !== token);
+    return { deleted: this.pushTokens.length < before };
   }
 }

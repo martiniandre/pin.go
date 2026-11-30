@@ -6,6 +6,7 @@ import { SHARED_QUERY_KEYS } from '@/shared/api/queryKeys';
 import type {
   ContainerKind,
   ContainerPresetsResponse,
+  ContainerPresetsUpdateRequest,
   DrinkKind,
   GoalResponse,
   GoalUpdateRequest,
@@ -137,6 +138,18 @@ export function useUpdateGoalMutation() {
             }
           : prev,
       );
+    },
+  });
+}
+
+export function useUpdateContainersMutation() {
+  const { apiClient } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation<ContainerPresetsResponse, Error, ContainerPresetsUpdateRequest>({
+    mutationFn: (request) => apiClient.updateContainers(request),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(waterLogQueryKeys.containers, updated);
     },
   });
 }
