@@ -18,6 +18,7 @@ from app.reminders.schemas import (
     ReminderSettingsResponse,
     ReminderSettingsUpdateRequest,
 )
+from app.subscription.service import is_user_premium
 
 logger = get_logger("reminders")
 
@@ -64,7 +65,7 @@ class ReminderService:
         now_utc: datetime,
     ) -> ReminderSettingsResponse:
         """Validate and persist user's reminder preferences."""
-        if payload.kind == "smart":
+        if payload.kind == "smart" and not await is_user_premium(self._session, user.id, now_utc):
             raise AppError(ErrorCode.PREMIUM_REQUIRED)
         if payload.max_per_day > REMINDER_MAX_PER_DAY or len(payload.times) > REMINDER_MAX_PER_DAY:
             raise AppError(ErrorCode.REMINDER_LIMIT_EXCEEDED)

@@ -27,6 +27,7 @@ from app.pet.models import Pet, PointsEvent  # noqa: F401
 from app.reminders.dependencies import get_push_provider
 from app.reminders.models import PushToken, Reminder  # noqa: F401
 from app.reminders.providers import FakePushProvider
+from app.subscription.models import Subscription, WebhookEvent  # noqa: F401
 from app.water.dependencies import get_water_rate_limiter
 from app.water.models import ContainerPreset, WaterLog  # noqa: F401
 

@@ -25,6 +25,7 @@ from app.pet.models import Pet
 from app.pet.repository import PetRepository
 from app.pet.schemas import PET_MAX_LIVES, PetEvent, PetResponse
 from app.pet.service import PetService
+from app.subscription.service import is_user_premium
 from app.water.models import WaterLog
 from app.water.repository import WaterRepository
 from app.water.schemas import (
@@ -313,7 +314,7 @@ class WaterService:
         now_utc: datetime,
     ) -> HistoryResponse:
         """Return chronological hydration history for the last N days (free up to 7)."""
-        if days > 7:
+        if days > 7 and not await is_user_premium(self._session, user.id, now_utc):
             raise AppError(ErrorCode.PREMIUM_REQUIRED)
 
         today = local_day_for(now_utc, user.timezone)

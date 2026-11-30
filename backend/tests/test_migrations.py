@@ -17,6 +17,8 @@ EXPECTED_TABLES = {
     "reminders",
     "push_tokens",
     "feature_flags",
+    "subscriptions",
+    "webhook_events",
 }
 
 

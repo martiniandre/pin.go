@@ -14,7 +14,7 @@ DEFAULT_INTERVAL_END: Final[str] = "20:00"
 DEFAULT_QUIET_START: Final[str] = "22:00"
 DEFAULT_QUIET_END: Final[str] = "08:00"
 
-ReminderKind = Literal["fixed", "interval"]
+ReminderKind = Literal["fixed", "interval", "smart"]
 ReminderInputKind = Literal["fixed", "interval", "smart"]
 PushPlatform = Literal["ios", "android", "web"]
 

@@ -1131,13 +1131,28 @@ Request: `{ "token": "ExponentPushToken[...]", "platform": "ios" }` → `200` `{
 
 Request: `{ "timezone": "America/Sao_Paulo", "display_name": "Ana" }` → `200 AccountProfileResponse`.
 
-## Fase 2 (Premium)
+## Observabilidade e Feature Flags (Fase 6)
+
+Requisitos: `RF-90`, `RF-91`, `RNF-22`, `RNF-25`. Sem dados pessoais (PII) nem volume por usuário identificado em eventos ou logs.
+
+| Método e rota | O que faz | Auth | Requisitos |
+| --- | --- | --- | --- |
+| `GET /v1/flags` | Retorna feature flags ativas para o app | Pública | RF-91, RNF-25 |
+| `PUT /v1/admin/flags/{key}` | Atualiza uma feature flag (chave administrativa) | `X-Admin-Key` | RF-91 |
+| `GET /v1/admin/metrics` | Retorna métricas agregadas de produto (sem PII) | `X-Admin-Key` | RF-90 |
+
+## Pós-MVP — Premium
+
+Requisitos: `RF-15`, `RF-16`, `RF-44`, `RF-45`, `RF-47`, `RF-51` a `RF-53`, `RF-80` a `RF-83`, `RNF-11`, `RNF-24`.
 
 | Método e rota | O que faz | Requisitos |
 | --- | --- | --- |
-| `GET /v1/subscription` | Plano atual validado no servidor | RF-80 |
-| `POST /v1/subscription/checkout` · `/restore` | Checkout web ou restaurar | RF-80, RF-81 |
-| `POST /v1/webhooks/{provider}` | Eventos do provedor de pagamento, idempotentes | RNF-24 |
-| `POST /v1/pet/pause` · `DELETE /v1/pet/pause` | Pausa de 1, 3 ou 7 dias sem perder vidas; erro `PREMIUM_REQUIRED` | RF-15 |
-| `GET /v1/dashboard?month=` | Sequência, recorde, calendário, períodos | RF-51 a RF-53 |
-| `PUT /v1/me/city` | Cidade para o clima | RF-47 |
+| `GET /v1/subscription` | Plano atual validado no servidor (`plan`, `status`, `is_premium`, `provider`, `expires_at`) | RF-80 |
+| `POST /v1/subscription/checkout` | Inicia/valida assinatura (`annual` ou `monthly`) via `PaymentProviderPort` | RF-80, RF-81 |
+| `POST /v1/subscription/restore` | Restaura assinatura validando recibo da loja no servidor | RF-80, RF-81 |
+| `POST /v1/subscription/cancel` | Cancela assinatura preservando pet, pontos e histórico e revertendo lembretes `smart` para `fixed` | RF-82 |
+| `POST /v1/webhooks/{provider}` | Ingestão idempotente de eventos de assinatura deduplicada por `event_id` | RNF-24 |
+| `POST /v1/pet/pause` · `DELETE /v1/pet/pause` | Pausa de 1, 3 ou 7 dias sem perder vidas (`403 PREMIUM_REQUIRED` para conta grátis) | RF-15 |
+| `PATCH /v1/pet/cosmetics` | Atualiza cenário (`scene`) e acessório (`accessory`) puramente estéticos (`403 PREMIUM_REQUIRED`) | RF-16 |
+| `GET /v1/dashboard?month=` | Sequência atual, melhor sequência, calendário mensal e constância por período (`403 PREMIUM_REQUIRED`) | RF-51 a RF-53 |
+| `PUT /v1/me/city` | Salva apenas o nome da cidade para consulta de clima (nunca guarda coordenadas) | RF-47, RNF-11 |

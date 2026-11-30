@@ -21,6 +21,8 @@ class Pet(Base):
     )
     name: Mapped[str] = mapped_column(String(20), nullable=False, default="Pingo")
     color: Mapped[str] = mapped_column(String(16), nullable=False, default="blue")
+    scene: Mapped[str] = mapped_column(String(32), nullable=False, default="default")
+    accessory: Mapped[str] = mapped_column(String(32), nullable=False, default="none")
     lives: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
     points: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     streak: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

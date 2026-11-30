@@ -47,6 +47,8 @@ class PetResponse(BaseModel):
     id: UUIDStr
     name: str = Field(min_length=1, max_length=20)
     color: PetColor
+    scene: str = "default"
+    accessory: str = "none"
     state: PetState
     lives: int = Field(ge=0, le=PET_MAX_LIVES)
     max_lives: int = PET_MAX_LIVES

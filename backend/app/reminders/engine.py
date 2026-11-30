@@ -120,6 +120,48 @@ def find_due_slot_start(
     return matched_slot
 
 
+def build_smart_reminder_times(
+    *,
+    base_times: Sequence[str],
+    max_temp_c: float | None,
+    quiet_start: str,
+    quiet_end: str,
+    max_per_day: int,
+    recent_log_at_local: datetime | None = None,
+    local_now: datetime | None = None,
+) -> list[str]:
+    """Adapt schedule for hot weather (>= 30C) and recent logs, capped at 6/day (RF-44/45)."""
+    effective_limit = min(max(max_per_day, 0), REMINDER_MAX_PER_DAY)
+    if effective_limit == 0:
+        return []
+
+    slots = list(dict.fromkeys(sorted(base_times)))
+    if max_temp_c is not None and max_temp_c >= 30.0 and len(slots) < effective_limit:
+        for extra in ("13:00", "15:30", "17:30"):
+            if extra not in slots and not is_within_quiet_hours(
+                parse_hhmm(extra), quiet_start, quiet_end
+            ):
+                slots.append(extra)
+                if len(slots) >= effective_limit:
+                    break
+
+    filtered = [
+        hhmm
+        for hhmm in sorted(slots)
+        if not is_within_quiet_hours(parse_hhmm(hhmm), quiet_start, quiet_end)
+    ]
+
+    if (
+        recent_log_at_local is not None
+        and local_now is not None
+        and (local_now - recent_log_at_local) < timedelta(minutes=45)
+    ):
+        current_hhmm = f"{local_now.hour:02d}:{local_now.minute:02d}"
+        filtered = [hhmm for hhmm in filtered if hhmm > current_hhmm]
+
+    return filtered[:effective_limit]
+
+
 def build_reminder_copy(pet_name: str, *, is_life_warning: bool = False) -> tuple[str, str]:
     """Return gentle, guilt-free Portuguese notification copy (RF-43)."""
     safe_name = pet_name.strip() or "Pingo"

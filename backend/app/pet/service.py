@@ -158,6 +158,8 @@ class PetService:
             id=str(pet.id),
             name=pet.name,
             color=cast(PetColor, pet.color),
+            scene=pet.scene,
+            accessory=pet.accessory,
             state=state,
             lives=pet.lives,
             max_lives=PET_MAX_LIVES,

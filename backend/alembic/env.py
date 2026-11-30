@@ -15,6 +15,7 @@ from app.goal.models import DailyGoal  # noqa: F401
 from app.observability.models import FeatureFlag  # noqa: F401
 from app.pet.models import Pet, PointsEvent  # noqa: F401
 from app.reminders.models import PushToken, Reminder  # noqa: F401
+from app.subscription.models import Subscription, WebhookEvent  # noqa: F401
 from app.water.models import ContainerPreset, WaterLog  # noqa: F401
 
 config = context.config
