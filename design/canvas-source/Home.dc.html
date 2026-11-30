@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Início</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Nunito',system-ui,sans-serif;color:#14202E}
+button{font-family:inherit;border:0;cursor:pointer}
+a{color:#0B5FB4;font-weight:700}a:hover{color:#084A8C}
+.r{display:flex;align-items:center}.c{display:flex;flex-direction:column}
+.btn{min-height:56px;padding:8px 16px;width:100%;box-sizing:border-box;border-radius:16px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.pri{background:#0B6BCB;color:#fff}.pri:hover{color:#fff;background:#0959AA}
+.sec{background:#fff;color:#14202E;border:1px solid #D9E2EC}.sec:hover{color:#14202E;background:#EEF3F8}
+.off{background:#E4E9EF;color:#5B6676;cursor:not-allowed}
+.m{color:#556070}
+.card{background:#fff;border:1px solid #E1E8F0;border-radius:24px}
+.chip{border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;min-height:32px;padding:0 12px;box-sizing:border-box}
+.ib{width:44px;height:44px;border-radius:22px;background:#fff;border:1px solid #D9E2EC;display:flex;align-items:center;justify-content:center;color:#14202E;text-decoration:none;flex:none}
+.nav{display:flex;justify-content:space-around;height:84px;padding-top:8px;box-sizing:border-box;background:#fff;border-top:1px solid #D9E2EC}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:#556070;text-decoration:none;font-weight:700;min-width:72px}
+.nav span{width:56px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.nav .on{color:#0B6BCB}.nav .on span{background:#E3F0FC}
+h1{margin:0;font-size:26px;line-height:32px;font-weight:800}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;text-decoration:none;color:#14202E;border-top:1px solid #EDF1F5}
+.row:hover{color:#14202E;background:#F7FAFC}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F5F8FB;display:flex;flex-direction:column;position:relative;overflow:hidden">
+<div class="c" style="flex:1;padding:59px 24px 12px">
+<div class="r" style="justify-content:space-between">
+<div><div class="m" style="font-size:14px;font-weight:700">Boa tarde, André</div><div style="font-size:22px;font-weight:800">Pingo está animado</div></div>
+<a href="Pause.dc.html" class="ib" aria-label="Pausar o Pingo (Premium)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></a>
+</div>
+<div class="card c" style="align-items:center;margin-top:12px;padding:10px 0 14px">
+<svg width="150" height="150" viewBox="0 0 200 200" role="img" aria-label="Pingo animado"><ellipse cx="100" cy="192" rx="52" ry="6" fill="#DCE7F2"/><g><path d="M100 18 C88 42 42 92 42 128 A58 58 0 0 0 158 128 C158 92 112 42 100 18Z" fill="#5BB8F5" stroke="#1E3A5F" stroke-width="4" stroke-linejoin="round"/><ellipse cx="70" cy="100" rx="8" ry="17" fill="#fff" opacity=".55" transform="rotate(24 70 100)"/><path d="M74 122 q9 -11 18 0 M108 122 q9 -11 18 0" stroke="#1E3A5F" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M86 138 Q100 158 114 138 Z" fill="#1E3A5F"/><path d="M93 146 q7 6 14 0" fill="#F07C8E"/><circle cx="66" cy="138" r="7" fill="#F4A3B4"/><circle cx="134" cy="138" r="7" fill="#F4A3B4"/></g><path transform="translate(34 70) scale(1)" d="M0 -12 L3 -3 L12 0 L3 3 L0 12 L-3 3 L-12 0 L-3 -3Z" fill="#2B4C7E"/><path transform="translate(166 84) scale(0.8)" d="M0 -12 L3 -3 L12 0 L3 3 L0 12 L-3 3 L-12 0 L-3 -3Z" fill="#2B4C7E"/><path transform="translate(150 44) scale(0.6)" d="M0 -12 L3 -3 L12 0 L3 3 L0 12 L-3 3 L-12 0 L-3 -3Z" fill="#2B4C7E"/></svg>
+<div class="r" style="gap:6px" role="img" aria-label="3 de 4 vidas"><svg width="26" height="26" viewBox="0 0 24 24" fill="#E5534B" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg><svg width="26" height="26" viewBox="0 0 24 24" fill="#E5534B" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg><svg width="26" height="26" viewBox="0 0 24 24" fill="#E5534B" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7D839A" stroke-width="2" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg></div>
+<div class="m" style="font-size:13px;font-weight:700;margin-top:4px">3 de 4 vidas · mais 1 em 3 dias seguidos</div>
+<div class="r" style="gap:8px;margin-top:10px">
+<span class="chip" style="background:#DDF3E7;color:#14532D"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Animado</span>
+<span class="chip" style="background:#EEF2F6;color:#3B4157">4 dias seguidos</span>
+</div>
+</div>
+<div class="card" style="margin-top:12px;padding:16px 18px">
+<div class="r" style="justify-content:space-between"><span style="font-size:15px;font-weight:800">Hoje</span><span class="m" style="font-size:13px;font-weight:700">4 registros · último às 14:10</span></div>
+<div class="r" style="gap:6px;margin-top:4px;align-items:baseline"><span style="font-size:28px;font-weight:800">1.250 ml</span><span class="m" style="font-size:15px;font-weight:700">de 2.000 ml</span></div>
+<div role="progressbar" aria-label="Meta do dia" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100" style="margin-top:10px;height:12px;border-radius:6px;background:#E3EBF3;overflow:hidden"><div style="width:62%;height:12px;border-radius:6px;background:#0B6BCB"></div></div>
+</div>
+<div style="flex:1;min-height:12px"></div>
+<div class="r" style="gap:12px">
+<a href="HomeLogged.dc.html" class="btn pri" style="flex:1;flex-direction:column;gap:0;min-height:72px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12l-1.5 16a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1z"/><path d="M6.5 9h11"/></svg><span>Copo · 250 ml</span></a>
+<a href="HomeLogged.dc.html" class="btn sec" style="flex:1;flex-direction:column;gap:0;min-height:72px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3l2 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8l2-3z"/><path d="M8 12h8"/></svg><span>Garrafa · 500 ml</span></a>
+</div>
+<a href="LogSheet.dc.html" style="margin-top:10px;text-align:center;font-size:15px;min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:none">Outra quantidade ou horário</a>
+</div>
+<nav class="nav" aria-label="Navegação principal"><a href="Home.dc.html" class="on" aria-current="page"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Início</a><a href="History.dc.html"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Histórico</a><a href="Profile.dc.html"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>Perfil</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

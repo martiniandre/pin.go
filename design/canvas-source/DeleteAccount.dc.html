@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Excluir conta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Nunito',system-ui,sans-serif;color:#14202E}
+button{font-family:inherit;border:0;cursor:pointer}
+a{color:#0B5FB4;font-weight:700}a:hover{color:#084A8C}
+.r{display:flex;align-items:center}.c{display:flex;flex-direction:column}
+.btn{min-height:56px;padding:8px 16px;width:100%;box-sizing:border-box;border-radius:16px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.pri{background:#0B6BCB;color:#fff}.pri:hover{color:#fff;background:#0959AA}
+.sec{background:#fff;color:#14202E;border:1px solid #D9E2EC}.sec:hover{color:#14202E;background:#EEF3F8}
+.off{background:#E4E9EF;color:#5B6676;cursor:not-allowed}
+.m{color:#556070}
+.card{background:#fff;border:1px solid #E1E8F0;border-radius:24px}
+.chip{border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;min-height:32px;padding:0 12px;box-sizing:border-box}
+.ib{width:44px;height:44px;border-radius:22px;background:#fff;border:1px solid #D9E2EC;display:flex;align-items:center;justify-content:center;color:#14202E;text-decoration:none;flex:none}
+.nav{display:flex;justify-content:space-around;height:84px;padding-top:8px;box-sizing:border-box;background:#fff;border-top:1px solid #D9E2EC}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:#556070;text-decoration:none;font-weight:700;min-width:72px}
+.nav span{width:56px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.nav .on{color:#0B6BCB}.nav .on span{background:#E3F0FC}
+h1{margin:0;font-size:26px;line-height:32px;font-weight:800}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;text-decoration:none;color:#14202E;border-top:1px solid #EDF1F5}
+.row:hover{color:#14202E;background:#F7FAFC}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F5F8FB;display:flex;flex-direction:column;position:relative;overflow:hidden">
+<div class="r" style="gap:12px;padding:59px 24px 8px">
+<a href="Profile.dc.html" class="ib" aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+<div style="flex:1;font-size:18px;font-weight:800">Excluir conta</div>
+</div><div class="c" style="flex:1;padding:4px 24px 34px">
+<p class="t" style="margin:8px 0 0">Ao excluir, apagamos sua conta, o Pingo, os pontos, os registros de água e os lembretes.</p>
+<div class="card c" style="margin-top:14px;padding:14px 16px;border-radius:18px;gap:10px">
+<div class="r" style="gap:10px;font-size:15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Você tem 30 dias para desistir entrando de novo</div>
+<div class="r" style="gap:10px;font-size:15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Uma assinatura ativa é cancelada</div>
+<div class="r" style="gap:10px;font-size:15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Recibos ficam guardados por obrigação fiscal</div>
+</div>
+<a href="#" class="btn sec" style="margin-top:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Exportar meus dados antes</a>
+<div style="flex:1"></div>
+<label class="r" style="gap:12px;min-height:56px;font-size:15px;line-height:21px;cursor:pointer"><input type="checkbox" checked="{{ ok }}" onChange="{{ toggle }}" style="width:22px;height:22px;margin:0;flex:none;accent-color:#B42318"><span>Entendi que meus dados serão apagados</span></label>
+<sc-if value="{{ ok }}" hint-placeholder-val="{{ false }}"><a href="Main.dc.html" class="btn" style="margin-top:8px;background:#B42318;color:#fff">Excluir minha conta</a></sc-if>
+<sc-if value="{{ notOk }}" hint-placeholder-val="{{ true }}"><button class="btn off" style="margin-top:8px" disabled="{{ true }}">Excluir minha conta</button></sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { ok: false };
+renderVals() {
+return { ok: this.state.ok, notOk: !this.state.ok, toggle: () => this.setState({ ok: !this.state.ok }) };
+}
+}
+</script>
+</body>
+</html>

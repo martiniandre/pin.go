@@ -1,0 +1,227 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-27T02:20:00Z"
+ },
+ "title": "pin.go: telas do app",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1 Entrar",
+   "is_interactive": true
+  },
+  "Age.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2 Termos e privacidade",
+   "is_interactive": true
+  },
+  "PetName.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "3 Dê um nome",
+   "is_interactive": true
+  },
+  "Goal.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4 Meta do dia",
+   "is_interactive": true
+  },
+  "NotifPermission.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5 Permitir avisos",
+   "is_interactive": true
+  },
+  "Home.dc.html": {
+   "x": 0,
+   "y": 1224,
+   "w": 390,
+   "h": 844,
+   "title": "6 Início",
+   "is_interactive": true
+  },
+  "HomeLogged.dc.html": {
+   "x": 470,
+   "y": 1224,
+   "w": 390,
+   "h": 844,
+   "title": "7 Início depois de registrar",
+   "is_interactive": true
+  },
+  "LogSheet.dc.html": {
+   "x": 940,
+   "y": 1224,
+   "w": 390,
+   "h": 844,
+   "title": "8 Outra quantidade",
+   "is_interactive": true
+  },
+  "Widget.dc.html": {
+   "x": 1410,
+   "y": 1224,
+   "w": 390,
+   "h": 844,
+   "title": "9 Widget",
+   "is_interactive": true
+  },
+  "History.dc.html": {
+   "x": 1880,
+   "y": 1224,
+   "w": 390,
+   "h": 844,
+   "title": "10 Histórico",
+   "is_interactive": true
+  },
+  "SafetyCap.dc.html": {
+   "x": 2350,
+   "y": 1224,
+   "w": 390,
+   "h": 844,
+   "title": "11 Teto de segurança",
+   "is_interactive": true
+  },
+  "LifeLost.dc.html": {
+   "x": 0,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "12 Perdeu uma vida",
+   "is_interactive": true
+  },
+  "Fainted.dc.html": {
+   "x": 470,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "13 Pet desmaiado",
+   "is_interactive": true
+  },
+  "Profile.dc.html": {
+   "x": 940,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "14 Perfil",
+   "is_interactive": true
+  },
+  "Reminders.dc.html": {
+   "x": 1410,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "15 Lembretes",
+   "is_interactive": true
+  },
+  "DeleteAccount.dc.html": {
+   "x": 1880,
+   "y": 2448,
+   "w": 390,
+   "h": 844,
+   "title": "16 Excluir conta",
+   "is_interactive": true
+  },
+  "Paywall.dc.html": {
+   "x": 0,
+   "y": 3672,
+   "w": 390,
+   "h": 900,
+   "title": "17 Assinar Premium",
+   "is_interactive": true
+  },
+  "PremiumActive.dc.html": {
+   "x": 470,
+   "y": 3672,
+   "w": 390,
+   "h": 844,
+   "title": "18 Premium ativo",
+   "is_interactive": true
+  },
+  "Dashboard.dc.html": {
+   "x": 940,
+   "y": 3672,
+   "w": 390,
+   "h": 1060,
+   "title": "19 Painel de constância",
+   "is_interactive": true
+  },
+  "Pause.dc.html": {
+   "x": 1410,
+   "y": 3672,
+   "w": 390,
+   "h": 844,
+   "title": "20 Pausar o pet",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Age.dc.html",
+  "PetName.dc.html",
+  "Goal.dc.html",
+  "NotifPermission.dc.html",
+  "Home.dc.html",
+  "HomeLogged.dc.html",
+  "LogSheet.dc.html",
+  "Widget.dc.html",
+  "History.dc.html",
+  "SafetyCap.dc.html",
+  "LifeLost.dc.html",
+  "Fainted.dc.html",
+  "Profile.dc.html",
+  "Reminders.dc.html",
+  "DeleteAccount.dc.html",
+  "Paywall.dc.html",
+  "PremiumActive.dc.html",
+  "Dashboard.dc.html",
+  "Pause.dc.html"
+ ],
+ "notes": {
+  "row1": {
+   "x": 0,
+   "y": -260,
+   "text": "Primeiro acesso",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "row2": {
+   "x": 0,
+   "y": 964,
+   "text": "Dia a dia",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "row3": {
+   "x": 0,
+   "y": 2188,
+   "text": "Vidas, perfil e conta",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "row4": {
+   "x": 0,
+   "y": 3412,
+   "text": "Premium",
+   "kind": "title1",
+   "maxW": 2740
+  }
+ },
+ "designSystems": []
+}

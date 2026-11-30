@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Aviso de teto de segurança</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Nunito',system-ui,sans-serif;color:#14202E}
+button{font-family:inherit;border:0;cursor:pointer}
+a{color:#0B5FB4;font-weight:700}a:hover{color:#084A8C}
+.r{display:flex;align-items:center}.c{display:flex;flex-direction:column}
+.btn{min-height:56px;padding:8px 16px;width:100%;box-sizing:border-box;border-radius:16px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.pri{background:#0B6BCB;color:#fff}.pri:hover{color:#fff;background:#0959AA}
+.sec{background:#fff;color:#14202E;border:1px solid #D9E2EC}.sec:hover{color:#14202E;background:#EEF3F8}
+.off{background:#E4E9EF;color:#5B6676;cursor:not-allowed}
+.m{color:#556070}
+.card{background:#fff;border:1px solid #E1E8F0;border-radius:24px}
+.chip{border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;min-height:32px;padding:0 12px;box-sizing:border-box}
+.ib{width:44px;height:44px;border-radius:22px;background:#fff;border:1px solid #D9E2EC;display:flex;align-items:center;justify-content:center;color:#14202E;text-decoration:none;flex:none}
+.nav{display:flex;justify-content:space-around;height:84px;padding-top:8px;box-sizing:border-box;background:#fff;border-top:1px solid #D9E2EC}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:#556070;text-decoration:none;font-weight:700;min-width:72px}
+.nav span{width:56px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.nav .on{color:#0B6BCB}.nav .on span{background:#E3F0FC}
+h1{margin:0;font-size:26px;line-height:32px;font-weight:800}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;text-decoration:none;color:#14202E;border-top:1px solid #EDF1F5}
+.row:hover{color:#14202E;background:#F7FAFC}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F5F8FB;display:flex;flex-direction:column;position:relative;overflow:hidden">
+<div style="position:absolute;inset:0;background:rgba(20,32,46,.45)"></div>
+<div role="alertdialog" aria-label="Já é bastante água por hoje" class="c" style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:24px 24px 34px;align-items:center;text-align:center">
+<svg width="120" height="120" viewBox="0 0 200 200" role="img" aria-label="Pingo tranquilo"><ellipse cx="100" cy="192" rx="52" ry="6" fill="#DCE7F2"/><g><path d="M100 18 C88 42 42 92 42 128 A58 58 0 0 0 158 128 C158 92 112 42 100 18Z" fill="#5BB8F5" stroke="#1E3A5F" stroke-width="4" stroke-linejoin="round"/><ellipse cx="70" cy="100" rx="8" ry="17" fill="#fff" opacity=".55" transform="rotate(24 70 100)"/><circle cx="83" cy="122" r="5.5" fill="#1E3A5F"/><circle cx="117" cy="122" r="5.5" fill="#1E3A5F"/><path d="M90 142 q10 8 20 0" stroke="#1E3A5F" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="66" cy="138" r="7" fill="#F4A3B4"/><circle cx="134" cy="138" r="7" fill="#F4A3B4"/></g></svg>
+<div style="font-size:22px;font-weight:800;margin-top:10px">Já é bastante água por hoje</div>
+<p class="m t" style="margin:8px 0 0">Você registrou 4.000 ml, o teto de segurança do dia. Beber demais também faz mal, e o Pingo já está feliz com o seu dia.</p>
+<div class="r" style="margin-top:14px;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:#FFF4DB;color:#4A3410;text-align:left">
+<span style="flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span><span style="font-size:14px;line-height:20px">Acima do teto o app não soma pontos. Se você tem orientação médica diferente, siga o seu médico.</span>
+</div>
+<div class="c" style="gap:10px;width:100%;margin-top:18px">
+<a href="Home.dc.html" class="btn pri">Entendi</a>
+<a href="History.dc.html" class="btn sec">Registrar mesmo assim</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Histórico</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Nunito',system-ui,sans-serif;color:#14202E}
+button{font-family:inherit;border:0;cursor:pointer}
+a{color:#0B5FB4;font-weight:700}a:hover{color:#084A8C}
+.r{display:flex;align-items:center}.c{display:flex;flex-direction:column}
+.btn{min-height:56px;padding:8px 16px;width:100%;box-sizing:border-box;border-radius:16px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.pri{background:#0B6BCB;color:#fff}.pri:hover{color:#fff;background:#0959AA}
+.sec{background:#fff;color:#14202E;border:1px solid #D9E2EC}.sec:hover{color:#14202E;background:#EEF3F8}
+.off{background:#E4E9EF;color:#5B6676;cursor:not-allowed}
+.m{color:#556070}
+.card{background:#fff;border:1px solid #E1E8F0;border-radius:24px}
+.chip{border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;min-height:32px;padding:0 12px;box-sizing:border-box}
+.ib{width:44px;height:44px;border-radius:22px;background:#fff;border:1px solid #D9E2EC;display:flex;align-items:center;justify-content:center;color:#14202E;text-decoration:none;flex:none}
+.nav{display:flex;justify-content:space-around;height:84px;padding-top:8px;box-sizing:border-box;background:#fff;border-top:1px solid #D9E2EC}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:#556070;text-decoration:none;font-weight:700;min-width:72px}
+.nav span{width:56px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.nav .on{color:#0B6BCB}.nav .on span{background:#E3F0FC}
+h1{margin:0;font-size:26px;line-height:32px;font-weight:800}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;text-decoration:none;color:#14202E;border-top:1px solid #EDF1F5}
+.row:hover{color:#14202E;background:#F7FAFC}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F5F8FB;display:flex;flex-direction:column;position:relative;overflow:hidden">
+<div class="c" style="flex:1;padding:59px 24px 12px;overflow:hidden">
+<h1>Histórico</h1>
+<div class="r" style="margin-top:12px;padding:4px;border-radius:14px;background:#E6ECF2;gap:4px" role="tablist" aria-label="Período">
+<button role="tab" aria-selected="true" style="flex:1;min-height:40px;border-radius:11px;background:#fff;font-size:15px;font-weight:800;color:#14202E">7 dias</button>
+<a href="Paywall.dc.html" role="tab" aria-selected="false" class="r" style="flex:1;min-height:40px;border-radius:11px;justify-content:center;gap:6px;font-size:15px;color:#4E5868;text-decoration:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>30 dias e mais</a>
+</div>
+<div class="card" style="margin-top:12px;padding:16px">
+<div class="r" style="justify-content:space-between"><span style="font-weight:800">6 de 7 dias com registro</span><span class="m" style="font-size:13px;font-weight:700">meta 2.000 ml</span></div>
+<div style="position:relative;margin-top:14px">
+<div style="position:absolute;left:0;right:0;top:28px;border-top:2px dashed #F2B544" aria-hidden="true"></div>
+<div class="r" style="justify-content:space-between;align-items:flex-end"><div class="c" style="align-items:center;gap:6px" role="img" aria-label="Qui: 1750 ml"><div style="width:28px;height:140px;display:flex;align-items:flex-end"><div style="width:28px;height:98px;border-radius:8px;background:#7DB7EA"></div></div><span class="m" style="font-size:12px;font-weight:700">Qui</span></div><div class="c" style="align-items:center;gap:6px" role="img" aria-label="Sex: 2000 ml"><div style="width:28px;height:140px;display:flex;align-items:flex-end"><div style="width:28px;height:112px;border-radius:8px;background:#7DB7EA"></div></div><span class="m" style="font-size:12px;font-weight:700">Sex</span></div><div class="c" style="align-items:center;gap:6px" role="img" aria-label="Sáb: sem registro"><div style="width:28px;height:140px;display:flex;align-items:flex-end"><div style="width:28px;height:18px;border-radius:8px;border:2px dashed #A3AFBF;box-sizing:border-box"></div></div><span class="m" style="font-size:12px;font-weight:700">Sáb</span></div><div class="c" style="align-items:center;gap:6px" role="img" aria-label="Dom: 750 ml"><div style="width:28px;height:140px;display:flex;align-items:flex-end"><div style="width:28px;height:42px;border-radius:8px;background:#7DB7EA"></div></div><span class="m" style="font-size:12px;font-weight:700">Dom</span></div><div class="c" style="align-items:center;gap:6px" role="img" aria-label="Seg: 2250 ml"><div style="width:28px;height:140px;display:flex;align-items:flex-end"><div style="width:28px;height:126px;border-radius:8px;background:#7DB7EA"></div></div><span class="m" style="font-size:12px;font-weight:700">Seg</span></div><div class="c" style="align-items:center;gap:6px" role="img" aria-label="Ter: 1500 ml"><div style="width:28px;height:140px;display:flex;align-items:flex-end"><div style="width:28px;height:84px;border-radius:8px;background:#7DB7EA"></div></div><span class="m" style="font-size:12px;font-weight:700">Ter</span></div><div class="c" style="align-items:center;gap:6px" role="img" aria-label="Hoje: 1500 ml"><div style="width:28px;height:140px;display:flex;align-items:flex-end"><div style="width:28px;height:84px;border-radius:8px;background:#0B6BCB"></div></div><span class="m" style="font-size:12px;font-weight:800">Hoje</span></div></div>
+</div>
+<div class="m" style="font-size:13px;margin-top:10px">Sábado ficou sem registro e custou uma vida. Nos outros dias o Pingo ficou animado.</div>
+</div>
+<div class="r" style="justify-content:space-between;margin-top:16px"><span style="font-size:16px;font-weight:800">Hoje · 1.500 ml</span><span class="m" style="font-size:13px">toque na lixeira para apagar</span></div>
+<div class="c" style="margin-top:6px"><div class="r" style="gap:12px;min-height:52px;border-top:1px solid #EDF1F5"><span style="width:36px;height:36px;border-radius:12px;background:#E8F3FC;color:#0A4F96;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12l-1.5 16a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1z"/><path d="M6.5 9h11"/></svg></span><span style="flex:1;font-weight:700">Copo · 250 ml</span><span class="m" style="font-size:14px">15:02</span><button class="ib" aria-label="Apagar registro das 15:02" style="border:0;background:transparent"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg></button></div><div class="r" style="gap:12px;min-height:52px;border-top:1px solid #EDF1F5"><span style="width:36px;height:36px;border-radius:12px;background:#E8F3FC;color:#0A4F96;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12l-1.5 16a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1z"/><path d="M6.5 9h11"/></svg></span><span style="flex:1;font-weight:700">Copo · 250 ml</span><span class="m" style="font-size:14px">14:10</span><button class="ib" aria-label="Apagar registro das 14:10" style="border:0;background:transparent"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg></button></div><div class="r" style="gap:12px;min-height:52px;border-top:1px solid #EDF1F5"><span style="width:36px;height:36px;border-radius:12px;background:#E8F3FC;color:#0A4F96;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3l2 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8l2-3z"/><path d="M8 12h8"/></svg></span><span style="flex:1;font-weight:700">Garrafa · 500 ml</span><span class="m" style="font-size:14px">11:30</span><button class="ib" aria-label="Apagar registro das 11:30" style="border:0;background:transparent"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg></button></div><div class="r" style="gap:12px;min-height:52px;border-top:1px solid #EDF1F5"><span style="width:36px;height:36px;border-radius:12px;background:#E8F3FC;color:#0A4F96;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12l-1.5 16a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1z"/><path d="M6.5 9h11"/></svg></span><span style="flex:1;font-weight:700">Copo · 250 ml</span><span class="m" style="font-size:14px">09:15</span><button class="ib" aria-label="Apagar registro das 09:15" style="border:0;background:transparent"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg></button></div><div class="r" style="gap:12px;min-height:52px;border-top:1px solid #EDF1F5"><span style="width:36px;height:36px;border-radius:12px;background:#E8F3FC;color:#0A4F96;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12l-1.5 16a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1z"/><path d="M6.5 9h11"/></svg></span><span style="flex:1;font-weight:700">Copo · 250 ml</span><span class="m" style="font-size:14px">07:40</span><button class="ib" aria-label="Apagar registro das 07:40" style="border:0;background:transparent"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg></button></div></div>
+</div>
+<nav class="nav" aria-label="Navegação principal"><a href="Home.dc.html"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Início</a><a href="History.dc.html" class="on" aria-current="page"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Histórico</a><a href="Profile.dc.html"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>Perfil</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

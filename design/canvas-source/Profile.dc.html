@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Perfil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Nunito',system-ui,sans-serif;color:#14202E}
+button{font-family:inherit;border:0;cursor:pointer}
+a{color:#0B5FB4;font-weight:700}a:hover{color:#084A8C}
+.r{display:flex;align-items:center}.c{display:flex;flex-direction:column}
+.btn{min-height:56px;padding:8px 16px;width:100%;box-sizing:border-box;border-radius:16px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.pri{background:#0B6BCB;color:#fff}.pri:hover{color:#fff;background:#0959AA}
+.sec{background:#fff;color:#14202E;border:1px solid #D9E2EC}.sec:hover{color:#14202E;background:#EEF3F8}
+.off{background:#E4E9EF;color:#5B6676;cursor:not-allowed}
+.m{color:#556070}
+.card{background:#fff;border:1px solid #E1E8F0;border-radius:24px}
+.chip{border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;min-height:32px;padding:0 12px;box-sizing:border-box}
+.ib{width:44px;height:44px;border-radius:22px;background:#fff;border:1px solid #D9E2EC;display:flex;align-items:center;justify-content:center;color:#14202E;text-decoration:none;flex:none}
+.nav{display:flex;justify-content:space-around;height:84px;padding-top:8px;box-sizing:border-box;background:#fff;border-top:1px solid #D9E2EC}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:#556070;text-decoration:none;font-weight:700;min-width:72px}
+.nav span{width:56px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.nav .on{color:#0B6BCB}.nav .on span{background:#E3F0FC}
+h1{margin:0;font-size:26px;line-height:32px;font-weight:800}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;text-decoration:none;color:#14202E;border-top:1px solid #EDF1F5}
+.row:hover{color:#14202E;background:#F7FAFC}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F5F8FB;display:flex;flex-direction:column;position:relative;overflow:hidden">
+<div class="c" style="flex:1;padding:59px 24px 12px;overflow:hidden">
+<h1>Perfil</h1>
+<div class="card r" style="margin-top:12px;padding:14px 16px;gap:12px;border-radius:20px">
+<span style="width:48px;height:48px;border-radius:24px;background:#E3F0FC;color:#0A4F96;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px" aria-hidden="true">A</span>
+<div class="c" style="flex:1"><span style="font-weight:800">André</span><span class="m" style="font-size:14px">Plano grátis</span></div>
+<a href="Paywall.dc.html" class="chip" style="min-height:40px;background:#FFF1CC;color:#5A3D00;text-decoration:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>Premium</a>
+</div>
+<div class="card c" style="margin-top:12px;border-radius:20px;overflow:hidden">
+<a href="Goal.dc.html" class="row" style="border-top:0"><span style="color:#3B4157"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><span style="flex:1;font-size:15px;font-weight:700">Meta diária</span><span class="m" style="font-size:14px">2.000 ml</span><span class="m"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a>
+<a href="LogSheet.dc.html" class="row"><span style="color:#3B4157"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16L16 4l4 4L8 20z"/><path d="M8 8l2 2M11 5l2 2M5 11l2 2"/></svg></span><span style="flex:1;font-size:15px;font-weight:700">Copo e garrafa</span><span class="m" style="font-size:14px">250 · 500 ml</span><span class="m"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a>
+<a href="Reminders.dc.html" class="row"><span style="color:#3B4157"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg></span><span style="flex:1;font-size:15px;font-weight:700">Lembretes</span><span class="m" style="font-size:14px">5 por dia</span><span class="m"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a>
+<a href="Pause.dc.html" class="row"><span style="color:#3B4157"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></span><span style="flex:1;font-size:15px;font-weight:700">Pausar o Pingo</span><span class="chip" style="background:#FFF1CC;color:#5A3D00;min-height:26px;font-size:12px;padding:0 10px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>Premium</span><span class="m"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a>
+</div>
+<div class="card c" style="margin-top:12px;border-radius:20px;overflow:hidden">
+<a href="#" class="row" style="border-top:0"><span style="color:#3B4157"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><span style="flex:1;font-size:15px;font-weight:700">Fuso horário</span><span class="m" style="font-size:14px">São Paulo</span><span class="m"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a>
+<a href="#" class="row"><span style="color:#3B4157"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span><span style="flex:1;font-size:15px;font-weight:700">Aviso de saúde</span><span class="m"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a>
+<a href="#" class="row"><span style="color:#3B4157"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></span><span style="flex:1;font-size:15px;font-weight:700">Exportar meus dados</span><span class="m"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a>
+<a href="DeleteAccount.dc.html" class="row"><span style="color:#3B4157"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg></span><span style="flex:1;font-size:15px;font-weight:700">Excluir conta</span><span class="m"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a>
+<a href="Main.dc.html" class="row"><span style="color:#3B4157"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/></svg></span><span style="flex:1;font-size:15px;font-weight:700">Sair</span><span class="m"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a>
+</div>
+</div>
+<nav class="nav" aria-label="Navegação principal"><a href="Home.dc.html"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Início</a><a href="History.dc.html"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>Histórico</a><a href="Profile.dc.html" class="on" aria-current="page"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>Perfil</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

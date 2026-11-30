@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pausar o pet · pin.go</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Nunito',system-ui,sans-serif;color:#14202E}
+button{font-family:inherit;border:0;cursor:pointer}
+a{color:#0B5FB4;font-weight:700}a:hover{color:#084A8C}
+.r{display:flex;align-items:center}.c{display:flex;flex-direction:column}
+.btn{min-height:56px;padding:8px 16px;width:100%;box-sizing:border-box;border-radius:16px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+.pri{background:#0B6BCB;color:#fff}.pri:hover{color:#fff;background:#0959AA}
+.sec{background:#fff;color:#14202E;border:1px solid #D9E2EC}.sec:hover{color:#14202E;background:#EEF3F8}
+.off{background:#E4E9EF;color:#5B6676;cursor:not-allowed}
+.m{color:#556070}
+.card{background:#fff;border:1px solid #E1E8F0;border-radius:24px}
+.chip{border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;min-height:32px;padding:0 12px;box-sizing:border-box}
+.ib{width:44px;height:44px;border-radius:22px;background:#fff;border:1px solid #D9E2EC;display:flex;align-items:center;justify-content:center;color:#14202E;text-decoration:none;flex:none}
+.nav{display:flex;justify-content:space-around;height:84px;padding-top:8px;box-sizing:border-box;background:#fff;border-top:1px solid #D9E2EC}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:#556070;text-decoration:none;font-weight:700;min-width:72px}
+.nav span{width:56px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.nav .on{color:#0B6BCB}.nav .on span{background:#E3F0FC}
+h1{margin:0;font-size:26px;line-height:32px;font-weight:800}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;text-decoration:none;color:#14202E;border-top:1px solid #EDF1F5}
+.row:hover{color:#14202E;background:#F7FAFC}
+</style>
+<style>html{background:#E9EEF3}body{display:flex;justify-content:center;padding:24px 0}</style>
+</head>
+<body>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F5F8FB;display:flex;flex-direction:column;position:relative;overflow:hidden">
+<div class="r" style="gap:12px;padding:59px 24px 8px">
+<a href="Home.html" class="ib" aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+<div style="flex:1;font-size:18px;font-weight:800">Pausar o Pingo</div><span class="chip" style="background:#FFF1CC;color:#5A3D00;min-height:26px;font-size:12px;padding:0 10px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg>Premium</span>
+</div><div class="c" style="flex:1;padding:4px 24px 34px">
+<div class="c" style="align-items:center;margin-top:6px"><svg width="170" height="170" viewBox="0 0 200 200" role="img" aria-label="Pingo dormindo na pausa"><ellipse cx="100" cy="192" rx="52" ry="6" fill="#DCE7F2"/><g><path d="M100 18 C88 42 42 92 42 128 A58 58 0 0 0 158 128 C158 92 112 42 100 18Z" fill="#7DBFEA" stroke="#1E3A5F" stroke-width="4" stroke-linejoin="round"/><ellipse cx="70" cy="100" rx="8" ry="17" fill="#fff" opacity=".55" transform="rotate(24 70 100)"/><path d="M74 120 q9 9 18 0 M108 120 q9 9 18 0" stroke="#1E3A5F" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="100" cy="146" rx="6" ry="7" fill="#1E3A5F"/></g><path d="M66 70 Q100 26 134 70 Z" fill="#6D5BD0" stroke="#1E3A5F" stroke-width="3.5" stroke-linejoin="round"/><path d="M100 34 Q132 18 150 34" stroke="#6D5BD0" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="154" cy="38" r="10" fill="#fff" stroke="#1E3A5F" stroke-width="3"/><text x="152" y="96" font-size="20" font-weight="800" fill="#6B7A90" font-family="Nunito,sans-serif">z</text><text x="166" y="74" font-size="26" font-weight="800" fill="#6B7A90" font-family="Nunito,sans-serif">z</text></svg></div>
+<p class="t" style="margin:10px 0 0;text-align:center">Durante a pausa o Pingo dorme, não perde vidas e a sequência fica guardada. Os lembretes ficam em silêncio.</p>
+<div style="font-size:14px;font-weight:800;margin-top:20px">Por quanto tempo?</div>
+<div class="r" style="gap:10px;margin-top:8px" role="radiogroup" aria-label="Duração da pausa">
+<button role="radio" aria-checked="false" style="flex:1;min-height:56px;border-radius:16px;font-size:16px;font-weight:800;background:#fff;color:#14202E;border:1px solid #D9E2EC">1 dia</button><button role="radio" aria-checked="true" style="flex:1;min-height:56px;border-radius:16px;font-size:16px;font-weight:800;background:#E8F3FC;color:#0A4F96;border:2px solid #0B6BCB">3 dias</button><button role="radio" aria-checked="false" style="flex:1;min-height:56px;border-radius:16px;font-size:16px;font-weight:800;background:#fff;color:#14202E;border:1px solid #D9E2EC">7 dias</button>
+</div>
+<div class="m" style="font-size:14px;margin-top:10px;text-align:center">Volta sozinho em domingo, 29 de novembro. Dá para retomar antes.</div>
+<div style="flex:1"></div>
+<a href="Home.html" class="btn pri">Pausar por 3 dias</a>
+</div>
+</div>
+</body>
+</html>
