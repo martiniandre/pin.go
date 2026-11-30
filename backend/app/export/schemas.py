@@ -36,7 +36,7 @@ class ExportPetData(BaseModel):
     points: int
     streak: int
     last_log_day: date | None = None
-    pause_until: datetime | None = None
+    pause_until: date | datetime | None = None
 
 
 class ExportWaterLogItem(BaseModel):

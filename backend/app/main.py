@@ -11,6 +11,9 @@ from app.core.config import settings
 from app.core.errors import AppError, ErrorCode, ErrorResponse
 from app.core.logging import configure_logging, get_logger
 from app.export.router import router as export_router
+from app.goal.router import router as goal_router
+from app.pet.router import router as pet_router
+from app.water.router import containers_router, water_logs_router
 
 logger = get_logger("api")
 
@@ -95,6 +98,10 @@ def create_app() -> FastAPI:
     application.include_router(consent_router, prefix=settings.api_prefix)
     application.include_router(account_router, prefix=settings.api_prefix)
     application.include_router(export_router, prefix=settings.api_prefix)
+    application.include_router(pet_router, prefix=settings.api_prefix)
+    application.include_router(water_logs_router, prefix=settings.api_prefix)
+    application.include_router(containers_router, prefix=settings.api_prefix)
+    application.include_router(goal_router, prefix=settings.api_prefix)
 
     return application
 

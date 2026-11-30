@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.account.models import User
+from app.consent.schemas import REQUIRED_CONSENT_DOCUMENTS
 from app.core.config import settings
 from app.core.database import get_db, utc_now
 from app.core.errors import AppError, ErrorCode
@@ -117,3 +118,13 @@ async def get_current_user(
         )
 
     return user
+
+
+async def require_consented_user(
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> User:
+    """Ensure the authenticated user has accepted all required LGPD consents."""
+    accepted_documents = {consent.document for consent in current_user.consents}
+    if not all(doc in accepted_documents for doc in REQUIRED_CONSENT_DOCUMENTS):
+        raise AppError(ErrorCode.MISSING_REQUIRED_CONSENTS)
+    return current_user

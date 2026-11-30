@@ -1,5 +1,6 @@
 import re
 from typing import Annotated, Any
+from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import AfterValidator, BeforeValidator, WithJsonSchema
@@ -85,3 +86,13 @@ TimezoneStr = Annotated[
 ]
 
 NonEmptyStr = Annotated[str, BeforeValidator(strip_non_empty)]
+
+
+def coerce_uuid_to_str(value: Any) -> Any:
+    """Convert UUID instances (e.g. from SQLAlchemy ORM models) into strings."""
+    if isinstance(value, UUID):
+        return str(value)
+    return value
+
+
+UUIDStr = Annotated[str, BeforeValidator(coerce_uuid_to_str)]

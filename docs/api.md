@@ -32,6 +32,17 @@ Toda resposta `4xx`/`5xx` da API retorna o envelope padrão definido em `backend
 | `UNAUTHORIZED` | `401` | Token de acesso ausente, inválido ou expirado |
 | `VALIDATION_ERROR` | `422` | Erro de validação no corpo, parâmetros ou campos extras não permitidos |
 
+### Códigos de erro estáveis (Fase 2)
+
+| Código | HTTP padrão | Significado |
+| --- | --- | --- |
+| `FUTURE_DATE` | `422` | Data/horário do registro está no futuro em relação ao servidor |
+| `RETRO_LIMIT` | `422` | Registro retroativo anterior a ontem no fuso do usuário |
+| `GOAL_ABOVE_CAP` | `422` | Meta diária acima do teto de segurança configurado no servidor (`GOAL_MAX_ML`) |
+| `GOAL_BELOW_MIN` | `422` | Meta diária abaixo do mínimo permitido (`500` ml) |
+| `WATER_LOG_NOT_FOUND` | `404` | Registro de água não encontrado para o usuário autenticado |
+| `PET_NOT_FOUND` | `404` | Pet não encontrado para o usuário autenticado |
+
 ## Fase 1 — Conta, autenticação e privacidade
 
 Requisitos: `RF-01`, `RF-03`, `RF-04`, `RNF-07`, `RNF-09`, `RNF-10`.
@@ -526,12 +537,36 @@ Marca a conta para exclusão definitiva após 30 dias (`AccountDeletionResponse`
 
 **Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`).
 
-## Pet
+## Fase 2 — Pet, registro de água, meta e recipientes
 
-`GET /v1/pet`
+Requisitos: `RF-10` a `RF-14`, `RF-20` a `RF-24`, `RF-28`, `RF-30`, `RF-31`, `RNF-06`, `RNF-14`, `RNF-21`.
+
+Todas as rotas da Fase 2 exigem `Authorization: Bearer <access_token>` e os consentimentos obrigatórios (`terms_privacy` e `hydration_data`; caso contrário retornam `MISSING_REQUIRED_CONSENTS` `403`). O estado do pet nunca é persistido no banco: é calculado na leitura no servidor no fuso horário do usuário (`user.timezone`).
+
+| Método e rota | O que faz | Auth | Requisitos |
+| --- | --- | --- | --- |
+| `GET /v1/pet` | Retorna pet com estado calculado no servidor e resumo do dia | Bearer | RF-10 a RF-14 |
+| `PATCH /v1/pet` | Personaliza nome (1–20 chars) e cor da gota (`blue`, `teal`, `lilac`, `orange`) | Bearer | RF-10 |
+| `POST /v1/water-logs` | Registra bebida de forma idempotente pelo `id` (UUID do aparelho) | Bearer | RF-20, RF-23, RF-24, RF-28, RNF-06 |
+| `GET /v1/water-logs` | Lista registros filtrados por intervalo `from`/`to` | Bearer | RF-22, RF-50 |
+| `PATCH /v1/water-logs/{id}` | Edita volume, horário, recipiente ou bebida e recalcula o pet | Bearer | RF-22, RF-23 |
+| `DELETE /v1/water-logs/{id}` | Remove registro (ex.: Desfazer 5 s) e recalcula o pet | Bearer | RF-22 |
+| `GET /v1/goal` | Retorna a meta diária atual, mínimo e teto de segurança | Bearer | RF-30, RF-31 |
+| `PUT /v1/goal` | Atualiza meta diária (`500` até `GOAL_MAX_ML`) | Bearer | RF-30, RF-31, RNF-14 |
+| `GET /v1/containers` | Retorna tamanhos de copo e garrafa e o padrão | Bearer | RF-21 |
+| `PUT /v1/containers` | Atualiza tamanhos de copo e garrafa e o recipiente padrão | Bearer | RF-21 |
+
+---
+
+### `GET /v1/pet`
+
+Retorna o pet do usuário autenticado com estado calculado na leitura (`happy`, `tired`, `sleepy`, `fainted`, `paused`), vidas, sequência, pontos, eventos pendentes e resumo do dia local (`PetResponse`).
+
+**Response (`200 OK`):**
 
 ```json
 {
+  "id": "a1b2c3d4-1111-4222-8333-444455556666",
   "name": "Pingo",
   "color": "blue",
   "state": "happy",
@@ -541,37 +576,362 @@ Marca a conta para exclusão definitiva após 30 dias (`AccountDeletionResponse`
   "days_to_next_life": 3,
   "points": 420,
   "pause_until": null,
-  "today": { "total_ml": 1250, "goal_ml": 2000, "logs": 4, "last_log_at": "2026-11-29T14:10:00-03:00", "safety_cap_reached": false },
+  "needs_setup": false,
+  "today": {
+    "date": "2026-11-30",
+    "total_ml": 1250,
+    "goal_ml": 2000,
+    "logs": 4,
+    "last_log_at": "2026-11-30T14:10:00-03:00",
+    "safety_cap_ml": 4000,
+    "safety_cap_reached": false
+  },
   "pending_events": ["life_lost"]
 }
 ```
 
-`PATCH /v1/pet` — nome e cor (RF-10).
+**Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`), `MISSING_REQUIRED_CONSENTS` (`403`), `PET_NOT_FOUND` (`404`).
 
-## Registro de água
+---
 
-`POST /v1/water-logs` — idempotente pelo `id` gerado no aparelho (RF-20, RF-24).
+### `PATCH /v1/pet`
+
+Atualiza nome (1–20 caracteres após `strip`) e/ou cor do pet (`PetUpdateRequest` → `PetResponse`). Também marca a personalização inicial como concluída (`needs_setup: false`).
+
+**Request:**
 
 ```json
-{ "id": "6f1c…uuid", "logged_at": "2026-11-29T15:02:00-03:00", "volume_ml": 250, "container": "cup", "drink": "water", "source": "tap" }
+{
+  "name": "Pingo",
+  "color": "teal"
+}
 ```
 
-Resposta: `{ "log": {…}, "pet": {…mesmo formato de GET /v1/pet…}, "events": ["celebrate"], "points_awarded": 10 }`
+**Response (`200 OK`):**
 
-Erros: `FUTURE_DATE`, `RETRO_LIMIT` (mais antigo que ontem), `RATE_LIMITED`.
+```json
+{
+  "id": "a1b2c3d4-1111-4222-8333-444455556666",
+  "name": "Pingo",
+  "color": "teal",
+  "state": "tired",
+  "lives": 2,
+  "max_lives": 4,
+  "streak": 0,
+  "days_to_next_life": 7,
+  "points": 0,
+  "pause_until": null,
+  "needs_setup": false,
+  "today": {
+    "date": "2026-11-30",
+    "total_ml": 0,
+    "goal_ml": 2000,
+    "logs": 0,
+    "last_log_at": null,
+    "safety_cap_ml": 4000,
+    "safety_cap_reached": false
+  },
+  "pending_events": []
+}
+```
+
+**Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`), `MISSING_REQUIRED_CONSENTS` (`403`), `PET_NOT_FOUND` (`404`), `VALIDATION_ERROR` (`422`).
+
+---
+
+### `POST /v1/water-logs`
+
+Registra água ou outra bebida (`water`, `tea`, `coffee`, `juice`) com idempotência pelo `id` (UUID gerado no aparelho — `RF-20`, `RF-24`, `RNF-06`). Aceita `logged_at` com fuso horário explícito (`AwareDatetime`) para hoje ou ontem no fuso do usuário (`RF-23`). Retorna `201 Created` na criação e `200 OK` (`duplicate: true`, `points_awarded: 0`) quando o mesmo `id` é reenviado. Acima do teto diário (`safety_cap_ml`), registra normalmente com `today.safety_cap_reached: true` e sem pontos extras (`RF-31`).
+
+**Request (`201 Created`):**
+
+```json
+{
+  "id": "6f1c8b9e-2d3a-4b5c-9e8f-1a2b3c4d5e6f",
+  "logged_at": "2026-11-30T15:02:00-03:00",
+  "volume_ml": 250,
+  "container": "cup",
+  "drink": "water",
+  "source": "tap"
+}
+```
+
+**Response (`201 Created` / `200 OK` se duplicado):**
+
+```json
+{
+  "log": {
+    "id": "6f1c8b9e-2d3a-4b5c-9e8f-1a2b3c4d5e6f",
+    "logged_at": "2026-11-30T18:02:00Z",
+    "volume_ml": 250,
+    "container": "cup",
+    "drink": "water",
+    "source": "tap",
+    "created_at": "2026-11-30T18:02:01Z"
+  },
+  "pet": {
+    "id": "a1b2c3d4-1111-4222-8333-444455556666",
+    "name": "Pingo",
+    "color": "blue",
+    "state": "happy",
+    "lives": 2,
+    "max_lives": 4,
+    "streak": 1,
+    "days_to_next_life": 6,
+    "points": 10,
+    "pause_until": null,
+    "needs_setup": false,
+    "today": {
+      "date": "2026-11-30",
+      "total_ml": 250,
+      "goal_ml": 2000,
+      "logs": 1,
+      "last_log_at": "2026-11-30T18:02:00Z",
+      "safety_cap_ml": 4000,
+      "safety_cap_reached": false
+    },
+    "pending_events": []
+  },
+  "events": ["celebrate"],
+  "points_awarded": 10,
+  "duplicate": false
+}
+```
+
+**Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`), `MISSING_REQUIRED_CONSENTS` (`403`), `FUTURE_DATE` (`422`), `RETRO_LIMIT` (`422`), `VALIDATION_ERROR` (`422`), `RATE_LIMITED` (`429`).
+
+```json
+{
+  "code": "RETRO_LIMIT",
+  "message": "Retroactive logs are only allowed for today or yesterday."
+}
+```
+
+---
+
+### `GET /v1/water-logs?from=&to=`
+
+Lista registros de água do usuário ordenados por `logged_at` descendente (`WaterLogListResponse`), com filtros opcionais ISO-8601 `from` e `to`.
+
+**Response (`200 OK`):**
+
+```json
+{
+  "items": [
+    {
+      "id": "6f1c8b9e-2d3a-4b5c-9e8f-1a2b3c4d5e6f",
+      "logged_at": "2026-11-30T18:02:00Z",
+      "volume_ml": 250,
+      "container": "cup",
+      "drink": "water",
+      "source": "tap",
+      "created_at": "2026-11-30T18:02:01Z"
+    }
+  ]
+}
+```
+
+**Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`), `MISSING_REQUIRED_CONSENTS` (`403`), `VALIDATION_ERROR` (`422`).
+
+---
+
+### `PATCH /v1/water-logs/{id}`
+
+Edita volume, horário (`logged_at`), recipiente ou bebida de um registro existente e recalcula o pet (`WaterLogUpdateRequest` → `WaterLogMutationResponse`).
+
+**Request:**
+
+```json
+{
+  "volume_ml": 300,
+  "drink": "tea"
+}
+```
+
+**Response (`200 OK`):**
+
+```json
+{
+  "log": {
+    "id": "6f1c8b9e-2d3a-4b5c-9e8f-1a2b3c4d5e6f",
+    "logged_at": "2026-11-30T18:02:00Z",
+    "volume_ml": 300,
+    "container": "cup",
+    "drink": "tea",
+    "source": "tap",
+    "created_at": "2026-11-30T18:02:01Z"
+  },
+  "pet": {
+    "id": "a1b2c3d4-1111-4222-8333-444455556666",
+    "name": "Pingo",
+    "color": "blue",
+    "state": "happy",
+    "lives": 2,
+    "max_lives": 4,
+    "streak": 1,
+    "days_to_next_life": 6,
+    "points": 10,
+    "pause_until": null,
+    "needs_setup": false,
+    "today": {
+      "date": "2026-11-30",
+      "total_ml": 300,
+      "goal_ml": 2000,
+      "logs": 1,
+      "last_log_at": "2026-11-30T18:02:00Z",
+      "safety_cap_ml": 4000,
+      "safety_cap_reached": false
+    },
+    "pending_events": []
+  }
+}
+```
+
+**Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`), `MISSING_REQUIRED_CONSENTS` (`403`), `WATER_LOG_NOT_FOUND` (`404`), `FUTURE_DATE` (`422`), `RETRO_LIMIT` (`422`), `VALIDATION_ERROR` (`422`).
+
+---
+
+### `DELETE /v1/water-logs/{id}`
+
+Remove um registro de água (ex.: ação Desfazer de 5 s ou exclusão no dia) e recalcula o estado do pet (`WaterLogDeleteResponse`).
+
+**Response (`200 OK`):**
+
+```json
+{
+  "deleted_id": "6f1c8b9e-2d3a-4b5c-9e8f-1a2b3c4d5e6f",
+  "pet": {
+    "id": "a1b2c3d4-1111-4222-8333-444455556666",
+    "name": "Pingo",
+    "color": "blue",
+    "state": "tired",
+    "lives": 2,
+    "max_lives": 4,
+    "streak": 0,
+    "days_to_next_life": 7,
+    "points": 0,
+    "pause_until": null,
+    "needs_setup": false,
+    "today": {
+      "date": "2026-11-30",
+      "total_ml": 0,
+      "goal_ml": 2000,
+      "logs": 0,
+      "last_log_at": null,
+      "safety_cap_ml": 4000,
+      "safety_cap_reached": false
+    },
+    "pending_events": []
+  }
+}
+```
+
+**Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`), `MISSING_REQUIRED_CONSENTS` (`403`), `WATER_LOG_NOT_FOUND` (`404`).
+
+---
+
+### `GET /v1/goal`
+
+Retorna a meta diária atual do usuário, o limite mínimo (`500` ml) e o teto de segurança (`GOAL_MAX_ML`, valor inicial `4000` ml) (`GoalResponse`).
+
+**Response (`200 OK`):**
+
+```json
+{
+  "goal_ml": 2000,
+  "min_goal_ml": 500,
+  "safety_cap_ml": 4000,
+  "valid_from": "2026-11-30"
+}
+```
+
+**Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`), `MISSING_REQUIRED_CONSENTS` (`403`).
+
+---
+
+### `PUT /v1/goal`
+
+Define a meta diária em ml (`GoalUpdateRequest` → `GoalResponse`). Valida mínimo (`GOAL_BELOW_MIN`) e teto de segurança no servidor (`GOAL_ABOVE_CAP`).
+
+**Request:**
+
+```json
+{
+  "goal_ml": 2500
+}
+```
+
+**Response (`200 OK`):**
+
+```json
+{
+  "goal_ml": 2500,
+  "min_goal_ml": 500,
+  "safety_cap_ml": 4000,
+  "valid_from": "2026-11-30"
+}
+```
+
+**Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`), `MISSING_REQUIRED_CONSENTS` (`403`), `GOAL_BELOW_MIN` (`422`), `GOAL_ABOVE_CAP` (`422`), `VALIDATION_ERROR` (`422`).
+
+```json
+{
+  "code": "GOAL_ABOVE_CAP",
+  "message": "Daily hydration goal exceeds the safety cap."
+}
+```
+
+---
+
+### `GET /v1/containers` · `PUT /v1/containers`
+
+Consulta ou atualiza os tamanhos configurados de `cup` e `bottle` (`50`–`2000` ml), exigindo ambos os recipientes e exatamente um com `is_default: true` (`ContainerPresetsUpdateRequest` → `ContainerPresetsResponse`).
+
+**Request (`PUT /v1/containers`):**
+
+```json
+{
+  "items": [
+    {
+      "kind": "cup",
+      "volume_ml": 250,
+      "is_default": true
+    },
+    {
+      "kind": "bottle",
+      "volume_ml": 500,
+      "is_default": false
+    }
+  ]
+}
+```
+
+**Response (`200 OK`):**
+
+```json
+{
+  "items": [
+    {
+      "kind": "cup",
+      "volume_ml": 250,
+      "is_default": true
+    },
+    {
+      "kind": "bottle",
+      "volume_ml": 500,
+      "is_default": false
+    }
+  ]
+}
+```
+
+**Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`), `MISSING_REQUIRED_CONSENTS` (`403`), `VALIDATION_ERROR` (`422`).
+
+## Histórico (Fase 3)
 
 | Método e rota | O que faz | Requisitos |
 | --- | --- | --- |
-| `GET /v1/water-logs?from=&to=` | Lista registros | RF-50 |
-| `PATCH /v1/water-logs/{id}` · `DELETE /v1/water-logs/{id}` | Edita ou apaga; recalcula o pet | RF-22 |
 | `GET /v1/history?days=7` | Totais por dia contra a meta | RF-50 |
-
-## Meta e recipientes
-
-| Método e rota | O que faz | Requisitos |
-| --- | --- | --- |
-| `PUT /v1/goal` | Define a meta; erro `GOAL_ABOVE_CAP` acima do teto | RF-30, RF-31 |
-| `GET /v1/containers` · `PUT /v1/containers` | Tamanhos de copo e garrafa e o padrão | RF-21 |
 
 ## Lembretes
 

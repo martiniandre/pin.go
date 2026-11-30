@@ -11,6 +11,9 @@ from app.auth.models import EmailVerificationToken, RefreshToken  # noqa: F401
 from app.consent.models import Consent  # noqa: F401
 from app.core.config import settings
 from app.core.database import Base
+from app.goal.models import DailyGoal  # noqa: F401
+from app.pet.models import Pet, PointsEvent  # noqa: F401
+from app.water.models import ContainerPreset, WaterLog  # noqa: F401
 
 config = context.config
 if not config.get_main_option("sqlalchemy.url"):

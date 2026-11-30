@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict
 class ErrorCode(StrEnum):
     """Stable machine-readable error codes returned by the API."""
 
+    # Phase 1: Auth, Account, Consents
     INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
     EMAIL_ALREADY_EXISTS = "EMAIL_ALREADY_EXISTS"
     INVALID_OAUTH_TOKEN = "INVALID_OAUTH_TOKEN"
@@ -16,6 +17,14 @@ class ErrorCode(StrEnum):
     MISSING_REQUIRED_CONSENTS = "MISSING_REQUIRED_CONSENTS"
     UNAUTHORIZED = "UNAUTHORIZED"
     VALIDATION_ERROR = "VALIDATION_ERROR"
+
+    # Phase 2: Pet, Water Logs, Daily Goal
+    FUTURE_DATE = "FUTURE_DATE"
+    RETRO_LIMIT = "RETRO_LIMIT"
+    GOAL_ABOVE_CAP = "GOAL_ABOVE_CAP"
+    GOAL_BELOW_MIN = "GOAL_BELOW_MIN"
+    WATER_LOG_NOT_FOUND = "WATER_LOG_NOT_FOUND"
+    PET_NOT_FOUND = "PET_NOT_FOUND"
 
 
 DEFAULT_ERROR_STATUS_CODES: dict[ErrorCode, int] = {
@@ -29,6 +38,12 @@ DEFAULT_ERROR_STATUS_CODES: dict[ErrorCode, int] = {
     ErrorCode.MISSING_REQUIRED_CONSENTS: 403,
     ErrorCode.UNAUTHORIZED: 401,
     ErrorCode.VALIDATION_ERROR: 422,
+    ErrorCode.FUTURE_DATE: 422,
+    ErrorCode.RETRO_LIMIT: 422,
+    ErrorCode.GOAL_ABOVE_CAP: 422,
+    ErrorCode.GOAL_BELOW_MIN: 422,
+    ErrorCode.WATER_LOG_NOT_FOUND: 404,
+    ErrorCode.PET_NOT_FOUND: 404,
 }
 
 DEFAULT_ERROR_MESSAGES: dict[ErrorCode, str] = {
@@ -44,6 +59,12 @@ DEFAULT_ERROR_MESSAGES: dict[ErrorCode, str] = {
     ),
     ErrorCode.UNAUTHORIZED: "Authentication credentials were missing or invalid.",
     ErrorCode.VALIDATION_ERROR: "Request validation failed.",
+    ErrorCode.FUTURE_DATE: "Logged timestamp cannot be in the future.",
+    ErrorCode.RETRO_LIMIT: "Retroactive logs are only allowed for today or yesterday.",
+    ErrorCode.GOAL_ABOVE_CAP: "Daily hydration goal exceeds the safety cap.",
+    ErrorCode.GOAL_BELOW_MIN: "Daily hydration goal is below the minimum allowed.",
+    ErrorCode.WATER_LOG_NOT_FOUND: "Water log not found.",
+    ErrorCode.PET_NOT_FOUND: "Pet not found.",
 }
 
 

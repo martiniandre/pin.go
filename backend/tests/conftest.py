@@ -1,4 +1,5 @@
 from collections.abc import AsyncGenerator
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -17,8 +18,13 @@ from app.auth.dependencies import get_email_sender, get_oauth_verifier, get_rate
 from app.auth.models import EmailVerificationToken, RefreshToken  # noqa: F401
 from app.auth.providers import FakeEmailSender, FakeOAuthVerifier, InMemoryRateLimiter
 from app.consent.models import Consent  # noqa: F401
+from app.core.clock import FakeClock, get_clock
 from app.core.database import Base, get_db
+from app.goal.models import DailyGoal  # noqa: F401
 from app.main import app
+from app.pet.models import Pet, PointsEvent  # noqa: F401
+from app.water.dependencies import get_water_rate_limiter
+from app.water.models import ContainerPreset, WaterLog  # noqa: F401
 
 
 @pytest.fixture
@@ -73,11 +79,23 @@ def rate_limiter() -> InMemoryRateLimiter:
 
 
 @pytest.fixture
+def water_rate_limiter() -> InMemoryRateLimiter:
+    return InMemoryRateLimiter(max_attempts=20, window_seconds=60)
+
+
+@pytest.fixture
+def fake_clock() -> FakeClock:
+    return FakeClock(datetime(2026, 11, 30, 15, 0, tzinfo=UTC))
+
+
+@pytest.fixture
 async def client(
     db_engine: AsyncEngine,
     fake_oauth: FakeOAuthVerifier,
     fake_email_sender: FakeEmailSender,
     rate_limiter: InMemoryRateLimiter,
+    water_rate_limiter: InMemoryRateLimiter,
+    fake_clock: FakeClock,
 ) -> AsyncGenerator[AsyncClient, None]:
     session_factory = async_sessionmaker(
         bind=db_engine,
@@ -93,6 +111,8 @@ async def client(
     app.dependency_overrides[get_oauth_verifier] = lambda: fake_oauth
     app.dependency_overrides[get_email_sender] = lambda: fake_email_sender
     app.dependency_overrides[get_rate_limiter] = lambda: rate_limiter
+    app.dependency_overrides[get_water_rate_limiter] = lambda: water_rate_limiter
+    app.dependency_overrides[get_clock] = lambda: fake_clock
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as async_client:

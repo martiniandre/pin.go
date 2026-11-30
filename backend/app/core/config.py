@@ -23,6 +23,8 @@ class Settings(BaseSettings):
 
     login_rate_limit_max_attempts: int = 5
     login_rate_limit_window_seconds: int = 900
+    water_rate_limit_max_attempts: int = 20
+    water_rate_limit_window_seconds: int = 60
 
     default_timezone: str = "America/Sao_Paulo"
     apple_client_id: str | None = None

@@ -73,7 +73,7 @@ def _sample_profile(now: datetime) -> AccountProfileResponse:
 
 
 def test_error_codes_and_app_error_serialization() -> None:
-    expected_codes = {
+    expected_phase1_codes = {
         "INVALID_CREDENTIALS",
         "EMAIL_ALREADY_EXISTS",
         "INVALID_OAUTH_TOKEN",
@@ -85,7 +85,7 @@ def test_error_codes_and_app_error_serialization() -> None:
         "UNAUTHORIZED",
         "VALIDATION_ERROR",
     }
-    assert {code.value for code in ErrorCode} == expected_codes
+    assert expected_phase1_codes.issubset({code.value for code in ErrorCode})
     assert set(DEFAULT_ERROR_STATUS_CODES.keys()) == set(ErrorCode)
     assert set(DEFAULT_ERROR_MESSAGES.keys()) == set(ErrorCode)
 
