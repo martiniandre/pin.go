@@ -197,7 +197,7 @@ async def test_day_rollover_job_multi_timezone_idempotent_paused_and_deleted(
 ) -> None:
     # Verify WorkerSettings registers the cron job
     assert run_day_rollover_job in WorkerSettings.functions
-    assert len(WorkerSettings.cron_jobs) == 1
+    assert any(job.coroutine is run_day_rollover_job for job in WorkerSettings.cron_jobs)
 
     # Provision at 2026-11-30 14:00 UTC:
     # - Sao Paulo (UTC-3): 2026-11-30 11:00 (Nov 30)

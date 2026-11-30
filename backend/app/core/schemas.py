@@ -3,7 +3,7 @@ from typing import Annotated, Any
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import AfterValidator, BeforeValidator, WithJsonSchema
+from pydantic import AfterValidator, BeforeValidator, Field, WithJsonSchema
 
 _TIMEZONE_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_+-]*(?:/[A-Za-z0-9_+-]+)*$")
 
@@ -96,3 +96,8 @@ def coerce_uuid_to_str(value: Any) -> Any:
 
 
 UUIDStr = Annotated[str, BeforeValidator(coerce_uuid_to_str)]
+
+OptionalDisplayName = Annotated[
+    Annotated[str, Field(min_length=1, max_length=80)] | None,
+    BeforeValidator(normalize_optional_text),
+]

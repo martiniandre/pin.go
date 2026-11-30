@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.database import Base
 from app.goal.models import DailyGoal  # noqa: F401
 from app.pet.models import Pet, PointsEvent  # noqa: F401
+from app.reminders.models import PushToken, Reminder  # noqa: F401
 from app.water.models import ContainerPreset, WaterLog  # noqa: F401
 
 config = context.config

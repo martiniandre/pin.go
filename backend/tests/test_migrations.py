@@ -14,6 +14,8 @@ EXPECTED_TABLES = {
     "water_logs",
     "container_presets",
     "daily_goals",
+    "reminders",
+    "push_tokens",
 }
 
 

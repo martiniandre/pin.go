@@ -8,11 +8,13 @@ from app.account.schemas import (
     ACCOUNT_DELETION_GRACE_PERIOD_DAYS,
     AccountDeletionResponse,
     AccountProfileResponse,
+    AccountProfileUpdateRequest,
     AuthProvider,
 )
 from app.auth.models import RefreshToken
 from app.consent.service import ConsentService
 from app.core.database import utc_now
+from app.core.errors import AppError, ErrorCode
 from app.core.logging import get_logger
 
 logger = get_logger("account")
@@ -40,6 +42,36 @@ class AccountService:
             has_required_consents=has_required,
             consents=consent_records,
         )
+
+    async def update_profile(
+        self,
+        session: AsyncSession,
+        user: User,
+        payload: AccountProfileUpdateRequest,
+    ) -> AccountProfileResponse:
+        """Update user's timezone and/or display name."""
+        if "timezone" in payload.model_fields_set:
+            if payload.timezone is None:
+                raise AppError(
+                    ErrorCode.VALIDATION_ERROR,
+                    message="timezone: Input should be a valid timezone string.",
+                )
+            user.timezone = payload.timezone
+
+        if "display_name" in payload.model_fields_set:
+            user.display_name = payload.display_name
+
+        if payload.model_fields_set:
+            await session.commit()
+            logger.info(
+                "account.profile.updated",
+                extra={
+                    "user_id": str(user.id),
+                    "updated_fields": sorted(payload.model_fields_set),
+                },
+            )
+
+        return self.build_profile(user)
 
     async def schedule_deletion(
         self,

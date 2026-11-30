@@ -29,6 +29,9 @@ class ErrorCode(StrEnum):
     # Phase 3 / Premium gating
     PREMIUM_REQUIRED = "PREMIUM_REQUIRED"
 
+    # Phase 4: Reminders
+    REMINDER_LIMIT_EXCEEDED = "REMINDER_LIMIT_EXCEEDED"
+
 
 DEFAULT_ERROR_STATUS_CODES: dict[ErrorCode, int] = {
     ErrorCode.INVALID_CREDENTIALS: 401,
@@ -48,6 +51,7 @@ DEFAULT_ERROR_STATUS_CODES: dict[ErrorCode, int] = {
     ErrorCode.WATER_LOG_NOT_FOUND: 404,
     ErrorCode.PET_NOT_FOUND: 404,
     ErrorCode.PREMIUM_REQUIRED: 403,
+    ErrorCode.REMINDER_LIMIT_EXCEEDED: 422,
 }
 
 DEFAULT_ERROR_MESSAGES: dict[ErrorCode, str] = {
@@ -70,6 +74,7 @@ DEFAULT_ERROR_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.WATER_LOG_NOT_FOUND: "Water log not found.",
     ErrorCode.PET_NOT_FOUND: "Pet not found.",
     ErrorCode.PREMIUM_REQUIRED: "This feature requires an active Premium subscription.",
+    ErrorCode.REMINDER_LIMIT_EXCEEDED: "Reminder schedule exceeds the maximum allowed per day.",
 }
 
 

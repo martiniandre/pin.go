@@ -1,19 +1,14 @@
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.account.schemas import AccountProfileResponse
 from app.core.schemas import (
     EmailAddress,
     NonEmptyStr,
+    OptionalDisplayName,
     TimezoneStr,
-    normalize_optional_text,
 )
-
-OptionalDisplayName = Annotated[
-    Annotated[str, Field(min_length=1, max_length=80)] | None,
-    BeforeValidator(normalize_optional_text),
-]
 
 
 class OAuthLoginRequest(BaseModel):

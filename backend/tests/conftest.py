@@ -23,6 +23,9 @@ from app.core.database import Base, get_db
 from app.goal.models import DailyGoal  # noqa: F401
 from app.main import app
 from app.pet.models import Pet, PointsEvent  # noqa: F401
+from app.reminders.dependencies import get_push_provider
+from app.reminders.models import PushToken, Reminder  # noqa: F401
+from app.reminders.providers import FakePushProvider
 from app.water.dependencies import get_water_rate_limiter
 from app.water.models import ContainerPreset, WaterLog  # noqa: F401
 
@@ -89,6 +92,11 @@ def fake_clock() -> FakeClock:
 
 
 @pytest.fixture
+def fake_push_provider() -> FakePushProvider:
+    return FakePushProvider()
+
+
+@pytest.fixture
 async def client(
     db_engine: AsyncEngine,
     fake_oauth: FakeOAuthVerifier,
@@ -96,6 +104,7 @@ async def client(
     rate_limiter: InMemoryRateLimiter,
     water_rate_limiter: InMemoryRateLimiter,
     fake_clock: FakeClock,
+    fake_push_provider: FakePushProvider,
 ) -> AsyncGenerator[AsyncClient, None]:
     session_factory = async_sessionmaker(
         bind=db_engine,
@@ -113,6 +122,7 @@ async def client(
     app.dependency_overrides[get_rate_limiter] = lambda: rate_limiter
     app.dependency_overrides[get_water_rate_limiter] = lambda: water_rate_limiter
     app.dependency_overrides[get_clock] = lambda: fake_clock
+    app.dependency_overrides[get_push_provider] = lambda: fake_push_provider
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as async_client:

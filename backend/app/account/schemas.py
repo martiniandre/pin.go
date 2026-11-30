@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 
 from app.consent.schemas import ConsentRecord
+from app.core.schemas import OptionalDisplayName, TimezoneStr
 
 ACCOUNT_DELETION_GRACE_PERIOD_DAYS: Final[int] = 30
 
@@ -35,6 +36,15 @@ class AccountProfileResponse(BaseModel):
     deletion_scheduled_for: datetime | None = None
     has_required_consents: bool
     consents: list[ConsentRecord]
+
+
+class AccountProfileUpdateRequest(BaseModel):
+    """Request body for PATCH /v1/me to update timezone or display name."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    timezone: TimezoneStr | None = None
+    display_name: OptionalDisplayName = None
 
 
 class AccountDeletionResponse(BaseModel):

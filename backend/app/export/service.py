@@ -11,10 +11,12 @@ from app.export.schemas import (
     ExportDailyGoalItem,
     ExportPetData,
     ExportPointsEventItem,
+    ExportReminderItem,
     ExportWaterLogItem,
 )
 from app.goal.repository import GoalRepository
 from app.pet.repository import PetRepository
+from app.reminders.repository import ReminderRepository
 from app.water.repository import WaterRepository
 
 logger = get_logger("export")
@@ -36,11 +38,13 @@ class ExportService:
         pet_repo = PetRepository(session)
         water_repo = WaterRepository(session)
         goal_repo = GoalRepository(session)
+        reminder_repo = ReminderRepository(session)
 
         pet = await pet_repo.get_by_user_id(user.id)
         water_logs = await water_repo.list_all_for_user(user.id)
         daily_goals = await goal_repo.list_for_user(user.id)
         container_presets = await water_repo.list_container_presets(user.id)
+        reminder = await reminder_repo.get_by_user_id(user.id)
         points_events = await pet_repo.list_points_events(pet.id) if pet is not None else []
 
         logger.info("account.exported", extra={"user_id": str(user.id)})
@@ -54,5 +58,6 @@ class ExportService:
             container_presets=[
                 ExportContainerPresetItem.model_validate(item) for item in container_presets
             ],
+            reminders=[ExportReminderItem.model_validate(reminder)] if reminder is not None else [],
             points_events=[ExportPointsEventItem.model_validate(item) for item in points_events],
         )

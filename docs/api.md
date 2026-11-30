@@ -1094,12 +1094,42 @@ Retorna exatamente `days` dias em ordem cronológica (de `today - (days - 1)` at
 }
 ```
 
-## Lembretes
+## Lembretes e Perfil (Fase 4)
+
+Requer `Authorization: Bearer <access_token>` e consentimentos obrigatórios aceitos. Código de erro adicional: `REMINDER_LIMIT_EXCEEDED` (`422`) quando `max_per_day > 6` ou mais de 6 horários fixos são enviados.
 
 | Método e rota | O que faz | Requisitos |
 | --- | --- | --- |
-| `GET /v1/reminders` · `PUT /v1/reminders` | Horários fixos ou intervalo, horário silencioso, máximo por dia | RF-40 a RF-42 |
-| `POST /v1/push-tokens` | Registra o token do Expo Push | RF-40 |
+| `GET /v1/reminders` | Devolve configuração atual (provisiona padrão na 1ª leitura) | RF-40 a RF-42 |
+| `PUT /v1/reminders` | Atualiza modo (`fixed`/`interval`), horários, silêncio e máximo (<= 6); `smart` exige Premium (`403 PREMIUM_REQUIRED`) | RF-40 a RF-42 |
+| `POST /v1/push-tokens` | Registra/atualiza token Expo Push de forma idempotente | RF-40 |
+| `DELETE /v1/push-tokens/{token}` | Remove token Expo Push | RF-40 |
+| `PATCH /v1/me` | Atualiza `timezone` (IANA) e/ou `display_name` | RF-04, RNF-20 |
+
+### `GET /v1/reminders` / `PUT /v1/reminders`
+
+```json
+{
+  "enabled": true,
+  "kind": "fixed",
+  "times": ["09:00", "11:30", "14:00", "16:30", "19:00"],
+  "interval_minutes": 120,
+  "interval_start": "09:00",
+  "interval_end": "20:00",
+  "quiet_start": "22:00",
+  "quiet_end": "08:00",
+  "max_per_day": 6,
+  "max_allowed_per_day": 6
+}
+```
+
+### `POST /v1/push-tokens`
+
+Request: `{ "token": "ExponentPushToken[...]", "platform": "ios" }` → `200` `{ "id": "...", "token": "...", "platform": "ios", "created_at": "..." }`.
+
+### `PATCH /v1/me`
+
+Request: `{ "timezone": "America/Sao_Paulo", "display_name": "Ana" }` → `200 AccountProfileResponse`.
 
 ## Fase 2 (Premium)
 
