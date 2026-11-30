@@ -27,8 +27,8 @@ Ordem sugerida de construção. O orquestrador marca `[x]` quando a entrega pass
 - [x] App: telas 5 Permitir avisos, 15 Lembretes, 14 Perfil
 
 ## Fase 5 — Widget e atalhos (RF-25, RF-26)
-- [ ] Módulo nativo: WidgetKit e Glance com App Group compartilhado
-- [ ] Atalho no ícone (toque longo)
+- [x] Módulo nativo: WidgetKit e Glance com App Group compartilhado
+- [x] Atalho no ícone (toque longo)
 
 ## Fase 6 — Métricas e lançamento (RF-90, RF-91, RNF-25)
 - [ ] PostHog e Sentry sem dados pessoais; feature flags

@@ -406,6 +406,20 @@
     "smartNotice": "Smart weather and routine reminders are part of the upcoming Premium plan.",
     "savedNotice": "Reminders updated."
   },
+  "widget": {
+    "title": "Home screen widget",
+    "mediumPreviewTitle": "Medium widget",
+    "smallPreviewTitle": "Small widget",
+    "goalAndLives": "of {{goal}} ml · {{lives}} of {{maxLives}} lives",
+    "percentOfGoal": "{{percent}}% of goal",
+    "tapConfirmed": "+{{volume}} ml logged from widget.",
+    "guideTitle": "Home screen widget",
+    "guideBody": "One tap on Cup logs your default glass without opening the app. The pet and progress bar update within 2 s (iOS 17+ WidgetKit and Android Glance).",
+    "shortcutTitle": "App icon shortcut",
+    "shortcutBody": "Long-press the pin.go icon on your home screen to quickly log a Cup or Bottle.",
+    "shortcutCup": "Log cup",
+    "shortcutBottle": "Log bottle"
+  },
   "deleteAccount": {
     "title": "Delete account",
     "description": "When you delete, we erase your account, Pingo, points, water logs, and reminders.",

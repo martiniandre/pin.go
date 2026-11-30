@@ -406,6 +406,20 @@
     "smartNotice": "Lembretes inteligentes por clima e rotina fazem parte do plano Premium da próxima fase.",
     "savedNotice": "Lembretes atualizados."
   },
+  "widget": {
+    "title": "Widget de tela inicial",
+    "mediumPreviewTitle": "Widget médio",
+    "smallPreviewTitle": "Widget pequeno",
+    "goalAndLives": "de {{goal}} ml · {{lives}} de {{maxLives}} vidas",
+    "percentOfGoal": "{{percent}}% da meta",
+    "tapConfirmed": "+{{volume}} ml registrados pelo widget.",
+    "guideTitle": "Widget de tela inicial",
+    "guideBody": "Um toque em Copo registra o copo padrão sem abrir o app. O pet e a barra atualizam em até 2 s (iOS 17+ WidgetKit e Android Glance).",
+    "shortcutTitle": "Atalho no ícone do app",
+    "shortcutBody": "Segure o ícone do pin.go na tela inicial para registrar Copo ou Garrafa com um toque.",
+    "shortcutCup": "Registrar copo",
+    "shortcutBottle": "Registrar garrafa"
+  },
   "deleteAccount": {
     "title": "Excluir conta",
     "description": "Ao excluir, apagamos sua conta, o Pingo, os pontos, os registros de água e os lembretes.",

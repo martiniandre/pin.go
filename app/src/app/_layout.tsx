@@ -33,6 +33,8 @@ export default function RootLayout() {
         <Stack.Screen name="(auth)/notifications" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="reminders" />
+        <Stack.Screen name="widget-guide" />
+        <Stack.Screen name="quick-log" />
         <Stack.Screen name="life-lost" />
         <Stack.Screen name="fainted" />
         <Stack.Screen name="delete-account" />

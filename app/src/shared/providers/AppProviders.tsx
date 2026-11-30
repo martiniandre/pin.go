@@ -56,6 +56,10 @@ export function AppProviders({
           queries: {
             retry: 1,
             staleTime: 30_000,
+            gcTime: process.env.NODE_ENV === 'test' ? 0 : 300_000,
+          },
+          mutations: {
+            gcTime: process.env.NODE_ENV === 'test' ? 0 : 300_000,
           },
         },
       }),
