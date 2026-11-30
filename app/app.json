@@ -2,6 +2,7 @@
   "expo": {
     "name": "pin.go",
     "slug": "pingo",
+    "owner": "martindre",
     "version": "1.0.0",
     "scheme": "pingo",
     "orientation": "portrait",
@@ -37,6 +38,11 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "c6a34340-a0f5-4628-b6cf-0d6fe0ec8ecd"
+      }
     }
   }
 }
