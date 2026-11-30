@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
 import { isNetworkError } from '@/shared/api/client';
+import { SHARED_QUERY_KEYS } from '@/shared/api/queryKeys';
 import type {
   ContainerKind,
   ContainerPresetsResponse,
@@ -26,9 +27,10 @@ import {
 } from '../lib/offlineQueue';
 
 export const waterLogQueryKeys = {
-  pet: ['pet'] as const,
-  goal: ['goal'] as const,
-  containers: ['containers'] as const,
+  pet: SHARED_QUERY_KEYS.pet,
+  goal: SHARED_QUERY_KEYS.goal,
+  containers: SHARED_QUERY_KEYS.containers,
+  history: SHARED_QUERY_KEYS.historyRoot,
   pendingCount: ['water-log', 'pending-count'] as const,
 };
 
@@ -222,6 +224,7 @@ export function useCreateWaterLogMutation() {
           removePendingLog(result.request.id);
           queryClient.setQueryData(waterLogQueryKeys.pet, result.serverResponse.pet);
           refreshPendingCount();
+          void queryClient.invalidateQueries({ queryKey: waterLogQueryKeys.history });
         }
       },
       onError: (_error, variables, context) => {
@@ -312,6 +315,7 @@ export function useDeleteWaterLogMutation() {
     onSuccess: (result) => {
       if (!result.deletedOffline && result.pet) {
         queryClient.setQueryData(waterLogQueryKeys.pet, result.pet);
+        void queryClient.invalidateQueries({ queryKey: waterLogQueryKeys.history });
       }
     },
     onError: (_error, _variables, context) => {
@@ -335,6 +339,9 @@ export function useSyncPendingLogs() {
     queryClient.setQueryData(waterLogQueryKeys.pendingCount, result.remainingCount);
     if (result.latestResponse) {
       queryClient.setQueryData(waterLogQueryKeys.pet, result.latestResponse.pet);
+    }
+    if (result.syncedCount > 0) {
+      void queryClient.invalidateQueries({ queryKey: waterLogQueryKeys.history });
     }
     return result;
   }, [apiClient, queryClient]);

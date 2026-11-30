@@ -342,6 +342,24 @@ describe('HttpAccountApiClient', () => {
       if (url.endsWith('/v1/containers')) {
         return makeJsonResponse(200, { items: [{ kind: 'cup', volume_ml: 250, is_default: true }] });
       }
+      if (url.endsWith('/v1/pet/events/ack') && method === 'POST') {
+        return makeJsonResponse(200, { id: 'pet-1', name: 'Pingo', color: 'blue', state: 'tired', pending_events: [] });
+      }
+      if (url.endsWith('/v1/history?days=7') && method === 'GET') {
+        return makeJsonResponse(200, {
+          days: 7,
+          goal_ml: 2000,
+          logged_days_count: 1,
+          items: [],
+          today_logs: [],
+        });
+      }
+      if (url.endsWith('/v1/history?days=30') && method === 'GET') {
+        return makeJsonResponse(403, {
+          code: 'PREMIUM_REQUIRED',
+          message: 'This feature requires an active Premium subscription.',
+        });
+      }
 
       return makeJsonResponse(404, { code: 'UNKNOWN_ERROR', message: 'Not found' });
     });
@@ -354,6 +372,12 @@ describe('HttpAccountApiClient', () => {
 
     await client.getPet();
     await client.updatePet({ name: 'Bolha', color: 'teal' });
+    await client.ackPetEvents({ events: ['life_lost'] });
+    await client.getHistory(7);
+    await expect(client.getHistory(30)).rejects.toMatchObject({
+      status: 403,
+      code: 'PREMIUM_REQUIRED',
+    });
     await client.createWaterLog({
       id: 'log-1',
       logged_at: '2026-11-30T15:00:00Z',
@@ -375,6 +399,6 @@ describe('HttpAccountApiClient', () => {
       ],
     });
 
-    expect(fetchMock).toHaveBeenCalledTimes(10);
+    expect(fetchMock).toHaveBeenCalledTimes(13);
   });
 });

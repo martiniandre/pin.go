@@ -1,3 +1,4 @@
+export { SHARED_QUERY_KEYS } from './queryKeys';
 export {
   API_BASE_URL,
   ApiError,
@@ -44,12 +45,15 @@ export type {
   ExportAccountSummary,
   GoalResponse,
   GoalUpdateRequest,
+  HistoryDayItem,
+  HistoryResponse,
   LogSource,
   LogoutRequest,
   LogoutResponse,
   OAuthLoginRequest,
   PetColor,
   PetEvent,
+  PetEventsAckRequest,
   PetResponse,
   PetState,
   PetTodaySummary,

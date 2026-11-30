@@ -225,6 +225,29 @@ export interface ContainerPresetsUpdateRequest {
   items: ContainerPresetItem[];
 }
 
+export interface PetEventsAckRequest {
+  events: PetEvent[];
+}
+
+export interface HistoryDayItem {
+  date: string;
+  total_ml: number;
+  logs_count: number;
+  goal_ml: number;
+  has_log: boolean;
+  goal_met: boolean;
+  life_lost: boolean;
+  is_today: boolean;
+}
+
+export interface HistoryResponse {
+  days: number;
+  goal_ml: number;
+  logged_days_count: number;
+  items: HistoryDayItem[];
+  today_logs: WaterLogItem[];
+}
+
 export type ApiErrorCode =
   | 'INVALID_CREDENTIALS'
   | 'EMAIL_ALREADY_EXISTS'
@@ -234,6 +257,7 @@ export type ApiErrorCode =
   | 'RATE_LIMITED'
   | 'ACCOUNT_DELETED'
   | 'MISSING_REQUIRED_CONSENTS'
+  | 'PREMIUM_REQUIRED'
   | 'UNAUTHORIZED'
   | 'VALIDATION_ERROR'
   | 'FUTURE_DATE'

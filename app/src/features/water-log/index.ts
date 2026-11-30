@@ -34,7 +34,11 @@ export {
   syncPendingLogs,
   type SyncPendingLogsResult,
 } from './lib/offlineQueue';
-export { HomeScreen, UNDO_TOAST_DURATION_MS } from './screens/HomeScreen';
+export {
+  HomeScreen,
+  UNDO_TOAST_DURATION_MS,
+  type HomeScreenProps,
+} from './screens/HomeScreen';
 export {
   formatTimeHHmm,
   formatVolumeNumber,

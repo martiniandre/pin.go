@@ -31,6 +31,8 @@ export default function RootLayout() {
         <Stack.Screen name="(auth)/pet-name" />
         <Stack.Screen name="(auth)/goal" />
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="life-lost" />
+        <Stack.Screen name="fainted" />
         <Stack.Screen name="delete-account" />
       </Stack>
     </AppProviders>

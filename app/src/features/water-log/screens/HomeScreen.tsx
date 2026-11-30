@@ -1,10 +1,12 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HeartsBar, PetDrop, type PetVisualEvent } from '@/features/pet';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
+import { SHARED_QUERY_KEYS } from '@/shared/api/queryKeys';
 import type { ContainerKind, DrinkKind, PetResponse } from '@/shared/api/types';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { theme } from '@/shared/theme/tokens';
@@ -52,26 +54,88 @@ interface UndoToastState {
   previousPet: PetResponse | null;
 }
 
+export interface HomeScreenProps {
+  wokenUpFromFaint?: boolean;
+  onNavigateToLifeLost?: () => void;
+  onNavigateToFainted?: () => void;
+}
+
 /**
  * Screens 6 & 7 (Início & Depois de registrar): pet state from API, one-touch logging, 5s Undo, offline MMKV queue, and safety cap sheet.
  */
-export function HomeScreen() {
+export function HomeScreen({
+  wokenUpFromFaint = false,
+  onNavigateToLifeLost,
+  onNavigateToFainted,
+}: HomeScreenProps = {}) {
   const { t, i18n } = useTranslation();
   const { status, user, reactivationCanceled, dismissReactivationNotice } = useAuth();
+  const queryClient = useQueryClient();
 
   const petQuery = usePetQuery();
   const containersQuery = useContainersQuery();
   const createWaterLog = useCreateWaterLogMutation();
   const deleteWaterLog = useDeleteWaterLogMutation();
   const { isSyncing, flushQueue, syncNow } = useSyncPendingLogs();
+  const { data: wakeUpNoticeActive = false } = useQuery<boolean>({
+    queryKey: SHARED_QUERY_KEYS.wakeUpNotice,
+    queryFn: () => Boolean(queryClient.getQueryData<boolean>(SHARED_QUERY_KEYS.wakeUpNotice)),
+    staleTime: Infinity,
+  });
 
   const [logSheetVisible, setLogSheetVisible] = useState(false);
   const [safetyCapPayload, setSafetyCapPayload] = useState<LogWaterInput | null>(null);
   const [undoToast, setUndoToast] = useState<UndoToastState | null>(null);
   const [recentAddedVolume, setRecentAddedVolume] = useState<number | null>(null);
   const [activeEvent, setActiveEvent] = useState<PetVisualEvent>(null);
+  const [welcomeBannerVisible, setWelcomeBannerVisible] = useState(wokenUpFromFaint);
   const [pauseNoticeVisible, setPauseNoticeVisible] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const triggeredNavigationRef = useRef<'fainted' | 'life_lost' | null>(null);
+
+  const showWelcomeBanner = welcomeBannerVisible || wakeUpNoticeActive;
+
+  const petStateForTrigger = petQuery.data?.state;
+  const hasLifeLostEvent = petQuery.data?.pending_events.includes('life_lost') ?? false;
+
+  useEffect(() => {
+    if (!petQuery.data) {
+      return;
+    }
+
+    if (petStateForTrigger !== 'fainted' && !hasLifeLostEvent) {
+      triggeredNavigationRef.current = null;
+      return;
+    }
+
+    if (petStateForTrigger === 'fainted') {
+      if (
+        !showWelcomeBanner &&
+        onNavigateToFainted &&
+        triggeredNavigationRef.current !== 'fainted'
+      ) {
+        triggeredNavigationRef.current = 'fainted';
+        onNavigateToFainted();
+      }
+      return;
+    }
+
+    if (
+      hasLifeLostEvent &&
+      onNavigateToLifeLost &&
+      triggeredNavigationRef.current !== 'life_lost'
+    ) {
+      triggeredNavigationRef.current = 'life_lost';
+      onNavigateToLifeLost();
+    }
+  }, [
+    hasLifeLostEvent,
+    onNavigateToFainted,
+    onNavigateToLifeLost,
+    petQuery.data,
+    petStateForTrigger,
+    showWelcomeBanner,
+  ]);
 
   const handleSyncPending = useCallback(async () => {
     const result = await syncNow();
@@ -125,6 +189,9 @@ export function HomeScreen() {
           : null;
 
       setActiveEvent(nextEvent);
+      if (nextEvent === 'wake_up') {
+        setWelcomeBannerVisible(true);
+      }
       setRecentAddedVolume(input.isToday === false ? null : result.request.volume_ml);
       setUndoToast({
         id: result.request.id,
@@ -386,6 +453,19 @@ export function HomeScreen() {
             dismissLabel={t('common.understood')}
             onDismiss={dismissReactivationNotice}
             testID="home-reactivation-banner"
+          />
+        ) : null}
+
+        {showWelcomeBanner ? (
+          <NoticeBanner
+            variant="success"
+            message={t('home.welcomeBackNotice', { name: pet.name })}
+            dismissLabel={t('common.understood')}
+            onDismiss={() => {
+              setWelcomeBannerVisible(false);
+              queryClient.setQueryData(SHARED_QUERY_KEYS.wakeUpNotice, false);
+            }}
+            testID="home-welcome-back-banner"
           />
         ) : null}
 

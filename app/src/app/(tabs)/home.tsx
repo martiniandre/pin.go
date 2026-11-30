@@ -1,7 +1,19 @@
+import { useRouter } from 'expo-router';
 import React from 'react';
 
 import { HomeScreen } from '@/features/water-log';
 
 export default function HomeTabRoute() {
-  return <HomeScreen />;
+  const router = useRouter();
+
+  return (
+    <HomeScreen
+      onNavigateToLifeLost={() => {
+        router.replace('/life-lost');
+      }}
+      onNavigateToFainted={() => {
+        router.replace('/fainted');
+      }}
+    />
+  );
 }

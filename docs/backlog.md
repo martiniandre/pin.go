@@ -19,8 +19,8 @@ Ordem sugerida de construção. O orquestrador marca `[x]` quando a entrega pass
 - [x] App: fila offline com MMKV e atualização otimista
 
 ## Fase 3 — Vidas e histórico (RF-12, RF-13, RF-50)
-- [ ] Backend: job de virada do dia (perda de vida, eventos pendentes)
-- [ ] App: telas 12 Perdeu uma vida, 13 Desmaiado, 10 Histórico
+- [x] Backend: job de virada do dia (perda de vida, eventos pendentes)
+- [x] App: telas 12 Perdeu uma vida, 13 Desmaiado, 10 Histórico
 
 ## Fase 4 — Lembretes (RF-40 a RF-43)
 - [ ] Backend: lembretes, horário silencioso, limite diário, push pelo Expo

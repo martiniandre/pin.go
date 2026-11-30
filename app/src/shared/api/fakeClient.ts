@@ -16,10 +16,13 @@ import type {
   EmailVerifyResponse,
   GoalResponse,
   GoalUpdateRequest,
+  HistoryDayItem,
+  HistoryResponse,
   LogoutRequest,
   LogoutResponse,
   OAuthLoginRequest,
   PetEvent,
+  PetEventsAckRequest,
   PetResponse,
   PetUpdateRequest,
   RefreshTokenRequest,
@@ -39,6 +42,7 @@ export interface FakeAccountApiClientOptions {
   initialGoal?: GoalResponse | null;
   initialContainers?: ContainerPresetItem[] | null;
   initialWaterLogs?: WaterLogItem[];
+  initialHistoryItems?: HistoryDayItem[];
   isNewUserOnOAuth?: boolean;
   reactivationCanceledOnLogin?: boolean;
   simulatedError?: ApiError | null;
@@ -55,6 +59,17 @@ function formatLocalDateString(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+function parseLocalDateString(dateStr: string): Date {
+  const [yearPart, monthPart, dayPart] = dateStr.split('-');
+  const year = Number(yearPart);
+  const month = Number(monthPart);
+  const day = Number(dayPart);
+  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) {
+    return new Date();
+  }
+  return new Date(year, month - 1, day, 12, 0, 0, 0);
 }
 
 export function buildFakeUser(
@@ -159,6 +174,7 @@ export class FakeAccountApiClient implements AccountApiClient {
   goal: GoalResponse;
   containers: ContainerPresetItem[];
   waterLogs: WaterLogItem[];
+  historyItemsOverride?: HistoryDayItem[];
   isNewUserOnOAuth: boolean;
   reactivationCanceledOnLogin: boolean;
   simulatedError: ApiError | null;
@@ -178,6 +194,12 @@ export class FakeAccountApiClient implements AccountApiClient {
       });
     this.containers = options.initialContainers ?? buildDefaultContainers();
     this.waterLogs = [...(options.initialWaterLogs ?? [])];
+    this.historyItemsOverride = options.initialHistoryItems
+      ? [...options.initialHistoryItems]
+      : undefined;
+    if (options.initialWaterLogs?.length && !options.initialPet?.today) {
+      this.recomputePetToday();
+    }
     this.isNewUserOnOAuth = options.isNewUserOnOAuth ?? false;
     this.reactivationCanceledOnLogin = options.reactivationCanceledOnLogin ?? false;
     this.simulatedError = options.simulatedError ?? null;
@@ -472,6 +494,107 @@ export class FakeAccountApiClient implements AccountApiClient {
     };
 
     return this.pet;
+  }
+
+  async ackPetEvents(request: PetEventsAckRequest): Promise<PetResponse> {
+    this.calls.push({ method: 'ackPetEvents', payload: request });
+    await this.maybeDelayOrThrow();
+
+    const ackSet = new Set(request.events);
+    this.pet = {
+      ...this.pet,
+      pending_events: this.pet.pending_events.filter((event) => !ackSet.has(event)),
+    };
+
+    return this.pet;
+  }
+
+  async getHistory(days = 7): Promise<HistoryResponse> {
+    this.calls.push({ method: 'getHistory', payload: { days } });
+    await this.maybeDelayOrThrow();
+
+    if (days > 7) {
+      throw new ApiError(
+        403,
+        'PREMIUM_REQUIRED',
+        'This feature requires an active Premium subscription.',
+      );
+    }
+
+    const todayDate = this.pet.today.date;
+    const anchorDate = parseLocalDateString(todayDate);
+    const overrideByDate = new Map(
+      (this.historyItemsOverride ?? []).map((item) => [item.date, item]),
+    );
+
+    const todayLogs = this.waterLogs
+      .filter((item) => formatLocalDateString(new Date(item.logged_at)) === todayDate)
+      .slice()
+      .sort((a, b) => new Date(b.logged_at).getTime() - new Date(a.logged_at).getTime());
+
+    const items: HistoryDayItem[] = [];
+    for (let offset = days - 1; offset >= 0; offset -= 1) {
+      const dayCursor = new Date(anchorDate.getTime());
+      dayCursor.setDate(anchorDate.getDate() - offset);
+      const isoDate = formatLocalDateString(dayCursor);
+      const isToday = isoDate === todayDate;
+
+      if (isToday) {
+        items.push({
+          date: isoDate,
+          total_ml: this.pet.today.total_ml,
+          logs_count: this.pet.today.logs,
+          goal_ml: this.goal.goal_ml,
+          has_log: this.pet.today.logs > 0,
+          goal_met: this.pet.today.total_ml >= this.goal.goal_ml,
+          life_lost: false,
+          is_today: true,
+        });
+        continue;
+      }
+
+      const dayLogs = this.waterLogs.filter(
+        (item) => formatLocalDateString(new Date(item.logged_at)) === isoDate,
+      );
+      if (dayLogs.length > 0) {
+        const dayTotal = dayLogs.reduce((sum, item) => sum + item.volume_ml, 0);
+        items.push({
+          date: isoDate,
+          total_ml: dayTotal,
+          logs_count: dayLogs.length,
+          goal_ml: this.goal.goal_ml,
+          has_log: true,
+          goal_met: dayTotal >= this.goal.goal_ml,
+          life_lost: false,
+          is_today: false,
+        });
+        continue;
+      }
+
+      const override = overrideByDate.get(isoDate);
+      if (override) {
+        items.push({ ...override, is_today: false });
+      } else {
+        items.push({
+          date: isoDate,
+          total_ml: 0,
+          logs_count: 0,
+          goal_ml: this.goal.goal_ml,
+          has_log: false,
+          goal_met: false,
+          life_lost: false,
+          is_today: false,
+        });
+      }
+    }
+
+    return {
+      days,
+      goal_ml: this.goal.goal_ml,
+      logged_days_count: items.filter((item) => item.has_log).length,
+      items,
+      today_logs: todayLogs,
+    };
   }
 
   async createWaterLog(request: WaterLogCreateRequest): Promise<WaterLogCreateResponse> {

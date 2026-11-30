@@ -13,6 +13,8 @@ import { AppProviders } from '@/shared/providers/AppProviders';
 import GoalRoute from '../(auth)/goal';
 import PetNameRoute from '../(auth)/pet-name';
 import SignInRoute from '../(auth)/sign-in';
+import FaintedRoute from '../fainted';
+import LifeLostRoute from '../life-lost';
 
 jest.mock('expo-router', () => {
   const ReactActual = jest.requireActual<typeof import('react')>('react');
@@ -197,5 +199,53 @@ describe('Auth onboarding route guards', () => {
       </AppProviders>,
     );
     expect(await screen.findByTestId('auth-guard-redirect')).toHaveTextContent('/(tabs)/home');
+  });
+
+  it('guards LifeLostRoute and FaintedRoute for session states', async () => {
+    await render(
+      <AppProviders
+        apiClient={new FakeAccountApiClient()}
+        tokenStorage={createStorage()}
+        initialAuthSnapshot={{ status: 'unauthenticated', user: null }}
+      >
+        <LifeLostRoute />
+      </AppProviders>,
+    );
+    expect(screen.getByTestId('auth-guard-redirect')).toHaveTextContent('/(auth)/sign-in');
+    await cleanup();
+
+    await render(
+      <AppProviders
+        apiClient={new FakeAccountApiClient()}
+        tokenStorage={createStorage()}
+        initialAuthSnapshot={{ status: 'loading', user: null }}
+      >
+        <FaintedRoute />
+      </AppProviders>,
+    );
+    const loading = screen.getByTestId('fainted-route-loading');
+    expect(loading).toBeOnTheScreen();
+    expect(loading).toBeBusy();
+    await cleanup();
+
+    const fullUser = buildFakeUser({
+      has_required_consents: true,
+      consents: buildDefaultConsents(),
+    });
+    await render(
+      <AppProviders
+        apiClient={
+          new FakeAccountApiClient({
+            initialUser: fullUser,
+            initialPet: buildFakePet({ state: 'fainted', lives: 0 }),
+          })
+        }
+        tokenStorage={createStorage()}
+        initialAuthSnapshot={{ status: 'authenticated', user: fullUser }}
+      >
+        <FaintedRoute />
+      </AppProviders>,
+    );
+    expect(await screen.findByTestId('fainted-title')).toBeOnTheScreen();
   });
 });

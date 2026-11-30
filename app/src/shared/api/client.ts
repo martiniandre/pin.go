@@ -20,9 +20,11 @@ import type {
   EmailVerifyResponse,
   GoalResponse,
   GoalUpdateRequest,
+  HistoryResponse,
   LogoutRequest,
   LogoutResponse,
   OAuthLoginRequest,
+  PetEventsAckRequest,
   PetResponse,
   PetUpdateRequest,
   RefreshTokenRequest,
@@ -49,6 +51,7 @@ const KNOWN_API_ERROR_CODES: readonly ApiErrorCode[] = [
   'RATE_LIMITED',
   'ACCOUNT_DELETED',
   'MISSING_REQUIRED_CONSENTS',
+  'PREMIUM_REQUIRED',
   'UNAUTHORIZED',
   'VALIDATION_ERROR',
   'FUTURE_DATE',
@@ -116,6 +119,8 @@ export interface AccountApiClient {
   deleteAccount(): Promise<AccountDeletionResponse>;
   getPet(): Promise<PetResponse>;
   updatePet(request: PetUpdateRequest): Promise<PetResponse>;
+  ackPetEvents(request: PetEventsAckRequest): Promise<PetResponse>;
+  getHistory(days?: number): Promise<HistoryResponse>;
   createWaterLog(request: WaterLogCreateRequest): Promise<WaterLogCreateResponse>;
   listWaterLogs(params?: { from?: string; to?: string }): Promise<WaterLogListResponse>;
   updateWaterLog(id: string, request: WaterLogUpdateRequest): Promise<WaterLogMutationResponse>;
@@ -288,6 +293,23 @@ export class HttpAccountApiClient implements AccountApiClient {
       method: 'PATCH',
       path: '/v1/pet',
       body: request,
+      requiresAuth: true,
+    });
+  }
+
+  ackPetEvents(request: PetEventsAckRequest): Promise<PetResponse> {
+    return this.request<PetResponse>({
+      method: 'POST',
+      path: '/v1/pet/events/ack',
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
+  getHistory(days = 7): Promise<HistoryResponse> {
+    return this.request<HistoryResponse>({
+      method: 'GET',
+      path: `/v1/history?days=${encodeURIComponent(String(days))}`,
       requiresAuth: true,
     });
   }

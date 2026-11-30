@@ -554,4 +554,102 @@ describe('HomeScreen (Telas 6, 7, 8 e 11)', () => {
 
     await waitFor(() => expect(getPendingLogs()).toHaveLength(0));
   });
+
+  it('triggers /life-lost when pet.pending_events includes life_lost without looping', async () => {
+    const user = buildFakeUser({
+      has_required_consents: true,
+      consents: buildDefaultConsents(),
+    });
+    const onNavigateToLifeLost = jest.fn();
+    const onNavigateToFainted = jest.fn();
+
+    await render(
+      <AppProviders
+        apiClient={
+          new FakeAccountApiClient({
+            initialUser: user,
+            initialPet: buildFakePet({
+              state: 'tired',
+              lives: 2,
+              pending_events: ['life_lost'],
+            }),
+          })
+        }
+        tokenStorage={createMemoryStorage()}
+        initialAuthSnapshot={{ status: 'authenticated', user }}
+      >
+        <HomeScreen
+          onNavigateToLifeLost={onNavigateToLifeLost}
+          onNavigateToFainted={onNavigateToFainted}
+        />
+      </AppProviders>,
+    );
+
+    await waitFor(() => expect(onNavigateToLifeLost).toHaveBeenCalledTimes(1));
+    expect(onNavigateToFainted).not.toHaveBeenCalled();
+  });
+
+  it('triggers /fainted with priority over life_lost when pet.state is fainted', async () => {
+    const user = buildFakeUser({
+      has_required_consents: true,
+      consents: buildDefaultConsents(),
+    });
+    const onNavigateToLifeLost = jest.fn();
+    const onNavigateToFainted = jest.fn();
+
+    await render(
+      <AppProviders
+        apiClient={
+          new FakeAccountApiClient({
+            initialUser: user,
+            initialPet: buildFakePet({
+              state: 'fainted',
+              lives: 0,
+              pending_events: ['life_lost'],
+            }),
+          })
+        }
+        tokenStorage={createMemoryStorage()}
+        initialAuthSnapshot={{ status: 'authenticated', user }}
+      >
+        <HomeScreen
+          onNavigateToLifeLost={onNavigateToLifeLost}
+          onNavigateToFainted={onNavigateToFainted}
+        />
+      </AppProviders>,
+    );
+
+    await waitFor(() => expect(onNavigateToFainted).toHaveBeenCalledTimes(1));
+    expect(onNavigateToLifeLost).not.toHaveBeenCalled();
+  });
+
+  it('shows welcoming return banner when returning from FaintedScreen wake-up', async () => {
+    const user = buildFakeUser({
+      has_required_consents: true,
+      consents: buildDefaultConsents(),
+    });
+
+    await render(
+      <AppProviders
+        apiClient={
+          new FakeAccountApiClient({
+            initialUser: user,
+            initialPet: buildFakePet({
+              name: 'Pingo',
+              state: 'happy',
+              lives: 1,
+            }),
+          })
+        }
+        tokenStorage={createMemoryStorage()}
+        initialAuthSnapshot={{ status: 'authenticated', user }}
+      >
+        <HomeScreen wokenUpFromFaint />
+      </AppProviders>,
+    );
+
+    expect(await screen.findByTestId('home-welcome-back-banner')).toHaveTextContent(
+      /O Pingo só precisava de um copo\. Que bom que você voltou\./,
+    );
+  });
 });
