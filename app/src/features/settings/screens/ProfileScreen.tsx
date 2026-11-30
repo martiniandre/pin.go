@@ -1,0 +1,408 @@
+import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
+import { useAuth } from '@/shared/providers/AuthProvider';
+import { theme } from '@/shared/theme/tokens';
+import { Card, Chip, ListRow, NoticeBanner, SkeletonBlock } from '@/shared/ui';
+
+import { HealthNoticeModal } from '../components/HealthNoticeModal';
+import {
+  BellIcon,
+  DownloadIcon,
+  GlobeIcon,
+  InfoCircleIcon,
+  LogoutIcon,
+  PauseIcon,
+  RulerIcon,
+  SparkleIcon,
+  TargetIcon,
+  TrashIcon,
+} from '../components/SettingsIcons';
+import { VerifyEmailModal } from '../components/VerifyEmailModal';
+import { formatTimezoneLabel, getUserInitial } from '../utils/formatters';
+
+export interface ProfileScreenProps {
+  onNavigateToDeleteAccount?: () => void;
+  onSignedOut?: () => void;
+}
+
+interface FeedbackState {
+  variant: 'info' | 'warning' | 'error' | 'success';
+  title?: string;
+  message: string;
+  retryTarget?: 'export';
+}
+
+/**
+ * Screen 14 (Perfil): faithful to Profile.html with health notice (RF-32), free JSON export (RF-04), delete entry, and sign-out.
+ */
+export function ProfileScreen({
+  onNavigateToDeleteAccount,
+  onSignedOut,
+}: ProfileScreenProps) {
+  const { t } = useTranslation();
+  const {
+    status,
+    user,
+    reactivationCanceled,
+    hydrationError,
+    dismissReactivationNotice,
+    retryHydration,
+    exportAccountData,
+    signOut,
+  } = useAuth();
+
+  const [healthNoticeVisible, setHealthNoticeVisible] = useState(false);
+  const [verifyModalVisible, setVerifyModalVisible] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [topFeedback, setTopFeedback] = useState<Omit<FeedbackState, 'retryTarget'> | null>(null);
+  const [exportFeedback, setExportFeedback] = useState<FeedbackState | null>(null);
+
+  const isBusy = isExporting || isSigningOut;
+
+  const handleExportData = async () => {
+    if (isBusy) {
+      return;
+    }
+    setExportFeedback(null);
+    setIsExporting(true);
+    try {
+      const payload = await exportAccountData();
+      await Share.share({
+        title: t('profile.export.shareTitle'),
+        message: JSON.stringify(payload, null, 2),
+      });
+      setExportFeedback({
+        variant: 'success',
+        message: t('profile.export.success'),
+      });
+    } catch (error) {
+      setExportFeedback({
+        variant: isNetworkError(error) ? 'warning' : 'error',
+        title: t('profile.export.errorTitle'),
+        message: t(mapErrorToTranslationKey(error)),
+        retryTarget: 'export',
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (isBusy) {
+      return;
+    }
+    setTopFeedback(null);
+    setExportFeedback(null);
+    setIsSigningOut(true);
+    try {
+      await signOut();
+      onSignedOut?.();
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
+
+  const handleUpcomingPress = (featureLabel: string) => {
+    setTopFeedback({
+      variant: 'info',
+      message: t('profile.upcomingFeatureNotice', { feature: featureLabel }),
+    });
+  };
+
+  if (status === 'loading' && !user) {
+    return (
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
+        <View style={styles.loadingContainer} testID="profile-loading-skeleton">
+          <Text accessibilityRole="header" style={styles.screenTitle}>
+            {t('profile.title')}
+          </Text>
+          {hydrationError ? (
+            <NoticeBanner
+              variant={isNetworkError(hydrationError) ? 'warning' : 'error'}
+              message={t(mapErrorToTranslationKey(hydrationError))}
+              actionLabel={t('common.retry')}
+              onAction={() => {
+                void retryHydration();
+              }}
+              testID="profile-hydration-error"
+            />
+          ) : (
+            <>
+              <SkeletonBlock
+                height={theme.sizes.skeletonCardHeight}
+                borderRadius={theme.radii.cardMd}
+                accessibilityLabel={t('common.loading')}
+              />
+              <SkeletonBlock
+                height={theme.sizes.skeletonCardHeight}
+                borderRadius={theme.radii.cardMd}
+              />
+              <SkeletonBlock
+                height={theme.sizes.skeletonCardHeight}
+                borderRadius={theme.radii.cardMd}
+              />
+            </>
+          )}
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const displayName =
+    user?.display_name?.trim() || user?.email || t('profile.defaultUserName');
+  const avatarInitial = getUserInitial(user?.display_name, user?.email);
+  const timezoneLabel = formatTimezoneLabel(user?.timezone);
+
+  return (
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text accessibilityRole="header" style={styles.screenTitle}>
+          {t('profile.title')}
+        </Text>
+
+        {reactivationCanceled ? (
+          <NoticeBanner
+            variant="info"
+            title={t('auth.reactivation.title')}
+            message={t('auth.reactivation.message')}
+            dismissLabel={t('common.understood')}
+            onDismiss={dismissReactivationNotice}
+            testID="profile-reactivation-banner"
+          />
+        ) : null}
+
+        {user && !user.email_verified && user.auth_provider === 'email' ? (
+          <NoticeBanner
+            variant="info"
+            title={t('profile.emailUnverifiedTitle')}
+            message={t('profile.emailUnverifiedBody')}
+            actionLabel={t('profile.emailVerifyAction')}
+            onAction={() => setVerifyModalVisible(true)}
+            testID="profile-email-unverified-banner"
+          />
+        ) : null}
+
+        {topFeedback ? (
+          <NoticeBanner
+            variant={topFeedback.variant}
+            title={topFeedback.title}
+            message={topFeedback.message}
+            dismissLabel={t('common.understood')}
+            onDismiss={() => setTopFeedback(null)}
+            testID="profile-feedback-banner"
+          />
+        ) : null}
+
+        <Card radius="md" padding="lg" style={styles.userCard} testID="profile-user-card">
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={styles.avatar}
+          >
+            <Text style={styles.avatarInitial}>{avatarInitial}</Text>
+          </View>
+          <View style={styles.userInfo}>
+            <Text style={styles.userName}>{displayName}</Text>
+            <Text style={styles.userPlan}>{t('profile.freePlan')}</Text>
+          </View>
+          <Chip
+            label={t('profile.premiumBadge')}
+            variant="premium"
+            icon={<SparkleIcon />}
+            testID="profile-premium-chip"
+          />
+        </Card>
+
+        <Card radius="md" padding="none">
+          <ListRow
+            label={t('profile.rows.dailyGoal')}
+            leftIcon={<TargetIcon />}
+            value={t('common.comingSoon')}
+            onPress={() => handleUpcomingPress(t('profile.rows.dailyGoal'))}
+            testID="profile-row-goal"
+          />
+          <ListRow
+            label={t('profile.rows.containers')}
+            leftIcon={<RulerIcon />}
+            value={t('common.comingSoon')}
+            showDivider
+            onPress={() => handleUpcomingPress(t('profile.rows.containers'))}
+            testID="profile-row-containers"
+          />
+          <ListRow
+            label={t('profile.rows.reminders')}
+            leftIcon={<BellIcon />}
+            value={t('common.comingSoon')}
+            showDivider
+            onPress={() => handleUpcomingPress(t('profile.rows.reminders'))}
+            testID="profile-row-reminders"
+          />
+          <ListRow
+            label={t('profile.rows.pausePet')}
+            leftIcon={<PauseIcon />}
+            showDivider
+            trailing={
+              <Chip
+                label={t('profile.premiumBadge')}
+                variant="premium"
+                icon={<SparkleIcon />}
+              />
+            }
+            onPress={() => handleUpcomingPress(t('profile.rows.pausePet'))}
+            testID="profile-row-pause"
+          />
+        </Card>
+
+        <Card radius="md" padding="none" testID="profile-account-card">
+          <ListRow
+            label={t('profile.rows.timezone')}
+            leftIcon={<GlobeIcon />}
+            value={timezoneLabel}
+            showChevron={false}
+            testID="profile-row-timezone"
+          />
+          <ListRow
+            label={t('profile.rows.healthNotice')}
+            leftIcon={<InfoCircleIcon />}
+            showDivider
+            accessibilityHint={t('profile.healthNotice.accessibilityHint')}
+            onPress={() => setHealthNoticeVisible(true)}
+            testID="profile-row-health"
+          />
+          <ListRow
+            label={t('profile.rows.exportData')}
+            leftIcon={<DownloadIcon />}
+            showDivider
+            loading={isExporting}
+            disabled={isBusy}
+            onPress={() => {
+              void handleExportData();
+            }}
+            testID="profile-row-export"
+          />
+          <ListRow
+            label={t('profile.rows.deleteAccount')}
+            leftIcon={<TrashIcon />}
+            showDivider
+            disabled={isBusy}
+            onPress={() => {
+              onNavigateToDeleteAccount?.();
+            }}
+            testID="profile-row-delete"
+          />
+          <ListRow
+            label={t('profile.rows.signOut')}
+            leftIcon={<LogoutIcon />}
+            showDivider
+            loading={isSigningOut}
+            disabled={isBusy}
+            onPress={() => {
+              void handleSignOut();
+            }}
+            testID="profile-row-signout"
+          />
+        </Card>
+
+        {exportFeedback ? (
+          <NoticeBanner
+            variant={exportFeedback.variant}
+            title={exportFeedback.title}
+            message={exportFeedback.message}
+            actionLabel={exportFeedback.retryTarget ? t('common.retry') : undefined}
+            onAction={
+              exportFeedback.retryTarget
+                ? () => {
+                    void handleExportData();
+                  }
+                : undefined
+            }
+            actionDisabled={isBusy}
+            dismissLabel={!exportFeedback.retryTarget ? t('common.understood') : undefined}
+            onDismiss={!exportFeedback.retryTarget ? () => setExportFeedback(null) : undefined}
+            testID="profile-export-feedback"
+          />
+        ) : null}
+      </ScrollView>
+
+      <HealthNoticeModal
+        visible={healthNoticeVisible}
+        onClose={() => setHealthNoticeVisible(false)}
+      />
+
+      <VerifyEmailModal
+        visible={verifyModalVisible}
+        onClose={() => setVerifyModalVisible(false)}
+        onVerified={() => {
+          setVerifyModalVisible(false);
+          setTopFeedback({
+            variant: 'success',
+            message: t('profile.verifySuccess'),
+          });
+        }}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+  loadingContainer: {
+    flex: 1,
+    paddingHorizontal: theme.spacing.screenHorizontal,
+    paddingTop: theme.spacing.lg,
+    gap: theme.spacing.md,
+  },
+  scrollContent: {
+    paddingHorizontal: theme.spacing.screenHorizontal,
+    paddingTop: theme.spacing.lg,
+    paddingBottom: theme.spacing.xxl,
+    gap: theme.spacing.md,
+  },
+  screenTitle: {
+    ...theme.typography.screenTitle,
+    color: theme.colors.foreground,
+  },
+  userCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    paddingVertical: theme.spacing.mlg,
+  },
+  avatar: {
+    width: theme.sizes.avatarSize,
+    height: theme.sizes.avatarSize,
+    borderRadius: theme.radii.avatar,
+    backgroundColor: theme.colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  avatarInitial: {
+    ...theme.typography.avatarInitial,
+    color: theme.colors.primarySoftForeground,
+  },
+  userInfo: {
+    flex: 1,
+    gap: theme.spacing.xxxs,
+  },
+  userName: {
+    ...theme.typography.bodyBold,
+    color: theme.colors.foreground,
+    flexShrink: 1,
+  },
+  userPlan: {
+    ...theme.typography.label,
+    color: theme.colors.mutedForeground,
+  },
+});

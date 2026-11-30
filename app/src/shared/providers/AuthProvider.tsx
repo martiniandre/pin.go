@@ -1,0 +1,440 @@
+import { useQueryClient } from '@tanstack/react-query';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+
+import {
+  ApiError,
+  HttpAccountApiClient,
+  OAuthClientError,
+  isNetworkError,
+  type AccountApiClient,
+} from '@/shared/api/client';
+import type {
+  AccountDeletionResponse,
+  AccountExportResponse,
+  AccountProfileResponse,
+  AuthSessionResponse,
+  ConsentListResponse,
+  EmailVerifyResponse,
+} from '@/shared/api/types';
+import {
+  createSecureSessionTokenStore,
+  secureTokenStorage,
+  type SecureTokenStorage,
+} from '@/shared/lib/secureStorage';
+
+export type AuthStatus = 'loading' | 'unauthenticated' | 'needs_consent' | 'authenticated';
+
+export interface OAuthProviderPort {
+  getAppleIdToken(): Promise<string>;
+  getGoogleIdToken(): Promise<string>;
+}
+
+export interface InitialAuthSnapshot {
+  status: AuthStatus;
+  user: AccountProfileResponse | null;
+  reactivationCanceled?: boolean;
+}
+
+export interface AuthContextValue {
+  status: AuthStatus;
+  user: AccountProfileResponse | null;
+  reactivationCanceled: boolean;
+  hydrationError: unknown | null;
+  dismissReactivationNotice: () => void;
+  retryHydration: () => Promise<void>;
+  signInWithApple: () => Promise<AuthSessionResponse>;
+  signInWithGoogle: () => Promise<AuthSessionResponse>;
+  signInWithEmail: (input: { email: string; password: string }) => Promise<AuthSessionResponse>;
+  signUpWithEmail: (input: {
+    email: string;
+    password: string;
+    displayName?: string;
+  }) => Promise<AuthSessionResponse>;
+  verifyEmail: (token: string) => Promise<EmailVerifyResponse>;
+  submitRequiredConsents: () => Promise<ConsentListResponse>;
+  refreshProfile: () => Promise<AccountProfileResponse>;
+  exportAccountData: () => Promise<AccountExportResponse>;
+  signOut: () => Promise<void>;
+  deleteAccount: () => Promise<AccountDeletionResponse>;
+}
+
+export interface AuthProviderProps {
+  children: React.ReactNode;
+  apiClient?: AccountApiClient;
+  tokenStorage?: SecureTokenStorage;
+  oauthProvider?: OAuthProviderPort;
+  initialSnapshot?: InitialAuthSnapshot;
+}
+
+const DEFAULT_TIMEZONE = 'America/Sao_Paulo';
+const CONSENT_VERSION = '1.0';
+
+export function resolveDeviceTimezone(): string {
+  try {
+    const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (typeof resolved === 'string' && resolved.trim().length > 0) {
+      return resolved;
+    }
+  } catch {
+    // Fallback to Brazil default per RNF-20.
+  }
+  return DEFAULT_TIMEZONE;
+}
+
+export const defaultOAuthProvider: OAuthProviderPort = {
+  async getAppleIdToken() {
+    throw new OAuthClientError(
+      'OAUTH_UNAVAILABLE',
+      'Native Apple Sign-In is not configured in this build.',
+    );
+  },
+  async getGoogleIdToken() {
+    throw new OAuthClientError(
+      'OAUTH_UNAVAILABLE',
+      'Native Google Sign-In is not configured in this build.',
+    );
+  },
+};
+
+function isTerminalAuthError(error: unknown): boolean {
+  if (!(error instanceof ApiError)) {
+    return false;
+  }
+  return (
+    error.code === 'UNAUTHORIZED' ||
+    error.code === 'INVALID_REFRESH_TOKEN' ||
+    error.code === 'ACCOUNT_DELETED' ||
+    error.status === 401 ||
+    error.status === 403
+  );
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+/**
+ * Manages authenticated session state, SecureStore token persistence, startup hydration, and LGPD consent status.
+ */
+export function AuthProvider({
+  children,
+  apiClient: injectedClient,
+  tokenStorage = secureTokenStorage,
+  oauthProvider = defaultOAuthProvider,
+  initialSnapshot,
+}: AuthProviderProps) {
+  const queryClient = useQueryClient();
+
+  const [status, setStatus] = useState<AuthStatus>(initialSnapshot?.status ?? 'loading');
+  const [user, setUser] = useState<AccountProfileResponse | null>(initialSnapshot?.user ?? null);
+  const [reactivationCanceled, setReactivationCanceled] = useState<boolean>(
+    initialSnapshot?.reactivationCanceled ?? false,
+  );
+  const [hydrationError, setHydrationError] = useState<unknown | null>(null);
+
+  const tokenStore = useMemo(
+    () => createSecureSessionTokenStore(tokenStorage),
+    [tokenStorage],
+  );
+
+  const handleSessionExpired = useCallback(() => {
+    queryClient.clear();
+    setUser(null);
+    setReactivationCanceled(false);
+    setHydrationError(null);
+    setStatus('unauthenticated');
+  }, [queryClient]);
+
+  const apiClient = useMemo(
+    () =>
+      injectedClient ??
+      new HttpAccountApiClient({
+        tokenStore,
+        onSessionExpired: handleSessionExpired,
+      }),
+    [injectedClient, tokenStore, handleSessionExpired],
+  );
+
+  const fetchHydrationOutcome = useCallback(async (): Promise<{
+    status: AuthStatus;
+    user: AccountProfileResponse | null;
+    hydrationError: unknown | null;
+    resetReactivation: boolean;
+  }> => {
+    try {
+      const { accessToken, refreshToken } = await tokenStore.getTokens();
+      if (!accessToken && !refreshToken) {
+        return {
+          status: 'unauthenticated',
+          user: null,
+          hydrationError: null,
+          resetReactivation: false,
+        };
+      }
+
+      const profile = await apiClient.getMe();
+      return {
+        status: profile.has_required_consents ? 'authenticated' : 'needs_consent',
+        user: profile,
+        hydrationError: null,
+        resetReactivation: false,
+      };
+    } catch (error) {
+      if (isTerminalAuthError(error)) {
+        await tokenStore.clearTokens();
+        queryClient.clear();
+        return {
+          status: 'unauthenticated',
+          user: null,
+          hydrationError: null,
+          resetReactivation: true,
+        };
+      }
+
+      return {
+        status: 'loading',
+        user: null,
+        hydrationError:
+          isNetworkError(error) || error instanceof ApiError
+            ? error
+            : new ApiError(0, 'UNKNOWN_ERROR', 'Unable to hydrate session.'),
+        resetReactivation: false,
+      };
+    }
+  }, [apiClient, queryClient, tokenStore]);
+
+  useEffect(() => {
+    if (initialSnapshot) {
+      return;
+    }
+    let cancelled = false;
+    void fetchHydrationOutcome().then((outcome) => {
+      if (cancelled) {
+        return;
+      }
+      setUser(outcome.user);
+      setHydrationError(outcome.hydrationError);
+      if (outcome.resetReactivation) {
+        setReactivationCanceled(false);
+      }
+      setStatus(outcome.status);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchHydrationOutcome, initialSnapshot]);
+
+  const retryHydration = useCallback(async () => {
+    setStatus('loading');
+    setHydrationError(null);
+    const outcome = await fetchHydrationOutcome();
+    setUser(outcome.user);
+    setHydrationError(outcome.hydrationError);
+    if (outcome.resetReactivation) {
+      setReactivationCanceled(false);
+    }
+    setStatus(outcome.status);
+  }, [fetchHydrationOutcome]);
+
+  const applySession = useCallback(
+    async (session: AuthSessionResponse): Promise<AuthSessionResponse> => {
+      await tokenStore.setTokens({
+        accessToken: session.access_token,
+        refreshToken: session.refresh_token,
+      });
+
+      setUser(session.user);
+      setReactivationCanceled(Boolean(session.reactivation_canceled));
+      setHydrationError(null);
+      setStatus(session.user.has_required_consents ? 'authenticated' : 'needs_consent');
+
+      return session;
+    },
+    [tokenStore],
+  );
+
+  const signInWithApple = useCallback(async () => {
+    const idToken = await oauthProvider.getAppleIdToken();
+    const session = await apiClient.loginWithApple({
+      id_token: idToken,
+      timezone: resolveDeviceTimezone(),
+    });
+    return applySession(session);
+  }, [apiClient, applySession, oauthProvider]);
+
+  const signInWithGoogle = useCallback(async () => {
+    const idToken = await oauthProvider.getGoogleIdToken();
+    const session = await apiClient.loginWithGoogle({
+      id_token: idToken,
+      timezone: resolveDeviceTimezone(),
+    });
+    return applySession(session);
+  }, [apiClient, applySession, oauthProvider]);
+
+  const signInWithEmail = useCallback(
+    async ({ email, password }: { email: string; password: string }) => {
+      const session = await apiClient.loginWithEmail({
+        email: email.trim(),
+        password,
+      });
+      return applySession(session);
+    },
+    [apiClient, applySession],
+  );
+
+  const signUpWithEmail = useCallback(
+    async ({
+      email,
+      password,
+      displayName,
+    }: {
+      email: string;
+      password: string;
+      displayName?: string;
+    }) => {
+      const trimmedName = displayName?.trim();
+      const session = await apiClient.signUpWithEmail({
+        email: email.trim(),
+        password,
+        display_name: trimmedName ? trimmedName : undefined,
+        timezone: resolveDeviceTimezone(),
+      });
+      return applySession(session);
+    },
+    [apiClient, applySession],
+  );
+
+  const verifyEmail = useCallback(
+    async (token: string) => {
+      const response = await apiClient.verifyEmail({ token: token.trim() });
+      if (response.email_verified) {
+        setUser((prev) => (prev ? { ...prev, email_verified: true } : prev));
+      }
+      return response;
+    },
+    [apiClient],
+  );
+
+  const submitRequiredConsents = useCallback(async () => {
+    const response = await apiClient.submitConsents({
+      consents: [
+        { document: 'terms_privacy', version: CONSENT_VERSION },
+        { document: 'hydration_data', version: CONSENT_VERSION },
+      ],
+    });
+
+    setUser((prev) =>
+      prev
+        ? {
+            ...prev,
+            has_required_consents: response.has_required_consents,
+            consents: response.consents,
+          }
+        : prev,
+    );
+    setStatus(response.has_required_consents ? 'authenticated' : 'needs_consent');
+
+    return response;
+  }, [apiClient]);
+
+  const refreshProfile = useCallback(async () => {
+    const profile = await apiClient.getMe();
+    setUser(profile);
+    setStatus(profile.has_required_consents ? 'authenticated' : 'needs_consent');
+    return profile;
+  }, [apiClient]);
+
+  const exportAccountData = useCallback(() => {
+    return apiClient.exportAccount();
+  }, [apiClient]);
+
+  const signOut = useCallback(async () => {
+    try {
+      const { refreshToken } = await tokenStore.getTokens();
+      if (refreshToken) {
+        await apiClient.logout({ refresh_token: refreshToken });
+      }
+    } catch {
+      // Local sign-out always clears SecureStore even if network logout cannot complete.
+    } finally {
+      await tokenStore.clearTokens();
+      queryClient.clear();
+      setUser(null);
+      setReactivationCanceled(false);
+      setHydrationError(null);
+      setStatus('unauthenticated');
+    }
+  }, [apiClient, queryClient, tokenStore]);
+
+  const deleteAccount = useCallback(async () => {
+    const result = await apiClient.deleteAccount();
+    await tokenStore.clearTokens();
+    queryClient.clear();
+    setUser(null);
+    setReactivationCanceled(false);
+    setHydrationError(null);
+    setStatus('unauthenticated');
+    return result;
+  }, [apiClient, queryClient, tokenStore]);
+
+  const dismissReactivationNotice = useCallback(() => {
+    setReactivationCanceled(false);
+  }, []);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      status,
+      user,
+      reactivationCanceled,
+      hydrationError,
+      dismissReactivationNotice,
+      retryHydration,
+      signInWithApple,
+      signInWithGoogle,
+      signInWithEmail,
+      signUpWithEmail,
+      verifyEmail,
+      submitRequiredConsents,
+      refreshProfile,
+      exportAccountData,
+      signOut,
+      deleteAccount,
+    }),
+    [
+      status,
+      user,
+      reactivationCanceled,
+      hydrationError,
+      dismissReactivationNotice,
+      retryHydration,
+      signInWithApple,
+      signInWithGoogle,
+      signInWithEmail,
+      signUpWithEmail,
+      verifyEmail,
+      submitRequiredConsents,
+      refreshProfile,
+      exportAccountData,
+      signOut,
+      deleteAccount,
+    ],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+/**
+ * Accesses the authenticated session state and account actions from AuthProvider.
+ */
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used inside AuthProvider');
+  }
+  return ctx;
+}

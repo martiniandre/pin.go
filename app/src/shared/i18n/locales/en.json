@@ -1,19 +1,161 @@
 {
   "app": {
     "name": "pin.go",
+    "brandPrefix": "pin",
+    "brandSuffix": ".go",
     "tagline": "Take care of your water drop by staying consistent with logging water."
   },
   "common": {
     "loading": "Loading…",
     "retry": "Try again",
     "offlineNotice": "No connection. Your log is saved and will sync when you are back online.",
+    "offlineAuthNotice": "No connection right now. Please check your internet and try again.",
     "cancel": "Cancel",
     "continue": "Continue",
-    "back": "Back"
+    "back": "Back",
+    "close": "Close",
+    "understood": "Got it",
+    "comingSoon": "Coming soon"
   },
   "tabs": {
+    "navigationLabel": "Main navigation",
     "home": "Home",
     "history": "History",
-    "profile": "Profile"
+    "profile": "Profile",
+    "placeholder": {
+      "home": "Your pet and today's water logs will appear here.",
+      "history": "Your recent hydration history will appear here.",
+      "profile": "Daily goal, reminders, and account settings."
+    }
+  },
+  "errors": {
+    "INVALID_CREDENTIALS": "Incorrect email or password. Please review your details and try again.",
+    "EMAIL_ALREADY_EXISTS": "An account with this email already exists. Try signing in instead.",
+    "INVALID_OAUTH_TOKEN": "Could not verify that sign-in right now. Please try again.",
+    "INVALID_VERIFICATION_TOKEN": "That verification code is invalid or has expired.",
+    "INVALID_REFRESH_TOKEN": "Your session has expired. Please sign in again to continue.",
+    "RATE_LIMITED": "Too many attempts in a row. Please wait a moment and try again.",
+    "ACCOUNT_DELETED": "This account was permanently deleted after the 30-day window. You can create a new account anytime.",
+    "MISSING_REQUIRED_CONSENTS": "Please accept the terms and data notice before continuing.",
+    "UNAUTHORIZED": "Your session is no longer active. Please sign in again to continue.",
+    "VALIDATION_ERROR": "Some details do not look right. Please check the fields and try again.",
+    "NETWORK_ERROR": "No connection right now. Please check your internet and try again.",
+    "OAUTH_UNAVAILABLE": "Apple or Google sign-in requires a configured native build. You can sign in with email instead.",
+    "OAUTH_CANCELLED": "Sign-in canceled. You can try again whenever you want.",
+    "UNKNOWN_ERROR": "Something did not work as expected. Please try again shortly."
+  },
+  "legal": {
+    "termsTitle": "Terms of Use",
+    "termsBody": "pin.go helps you track your daily water logging habit simply and without pressure.\n\nThis app is for personal organization and informational purposes and does not replace medical or nutritional advice. You can export your data in JSON or request account deletion anytime in Profile, with a 30-day grace period.\n\nThis screen summarizes the MVP terms prior to final legal publication.",
+    "privacyTitle": "Privacy Policy",
+    "privacyBody": "We only keep what is needed for the app to work: account details, versioned consent timestamps, water logs, daily goal, reminder schedule, and your pet state.\n\nWe never sell or share your hydration data. You stay in control and can export everything in free JSON or delete your account directly in the app."
+  },
+  "auth": {
+    "signIn": {
+      "mascotAlt": "Pingo, a smiling water drop",
+      "subtitle": "A pet that thrives on your water. Log one glass and it is already happy.",
+      "continueApple": "Continue with Apple",
+      "continueGoogle": "Continue with Google",
+      "continueEmail": "Sign in with email",
+      "footerPrefix": "By continuing you agree to the ",
+      "termsLink": "Terms of Use",
+      "footerMiddle": " and the ",
+      "privacyLink": "Privacy Policy",
+      "footerSuffix": ".",
+      "emailModeLogin": "Sign in",
+      "emailModeSignup": "Create account",
+      "displayNameLabel": "Name (optional)",
+      "displayNamePlaceholder": "How should we call you",
+      "emailLabel": "Email",
+      "emailPlaceholder": "you@example.com",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "At least 8 characters",
+      "passwordHelper": "Use at least 8 characters.",
+      "signupVerificationNotice": "We will send a confirmation email to your address. You can continue right away.",
+      "submitLogin": "Sign in",
+      "submitSignup": "Create account",
+      "backToProviders": "Other sign-in options",
+      "validationEmail": "Enter a valid email address.",
+      "validationPassword": "Password must be at least 8 characters.",
+      "sessionRecoveryTitle": "Could not open your session",
+      "signOutFallback": "Sign out of this account"
+    },
+    "reactivation": {
+      "title": "Good to have you back",
+      "message": "Your account deletion was canceled and your data is still saved."
+    }
+  },
+  "onboarding": {
+    "terms": {
+      "step": "STEP 1 OF 4",
+      "title": "Before we start",
+      "subtitle": "Your water logs stay with you. For the app to work, we ask for two permissions.",
+      "acceptTermsPrefix": "I accept the ",
+      "termsLink": "Terms of Use",
+      "acceptTermsMiddle": " and the ",
+      "privacyLink": "Privacy Policy",
+      "acceptTermsAccessibility": "I accept the Terms of Use and the Privacy Policy",
+      "acceptHydration": "I authorize using my water logs and daily goal so the app can work",
+      "whatWeKeepTitle": "What we keep",
+      "whatWeKeepBody": "Water logs, daily goal, reminder times, and your pet. We never sell data. Export or delete everything in Profile.",
+      "helper": "Check both boxes to continue"
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "defaultUserName": "My account",
+    "freePlan": "Free plan",
+    "premiumBadge": "Premium",
+    "emailUnverifiedTitle": "Email awaiting confirmation",
+    "emailUnverifiedBody": "Check your inbox to confirm your email or enter the code you received.",
+    "emailVerifyAction": "Enter code",
+    "verifyModalTitle": "Confirm email",
+    "verifyTokenLabel": "Verification code",
+    "verifyTokenPlaceholder": "Paste the code sent by email",
+    "verifyTokenRequired": "Enter the verification code to continue.",
+    "verifySuccess": "Your email has been confirmed.",
+    "verifySubmit": "Confirm email",
+    "rows": {
+      "dailyGoal": "Daily goal",
+      "containers": "Cup and bottle",
+      "reminders": "Reminders",
+      "pausePet": "Pause Pingo",
+      "timezone": "Timezone",
+      "healthNotice": "Health notice",
+      "exportData": "Export my data",
+      "deleteAccount": "Delete account",
+      "signOut": "Sign out"
+    },
+    "upcomingFeatureNotice": "{{feature}} will be available in upcoming phases of the app.",
+    "healthNotice": {
+      "title": "Health notice",
+      "body": "pin.go helps you build a consistent water logging habit, and does not replace medical or nutritional advice.\n\nAnyone with fluid restrictions (for example due to kidney or heart conditions) should talk to a doctor before setting or changing their daily goal.",
+      "accessibilityHint": "Opens the notice stating the app does not replace medical advice"
+    },
+    "export": {
+      "shareTitle": "My pin.go data (JSON)",
+      "success": "Your JSON data has been prepared for export.",
+      "errorTitle": "Could not export right now"
+    },
+    "signOutConfirm": "Sign out",
+    "loadError": "Could not refresh your profile right now."
+  },
+  "deleteAccount": {
+    "title": "Delete account",
+    "description": "When you delete, we erase your account, Pingo, points, water logs, and reminders.",
+    "notices": {
+      "gracePeriod": "You have 30 days to change your mind by signing in again",
+      "subscriptionCanceled": "Any active subscription is canceled",
+      "fiscalReceipts": "Receipts remain stored for tax compliance"
+    },
+    "exportBefore": "Export my data first",
+    "confirmCheckbox": "I understand my data will be erased",
+    "submit": "Delete my account",
+    "done": {
+      "title": "Deletion scheduled",
+      "description": "Your account has been scheduled for permanent deletion after {{days}} days (on {{date}}).",
+      "reclaimHint": "If you change your mind before then, just sign in again with the same login method to cancel deletion.",
+      "backToSignIn": "Back to sign in"
+    }
   }
 }

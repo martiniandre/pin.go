@@ -4,12 +4,12 @@ Ordem sugerida de construção. O orquestrador marca `[x]` quando a entrega pass
 
 ## Fase 0 — Base
 - [x] `/bootstrap`: app Expo e API FastAPI vazios, Postgres e Redis no Docker, CI com lint, tipos e testes
-- [ ] Tema com os tokens de `design/tokens.md` e componentes base em `shared/ui` (botão, card, chip, campo, barra de progresso, navegação de 3 abas)
+- [x] Tema com os tokens de `design/tokens.md` e componentes base em `shared/ui` (botão, card, chip, campo, barra de progresso, navegação de 3 abas)
 
 ## Fase 1 — Conta (RF-01, RF-03, RF-04)
-- [ ] Backend: auth Apple, Google e e-mail; consentimentos; exportar; excluir com 30 dias
-- [ ] App: telas 1 Entrar e 2 Termos; tokens no SecureStore
-- [ ] App: 16 Excluir conta e exportar no Perfil
+- [x] Backend: auth Apple, Google e e-mail; consentimentos; exportar; excluir com 30 dias
+- [x] App: telas 1 Entrar e 2 Termos; tokens no SecureStore
+- [x] App: 16 Excluir conta e exportar no Perfil
 
 ## Fase 2 — Pet e registro (RF-10 a RF-14, RF-20 a RF-24, RF-30 a RF-32)
 - [ ] Backend: modelo do pet, cálculo de estado (skill `pet-rules`) com testes de fuso e virada do dia

@@ -1,19 +1,161 @@
 {
   "app": {
     "name": "pin.go",
+    "brandPrefix": "pin",
+    "brandSuffix": ".go",
     "tagline": "Cuide da sua gota mantendo a constância de registrar água."
   },
   "common": {
     "loading": "Carregando…",
     "retry": "Tentar de novo",
     "offlineNotice": "Sem conexão. O registro fica guardado e sobe quando voltar.",
+    "offlineAuthNotice": "Sem conexão no momento. Verifique sua internet e tente de novo.",
     "cancel": "Cancelar",
     "continue": "Continuar",
-    "back": "Voltar"
+    "back": "Voltar",
+    "close": "Fechar",
+    "understood": "Entendi",
+    "comingSoon": "Em breve"
   },
   "tabs": {
+    "navigationLabel": "Navegação principal",
     "home": "Início",
     "history": "Histórico",
-    "profile": "Perfil"
+    "profile": "Perfil",
+    "placeholder": {
+      "home": "Seu pet e os registros de água do dia vão aparecer aqui.",
+      "history": "Seu histórico dos últimos dias vai aparecer aqui.",
+      "profile": "Meta diária, lembretes e configurações da conta."
+    }
+  },
+  "errors": {
+    "INVALID_CREDENTIALS": "E-mail ou senha incorretos. Confira os dados e tente de novo.",
+    "EMAIL_ALREADY_EXISTS": "Já existe uma conta com este e-mail. Tente entrar com ele.",
+    "INVALID_OAUTH_TOKEN": "Não foi possível validar esse acesso agora. Tente novamente.",
+    "INVALID_VERIFICATION_TOKEN": "Esse código de confirmação não é válido ou já expirou.",
+    "INVALID_REFRESH_TOKEN": "Sua sessão expirou. Entre de novo para continuar.",
+    "RATE_LIMITED": "Muitas tentativas seguidas. Aguarde um instante e tente de novo.",
+    "ACCOUNT_DELETED": "Esta conta foi excluída após o prazo de 30 dias. Você pode criar uma nova conta quando quiser.",
+    "MISSING_REQUIRED_CONSENTS": "Precisamos que você aceite os termos e o uso dos dados antes de continuar.",
+    "UNAUTHORIZED": "Sua sessão não está mais ativa. Entre de novo para continuar.",
+    "VALIDATION_ERROR": "Algum dado não parece válido. Confira os campos e tente de novo.",
+    "NETWORK_ERROR": "Sem conexão no momento. Verifique sua internet e tente de novo.",
+    "OAUTH_UNAVAILABLE": "O login com Apple ou Google precisa de uma build nativa configurada. Você pode entrar com e-mail por aqui.",
+    "OAUTH_CANCELLED": "Login cancelado. Você pode tentar de novo quando quiser.",
+    "UNKNOWN_ERROR": "Algo não funcionou como esperado. Tente de novo em instantes."
+  },
+  "legal": {
+    "termsTitle": "Termos de Uso",
+    "termsBody": "O pin.go ajuda você a acompanhar sua rotina diária de registrar água de forma simples e sem pressão.\n\nO aplicativo tem caráter informativo e de organização pessoal e não substitui orientação médica ou nutricional. Você pode exportar seus dados em JSON ou pedir a exclusão da conta a qualquer momento no Perfil, com 30 dias para desistir.\n\nEsta tela resume os termos do MVP antes da publicação final dos documentos jurídicos.",
+    "privacyTitle": "Política de Privacidade",
+    "privacyBody": "Guardamos apenas o necessário para o app funcionar: dados da conta, consentimentos registrados com versão e data, registros de água, meta diária, configurações de lembrete e estado do seu pet.\n\nNunca vendemos ou repassamos seus dados de hidratação. Você controla sua conta e pode exportar tudo em JSON grátis ou excluir sua conta dentro do próprio app (LGPD)."
+  },
+  "auth": {
+    "signIn": {
+      "mascotAlt": "Pingo, uma gota sorridente",
+      "subtitle": "Um pet que vive da sua água. Um copo registrado e ele já fica feliz.",
+      "continueApple": "Continuar com Apple",
+      "continueGoogle": "Continuar com Google",
+      "continueEmail": "Entrar com e-mail",
+      "footerPrefix": "Ao continuar você aceita os ",
+      "termsLink": "Termos de Uso",
+      "footerMiddle": " e a ",
+      "privacyLink": "Política de Privacidade",
+      "footerSuffix": ".",
+      "emailModeLogin": "Entrar",
+      "emailModeSignup": "Criar conta",
+      "displayNameLabel": "Nome (opcional)",
+      "displayNamePlaceholder": "Como você quer ser chamado",
+      "emailLabel": "E-mail",
+      "emailPlaceholder": "voce@exemplo.com",
+      "passwordLabel": "Senha",
+      "passwordPlaceholder": "Mínimo de 8 caracteres",
+      "passwordHelper": "Use pelo menos 8 caracteres.",
+      "signupVerificationNotice": "Enviaremos um e-mail de confirmação para o seu endereço. Você já pode seguir para o próximo passo.",
+      "submitLogin": "Entrar",
+      "submitSignup": "Criar conta",
+      "backToProviders": "Outras formas de entrar",
+      "validationEmail": "Digite um e-mail válido.",
+      "validationPassword": "A senha precisa ter pelo menos 8 caracteres.",
+      "sessionRecoveryTitle": "Não foi possível abrir sua sessão",
+      "signOutFallback": "Sair desta conta"
+    },
+    "reactivation": {
+      "title": "Que bom ter você de volta",
+      "message": "A exclusão da sua conta foi cancelada e seus dados continuam guardados."
+    }
+  },
+  "onboarding": {
+    "terms": {
+      "step": "PASSO 1 DE 4",
+      "title": "Antes de começar",
+      "subtitle": "Seus registros de água ficam só com você. Para o app funcionar, pedimos duas permissões.",
+      "acceptTermsPrefix": "Aceito os ",
+      "termsLink": "Termos de Uso",
+      "acceptTermsMiddle": " e a ",
+      "privacyLink": "Política de Privacidade",
+      "acceptTermsAccessibility": "Aceito os Termos de Uso e a Política de Privacidade",
+      "acceptHydration": "Autorizo o uso dos meus registros de água e da minha meta para o app funcionar",
+      "whatWeKeepTitle": "O que guardamos",
+      "whatWeKeepBody": "Registros de água, meta, horários de lembrete e o seu pet. Nunca vendemos dados. Exporte ou exclua tudo no Perfil.",
+      "helper": "Marque as duas caixas para continuar"
+    }
+  },
+  "profile": {
+    "title": "Perfil",
+    "defaultUserName": "Minha conta",
+    "freePlan": "Plano grátis",
+    "premiumBadge": "Premium",
+    "emailUnverifiedTitle": "E-mail aguardando confirmação",
+    "emailUnverifiedBody": "Confira sua caixa de entrada para confirmar seu e-mail ou informe o código recebido.",
+    "emailVerifyAction": "Confirmar código",
+    "verifyModalTitle": "Confirmar e-mail",
+    "verifyTokenLabel": "Código de confirmação",
+    "verifyTokenPlaceholder": "Cole o código enviado por e-mail",
+    "verifyTokenRequired": "Digite o código de confirmação para continuar.",
+    "verifySuccess": "Seu e-mail foi confirmado com sucesso.",
+    "verifySubmit": "Confirmar e-mail",
+    "rows": {
+      "dailyGoal": "Meta diária",
+      "containers": "Copo e garrafa",
+      "reminders": "Lembretes",
+      "pausePet": "Pausar o Pingo",
+      "timezone": "Fuso horário",
+      "healthNotice": "Aviso de saúde",
+      "exportData": "Exportar meus dados",
+      "deleteAccount": "Excluir conta",
+      "signOut": "Sair"
+    },
+    "upcomingFeatureNotice": "{{feature}} ficará disponível nas próximas etapas do app.",
+    "healthNotice": {
+      "title": "Aviso de saúde",
+      "body": "O pin.go ajuda você a manter a constância de registrar água, mas não substitui orientação médica ou nutricional.\n\nQuem tem restrição de líquidos (por exemplo, por orientação renal ou cardíaca) deve conversar com um médico antes de definir ou mudar a meta diária.",
+      "accessibilityHint": "Abre o aviso de que o aplicativo não substitui orientação médica"
+    },
+    "export": {
+      "shareTitle": "Meus dados do pin.go (JSON)",
+      "success": "Seus dados em JSON foram preparados para exportação.",
+      "errorTitle": "Não foi possível exportar agora"
+    },
+    "signOutConfirm": "Sair da conta",
+    "loadError": "Não foi possível atualizar seu perfil agora."
+  },
+  "deleteAccount": {
+    "title": "Excluir conta",
+    "description": "Ao excluir, apagamos sua conta, o Pingo, os pontos, os registros de água e os lembretes.",
+    "notices": {
+      "gracePeriod": "Você tem 30 dias para desistir entrando de novo",
+      "subscriptionCanceled": "Uma assinatura ativa é cancelada",
+      "fiscalReceipts": "Recibos ficam guardados por obrigação fiscal"
+    },
+    "exportBefore": "Exportar meus dados antes",
+    "confirmCheckbox": "Entendi que meus dados serão apagados",
+    "submit": "Excluir minha conta",
+    "done": {
+      "title": "Exclusão agendada",
+      "description": "Sua conta foi marcada para exclusão definitiva após {{days}} dias (em {{date}}).",
+      "reclaimHint": "Se mudar de ideia antes desse prazo, basta entrar de novo com o mesmo método de login para cancelar a exclusão.",
+      "backToSignIn": "Voltar para entrar"
+    }
   }
 }

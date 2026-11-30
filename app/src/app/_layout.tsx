@@ -1,5 +1,12 @@
 import '../../global.css';
 
+import {
+  Nunito_400Regular,
+  Nunito_600SemiBold,
+  Nunito_700Bold,
+  Nunito_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/nunito';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
@@ -7,10 +14,23 @@ import React from 'react';
 import { AppProviders } from '@/shared/providers/AppProviders';
 
 export default function RootLayout() {
+  useFonts({
+    Nunito_400Regular,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+  });
+
   return (
     <AppProviders>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="(auth)/sign-in" />
+        <Stack.Screen name="(auth)/terms" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="delete-account" />
+      </Stack>
     </AppProviders>
   );
 }

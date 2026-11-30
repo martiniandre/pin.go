@@ -2,6 +2,14 @@ jest.mock('expo-localization', () => ({
   getLocales: () => [{ languageTag: 'pt-BR', languageCode: 'pt' }],
 }));
 
+jest.mock('@expo-google-fonts/nunito', () => ({
+  useFonts: jest.fn(() => [true, null]),
+  Nunito_400Regular: 'Nunito_400Regular',
+  Nunito_600SemiBold: 'Nunito_600SemiBold',
+  Nunito_700Bold: 'Nunito_700Bold',
+  Nunito_800ExtraBold: 'Nunito_800ExtraBold',
+}));
+
 jest.mock('expo-secure-store', () => {
   const store = new Map<string, string>();
   return {
