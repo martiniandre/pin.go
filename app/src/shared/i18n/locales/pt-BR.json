@@ -325,6 +325,7 @@
       "containers": "Copo e garrafa",
       "reminders": "Lembretes",
       "pausePet": "Pausar o Pingo",
+      "cosmetics": "Visuais do Pingo",
       "timezone": "Fuso horário",
       "healthNotice": "Aviso de saúde",
       "exportData": "Exportar meus dados",
@@ -499,6 +500,26 @@
       "returnHint": "Volta automaticamente em {{date}}.",
       "submitButton": "Pausar por {{count}} dias",
       "resumeButton": "Encerrar pausa agora"
+    },
+    "cosmetics": {
+      "title": "Visuais de {{name}}",
+      "aestheticHint": "Visuais são puramente estéticos e nunca mudam vidas ou pontos.",
+      "sceneLabel": "Cenário",
+      "scenes": {
+        "default": "Padrão",
+        "beach": "Praia",
+        "forest": "Floresta",
+        "night": "Noite"
+      },
+      "accessoryLabel": "Acessório",
+      "accessories": {
+        "none": "Nenhum",
+        "sunglasses": "Óculos",
+        "hat": "Chapéu",
+        "scarf": "Cachecol"
+      },
+      "saveButton": "Salvar visual",
+      "savedNotice": "Visual atualizado com sucesso."
     }
   },
   "deleteAccount": {

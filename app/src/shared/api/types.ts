@@ -129,6 +129,8 @@ export interface PetResponse {
   id: string;
   name: string;
   color: PetColor;
+  scene?: PetScene;
+  accessory?: PetAccessory;
   state: PetState;
   lives: number;
   max_lives: number;

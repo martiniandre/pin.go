@@ -64,6 +64,21 @@ export const colors = {
     lilac: '#B49CF2',
     orange: '#F7B96B',
   },
+  petScenes: {
+    beachBg: '#E6F5FF',
+    beachSand: '#F9E6B8',
+    beachSun: '#F2B544',
+    forestBg: '#E6F4EC',
+    forestHill: '#88C9A1',
+    nightBg: '#1E2D47',
+    nightStar: '#F8E39A',
+  },
+  petAccessories: {
+    sunglasses: '#14202E',
+    hat: '#E58E3C',
+    hatBand: '#1E3A5F',
+    scarf: '#E5534B',
+  },
 } as const;
 
 export const spacing = {

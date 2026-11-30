@@ -531,6 +531,8 @@ export function HomeScreen({
             state={pet.state}
             color={pet.color}
             name={pet.name}
+            scene={pet.scene}
+            accessory={pet.accessory}
             event={displayedEvent}
             size={theme.sizes.petDefaultSize}
           />

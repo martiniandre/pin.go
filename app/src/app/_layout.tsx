@@ -42,6 +42,7 @@ export default function RootLayout() {
         <Stack.Screen name="premium-active" />
         <Stack.Screen name="dashboard" />
         <Stack.Screen name="pause" />
+        <Stack.Screen name="cosmetics" />
       </Stack>
     </AppProviders>
   );

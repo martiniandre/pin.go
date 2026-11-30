@@ -325,6 +325,7 @@
       "containers": "Cup and bottle",
       "reminders": "Reminders",
       "pausePet": "Pause Pingo",
+      "cosmetics": "Pingo looks",
       "timezone": "Timezone",
       "healthNotice": "Health notice",
       "exportData": "Export my data",
@@ -499,6 +500,26 @@
       "returnHint": "Resumes automatically on {{date}}.",
       "submitButton": "Pause for {{count}} days",
       "resumeButton": "Resume now"
+    },
+    "cosmetics": {
+      "title": "{{name}}'s looks",
+      "aestheticHint": "Looks are purely aesthetic and never change lives or points.",
+      "sceneLabel": "Scene",
+      "scenes": {
+        "default": "Default",
+        "beach": "Beach",
+        "forest": "Forest",
+        "night": "Night"
+      },
+      "accessoryLabel": "Accessory",
+      "accessories": {
+        "none": "None",
+        "sunglasses": "Sunglasses",
+        "hat": "Hat",
+        "scarf": "Scarf"
+      },
+      "saveButton": "Save look",
+      "savedNotice": "Look updated."
     }
   },
   "deleteAccount": {

@@ -7,6 +7,7 @@ import { PauseScreen } from '@/features/pause';
 import { FakeAccountApiClient } from '@/shared/api/fakeClient';
 import { AppProviders } from '@/shared/providers/AppProviders';
 
+import { CosmeticsScreen } from '../screens/CosmeticsScreen';
 import { PaywallScreen } from '../screens/PaywallScreen';
 import { PremiumActiveScreen } from '../screens/PremiumActiveScreen';
 
@@ -190,6 +191,54 @@ describe('Post-MVP Premium screens (Screens 17-20)', () => {
     await fireEvent.press(screen.getByTestId('pause-resume-button'));
     await waitFor(() => {
       expect(unpauseSpy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('gates CosmeticsScreen for free users and saves scene/accessory for Premium subscribers (RF-16)', async () => {
+    const freeApi = new FakeAccountApiClient();
+    const freeSession = await freeApi.loginWithApple({ id_token: 'apple-cosmetics-free' });
+    const onRequirePremium = jest.fn();
+
+    const first = await render(
+      <AppProviders
+        apiClient={freeApi}
+        initialAuthSnapshot={{ status: 'authenticated', user: freeSession.user }}
+      >
+        <CosmeticsScreen onBack={jest.fn()} onRequirePremium={onRequirePremium} />
+      </AppProviders>,
+    );
+
+    await fireEvent.press(screen.getByTestId('cosmetics-scene-beach'));
+    await fireEvent.press(screen.getByTestId('cosmetics-save-button'));
+    await waitFor(() => {
+      expect(onRequirePremium).toHaveBeenCalledTimes(1);
+    });
+    await first.unmount();
+
+    const proApi = new FakeAccountApiClient();
+    const proSession = await proApi.loginWithApple({ id_token: 'apple-cosmetics-pro' });
+    await proApi.checkoutSubscription({ plan: 'annual', provider: 'apple' });
+    const updateCosmeticsSpy = jest.spyOn(proApi, 'updatePetCosmetics');
+
+    await render(
+      <AppProviders
+        apiClient={proApi}
+        initialAuthSnapshot={{ status: 'authenticated', user: proSession.user }}
+      >
+        <CosmeticsScreen onBack={jest.fn()} onRequirePremium={jest.fn()} />
+      </AppProviders>,
+    );
+
+    await fireEvent.press(screen.getByTestId('cosmetics-scene-night'));
+    await fireEvent.press(screen.getByTestId('cosmetics-accessory-sunglasses'));
+    await fireEvent.press(screen.getByTestId('cosmetics-save-button'));
+
+    await waitFor(() => {
+      expect(updateCosmeticsSpy).toHaveBeenCalledWith({
+        scene: 'night',
+        accessory: 'sunglasses',
+      });
+      expect(screen.getByTestId('cosmetics-feedback-banner')).toBeTruthy();
     });
   });
 });

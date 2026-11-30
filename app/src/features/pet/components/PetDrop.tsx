@@ -12,6 +12,7 @@ import {
 import Svg, { Circle, Ellipse, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import type { PetColor, PetState, PetVisualEvent } from '@/features/pet/types';
+import type { PetAccessory, PetScene } from '@/shared/api/types';
 import { theme } from '@/shared/theme/tokens';
 
 const DROP_BODY_PATH = 'M100 18 C88 42 42 92 42 128 A58 58 0 0 0 158 128 C158 92 112 42 100 18Z';
@@ -25,11 +26,128 @@ export interface PetDropProps {
   state: PetState;
   color: PetColor;
   name: string;
+  scene?: PetScene;
+  accessory?: PetAccessory;
   event?: PetVisualEvent;
   size?: number;
   reduceMotion?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+}
+
+function SceneBackdrop({ scene }: { scene: PetScene }) {
+  if (scene === 'beach') {
+    return (
+      <G testID="pet-scene-beach">
+        <Rect x="4" y="4" width="192" height="192" rx="32" fill={theme.colors.petScenes.beachBg} />
+        <Circle cx="158" cy="42" r="18" fill={theme.colors.petScenes.beachSun} />
+        <Path
+          d="M4 166 Q100 150 196 166 L196 196 L4 196 Z"
+          fill={theme.colors.petScenes.beachSand}
+        />
+      </G>
+    );
+  }
+  if (scene === 'forest') {
+    return (
+      <G testID="pet-scene-forest">
+        <Rect x="4" y="4" width="192" height="192" rx="32" fill={theme.colors.petScenes.forestBg} />
+        <Circle cx="46" cy="176" r="54" fill={theme.colors.petScenes.forestHill} opacity={0.65} />
+        <Circle cx="156" cy="178" r="60" fill={theme.colors.petScenes.forestHill} opacity={0.8} />
+      </G>
+    );
+  }
+  if (scene === 'night') {
+    return (
+      <G testID="pet-scene-night">
+        <Rect x="4" y="4" width="192" height="192" rx="32" fill={theme.colors.petScenes.nightBg} />
+        <Circle cx="36" cy="42" r="3" fill={theme.colors.petScenes.nightStar} />
+        <Circle cx="164" cy="36" r="3.5" fill={theme.colors.petScenes.nightStar} />
+        <Circle cx="154" cy="70" r="2.2" fill={theme.colors.petScenes.nightStar} />
+        <Circle cx="44" cy="84" r="2.2" fill={theme.colors.petScenes.nightStar} />
+      </G>
+    );
+  }
+  return null;
+}
+
+function AccessoryOverlay({ accessory }: { accessory: PetAccessory }) {
+  if (accessory === 'sunglasses') {
+    return (
+      <G testID="pet-accessory-sunglasses">
+        <Rect
+          x="67"
+          y="112"
+          width="28"
+          height="16"
+          rx="6"
+          fill={theme.colors.petAccessories.sunglasses}
+        />
+        <Rect
+          x="105"
+          y="112"
+          width="28"
+          height="16"
+          rx="6"
+          fill={theme.colors.petAccessories.sunglasses}
+        />
+        <Path
+          d="M95 119 H105"
+          stroke={theme.colors.petAccessories.sunglasses}
+          strokeWidth={4}
+          strokeLinecap="round"
+        />
+      </G>
+    );
+  }
+  if (accessory === 'hat') {
+    return (
+      <G testID="pet-accessory-hat">
+        <Ellipse
+          cx="100"
+          cy="44"
+          rx="36"
+          ry="8"
+          fill={theme.colors.petAccessories.hat}
+          stroke={theme.colors.petStroke}
+          strokeWidth={3}
+        />
+        <Path
+          d="M78 42 C80 20 120 20 122 42 Z"
+          fill={theme.colors.petAccessories.hat}
+          stroke={theme.colors.petStroke}
+          strokeWidth={3}
+        />
+        <Path
+          d="M80 38 H120"
+          stroke={theme.colors.petAccessories.hatBand}
+          strokeWidth={4}
+          strokeLinecap="round"
+        />
+      </G>
+    );
+  }
+  if (accessory === 'scarf') {
+    return (
+      <G testID="pet-accessory-scarf">
+        <Path
+          d="M64 162 Q100 178 136 162 Q132 176 100 182 Q68 176 64 162 Z"
+          fill={theme.colors.petAccessories.scarf}
+          stroke={theme.colors.petStroke}
+          strokeWidth={3}
+          strokeLinejoin="round"
+        />
+        <Path
+          d="M114 168 L128 190 L114 192 L106 174 Z"
+          fill={theme.colors.petAccessories.scarf}
+          stroke={theme.colors.petStroke}
+          strokeWidth={3}
+          strokeLinejoin="round"
+        />
+      </G>
+    );
+  }
+  return null;
 }
 
 function DropShell({
@@ -377,6 +495,8 @@ export function PetDrop({
   state,
   color,
   name,
+  scene = 'default',
+  accessory = 'none',
   event = null,
   size = theme.sizes.petDefaultSize,
   reduceMotion,
@@ -535,9 +655,13 @@ export function PetDrop({
     );
   };
 
+  const showAccessory = accessory !== 'none' && state !== 'fainted' && state !== 'paused';
+
   const svgElement = (
     <Svg width={size} height={size} viewBox="0 0 200 200">
+      <SceneBackdrop scene={scene} />
       {renderSvgContent()}
+      {showAccessory ? <AccessoryOverlay accessory={accessory} /> : null}
     </Svg>
   );
 

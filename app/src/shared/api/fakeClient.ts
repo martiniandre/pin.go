@@ -1021,6 +1021,11 @@ export class FakeAccountApiClient implements AccountApiClient {
     if (!this.subscription.is_premium) {
       throw new ApiError(403, 'PREMIUM_REQUIRED', 'Premium required.');
     }
+    this.pet = {
+      ...this.pet,
+      scene: request.scene ?? this.pet.scene ?? 'default',
+      accessory: request.accessory ?? this.pet.accessory ?? 'none',
+    };
     return this.pet;
   }
 

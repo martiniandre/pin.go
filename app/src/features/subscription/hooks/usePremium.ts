@@ -8,6 +8,7 @@ import type {
   CityUpdateRequest,
   DashboardResponse,
   PausePetRequest,
+  PetCosmeticsUpdateRequest,
   PetResponse,
   RestoreSubscriptionRequest,
   SubscriptionResponse,
@@ -61,6 +62,17 @@ export function useUnpausePetMutation() {
   const queryClient = useQueryClient();
   return useMutation<PetResponse, Error, void>({
     mutationFn: () => apiClient.unpausePet(),
+    onSuccess: (pet) => {
+      queryClient.setQueryData(SHARED_QUERY_KEYS.pet, pet);
+    },
+  });
+}
+
+export function useUpdatePetCosmeticsMutation() {
+  const { apiClient } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation<PetResponse, Error, PetCosmeticsUpdateRequest>({
+    mutationFn: (payload) => apiClient.updatePetCosmetics(payload),
     onSuccess: (pet) => {
       queryClient.setQueryData(SHARED_QUERY_KEYS.pet, pet);
     },

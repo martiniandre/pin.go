@@ -2,17 +2,30 @@
   "expo": {
     "name": "pin.go",
     "slug": "pingo",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "scheme": "pingo",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F5F8FB"
+    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.pingo.mobile"
     },
     "android": {
       "package": "app.pingo.mobile",
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#E3F0FC"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",

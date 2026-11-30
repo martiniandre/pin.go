@@ -38,6 +38,7 @@ import { formatTimezoneLabel, getUserInitial } from '../utils/formatters';
 export interface ProfileScreenProps {
   onNavigateToReminders?: () => void;
   onNavigateToPause?: () => void;
+  onNavigateToCosmetics?: () => void;
   onNavigateToPaywall?: () => void;
   onNavigateToDeleteAccount?: () => void;
   onSignedOut?: () => void;
@@ -56,6 +57,7 @@ interface FeedbackState {
 export function ProfileScreen({
   onNavigateToReminders,
   onNavigateToPause,
+  onNavigateToCosmetics,
   onNavigateToPaywall,
   onNavigateToDeleteAccount,
   onSignedOut,
@@ -316,6 +318,26 @@ export function ProfileScreen({
               }
             }}
             testID="profile-row-pause"
+          />
+          <ListRow
+            label={t('profile.rows.cosmetics')}
+            leftIcon={<SparkleIcon />}
+            showDivider
+            trailing={
+              <Chip
+                label={t('profile.premiumBadge')}
+                variant="premium"
+                icon={<SparkleIcon />}
+              />
+            }
+            onPress={() => {
+              if (onNavigateToCosmetics) {
+                onNavigateToCosmetics();
+              } else {
+                handleUpcomingPress(t('profile.rows.cosmetics'));
+              }
+            }}
+            testID="profile-row-cosmetics"
           />
         </Card>
 

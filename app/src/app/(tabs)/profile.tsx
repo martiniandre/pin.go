@@ -14,6 +14,9 @@ export default function ProfileTabRoute() {
       onNavigateToPause={() => {
         router.push('/pause');
       }}
+      onNavigateToCosmetics={() => {
+        router.push('/cosmetics');
+      }}
       onNavigateToPaywall={() => {
         router.push('/paywall');
       }}
