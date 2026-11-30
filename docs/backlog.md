@@ -12,11 +12,11 @@ Ordem sugerida de construção. O orquestrador marca `[x]` quando a entrega pass
 - [x] App: 16 Excluir conta e exportar no Perfil
 
 ## Fase 2 — Pet e registro (RF-10 a RF-14, RF-20 a RF-24, RF-30 a RF-32)
-- [ ] Backend: modelo do pet, cálculo de estado (skill `pet-rules`) com testes de fuso e virada do dia
-- [ ] Backend: registro idempotente, desfazer, retroativo, meta com teto, pontos
-- [ ] App: telas 3 Nome, 4 Meta, 6 Início, 7 Depois de registrar, 8 Outra quantidade, 11 Teto
-- [ ] App: componente do pet (estados e eventos, versão estática para reduzir movimento)
-- [ ] App: fila offline com MMKV e atualização otimista
+- [x] Backend: modelo do pet, cálculo de estado (skill `pet-rules`) com testes de fuso e virada do dia
+- [x] Backend: registro idempotente, desfazer, retroativo, meta com teto, pontos
+- [x] App: telas 3 Nome, 4 Meta, 6 Início, 7 Depois de registrar, 8 Outra quantidade, 11 Teto
+- [x] App: componente do pet (estados e eventos, versão estática para reduzir movimento)
+- [x] App: fila offline com MMKV e atualização otimista
 
 ## Fase 3 — Vidas e histórico (RF-12, RF-13, RF-50)
 - [ ] Backend: job de virada do dia (perda de vida, eventos pendentes)

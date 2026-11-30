@@ -7,19 +7,38 @@ import type {
   ConsentListResponse,
   ConsentRecord,
   ConsentSubmitRequest,
+  ContainerPresetItem,
+  ContainerPresetsResponse,
+  ContainerPresetsUpdateRequest,
   EmailLoginRequest,
   EmailSignupRequest,
   EmailVerifyRequest,
   EmailVerifyResponse,
+  GoalResponse,
+  GoalUpdateRequest,
   LogoutRequest,
   LogoutResponse,
   OAuthLoginRequest,
+  PetEvent,
+  PetResponse,
+  PetUpdateRequest,
   RefreshTokenRequest,
   TokenPairResponse,
+  WaterLogCreateRequest,
+  WaterLogCreateResponse,
+  WaterLogDeleteResponse,
+  WaterLogItem,
+  WaterLogListResponse,
+  WaterLogMutationResponse,
+  WaterLogUpdateRequest,
 } from './types';
 
 export interface FakeAccountApiClientOptions {
   initialUser?: AccountProfileResponse | null;
+  initialPet?: PetResponse | null;
+  initialGoal?: GoalResponse | null;
+  initialContainers?: ContainerPresetItem[] | null;
+  initialWaterLogs?: WaterLogItem[];
   isNewUserOnOAuth?: boolean;
   reactivationCanceledOnLogin?: boolean;
   simulatedError?: ApiError | null;
@@ -27,6 +46,16 @@ export interface FakeAccountApiClientOptions {
 }
 
 const DEFAULT_CREATED_AT = '2026-11-30T02:14:50Z';
+const DEFAULT_GOAL_ML = 2000;
+const DEFAULT_MIN_GOAL_ML = 500;
+const DEFAULT_SAFETY_CAP_ML = 4000;
+
+function formatLocalDateString(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
 export function buildFakeUser(
   overrides: Partial<AccountProfileResponse> = {},
@@ -71,11 +100,65 @@ export function buildDefaultConsents(acceptedAt = '2026-11-30T02:15:10Z'): Conse
   ];
 }
 
+export function buildFakePet(overrides: Partial<PetResponse> = {}): PetResponse {
+  const todayDate = formatLocalDateString(new Date());
+  const defaultToday = {
+    date: todayDate,
+    total_ml: 0,
+    goal_ml: DEFAULT_GOAL_ML,
+    logs: 0,
+    last_log_at: null,
+    safety_cap_ml: DEFAULT_SAFETY_CAP_ML,
+    safety_cap_reached: false,
+  };
+
+  return {
+    id: 'a1b2c3d4-1111-4222-8333-444455556666',
+    name: 'Pingo',
+    color: 'blue',
+    state: 'happy',
+    lives: 3,
+    max_lives: 4,
+    streak: 4,
+    days_to_next_life: 3,
+    points: 420,
+    pause_until: null,
+    needs_setup: false,
+    pending_events: [],
+    ...overrides,
+    today: {
+      ...defaultToday,
+      ...overrides.today,
+    },
+  };
+}
+
+export function buildFakeGoal(overrides: Partial<GoalResponse> = {}): GoalResponse {
+  return {
+    goal_ml: DEFAULT_GOAL_ML,
+    min_goal_ml: DEFAULT_MIN_GOAL_ML,
+    safety_cap_ml: DEFAULT_SAFETY_CAP_ML,
+    valid_from: formatLocalDateString(new Date()),
+    ...overrides,
+  };
+}
+
+export function buildDefaultContainers(): ContainerPresetItem[] {
+  return [
+    { kind: 'cup', volume_ml: 250, is_default: true },
+    { kind: 'bottle', volume_ml: 500, is_default: false },
+  ];
+}
+
 /**
  * In-memory deterministic fake client implementing AccountApiClient for Jest tests and offline previews.
  */
 export class FakeAccountApiClient implements AccountApiClient {
   user: AccountProfileResponse | null;
+  pet: PetResponse;
+  goal: GoalResponse;
+  containers: ContainerPresetItem[];
+  waterLogs: WaterLogItem[];
   isNewUserOnOAuth: boolean;
   reactivationCanceledOnLogin: boolean;
   simulatedError: ApiError | null;
@@ -86,6 +169,15 @@ export class FakeAccountApiClient implements AccountApiClient {
 
   constructor(options: FakeAccountApiClientOptions = {}) {
     this.user = options.initialUser ?? null;
+    this.pet = options.initialPet ?? buildFakePet();
+    this.goal =
+      options.initialGoal ??
+      buildFakeGoal({
+        goal_ml: this.pet.today.goal_ml,
+        safety_cap_ml: this.pet.today.safety_cap_ml,
+      });
+    this.containers = options.initialContainers ?? buildDefaultContainers();
+    this.waterLogs = [...(options.initialWaterLogs ?? [])];
     this.isNewUserOnOAuth = options.isNewUserOnOAuth ?? false;
     this.reactivationCanceledOnLogin = options.reactivationCanceledOnLogin ?? false;
     this.simulatedError = options.simulatedError ?? null;
@@ -108,6 +200,34 @@ export class FakeAccountApiClient implements AccountApiClient {
       refresh_token: `fake_refresh_token_${this.accessTokenCounter}`,
       token_type: 'bearer',
       expires_in: 1800,
+    };
+  }
+
+  private recomputePetToday(baseTotal = 0, baseLogs = 0): void {
+    const todayDate = this.pet.today.date;
+    const todaysLogs = this.waterLogs.filter(
+      (item) => formatLocalDateString(new Date(item.logged_at)) === todayDate,
+    );
+    const totalMl =
+      todaysLogs.length > 0
+        ? todaysLogs.reduce((sum, item) => sum + item.volume_ml, 0)
+        : baseTotal;
+    const logsCount = todaysLogs.length > 0 ? todaysLogs.length : baseLogs;
+    const latest = todaysLogs
+      .slice()
+      .sort((a, b) => new Date(b.logged_at).getTime() - new Date(a.logged_at).getTime())[0];
+
+    this.pet = {
+      ...this.pet,
+      today: {
+        ...this.pet.today,
+        goal_ml: this.goal.goal_ml,
+        safety_cap_ml: this.goal.safety_cap_ml,
+        total_ml: totalMl,
+        logs: logsCount,
+        last_log_at: latest?.logged_at ?? (logsCount === 0 ? null : this.pet.today.last_log_at),
+        safety_cap_reached: totalMl > this.goal.safety_cap_ml,
+      },
     };
   }
 
@@ -298,10 +418,10 @@ export class FakeAccountApiClient implements AccountApiClient {
         deletion_scheduled_for: currentUser.deletion_scheduled_for,
       },
       consents: currentUser.consents,
-      pet: null,
-      water_logs: [],
-      daily_goals: [],
-      container_presets: [],
+      pet: this.pet,
+      water_logs: this.waterLogs,
+      daily_goals: [this.goal],
+      container_presets: this.containers,
       reminders: [],
       points_events: [],
     };
@@ -327,5 +447,229 @@ export class FakeAccountApiClient implements AccountApiClient {
       deletion_scheduled_for: scheduledFor,
       grace_period_days: 30,
     };
+  }
+
+  async getPet(): Promise<PetResponse> {
+    this.calls.push({ method: 'getPet' });
+    await this.maybeDelayOrThrow();
+    return this.pet;
+  }
+
+  async updatePet(request: PetUpdateRequest): Promise<PetResponse> {
+    this.calls.push({ method: 'updatePet', payload: request });
+    await this.maybeDelayOrThrow();
+
+    const nextName = request.name !== undefined ? request.name.trim() : this.pet.name;
+    if (!nextName || nextName.length > 20) {
+      throw new ApiError(422, 'VALIDATION_ERROR', 'Pet name must be 1 to 20 characters.');
+    }
+
+    this.pet = {
+      ...this.pet,
+      name: nextName,
+      color: request.color ?? this.pet.color,
+      needs_setup: false,
+    };
+
+    return this.pet;
+  }
+
+  async createWaterLog(request: WaterLogCreateRequest): Promise<WaterLogCreateResponse> {
+    this.calls.push({ method: 'createWaterLog', payload: request });
+    await this.maybeDelayOrThrow();
+
+    const existing = this.waterLogs.find((item) => item.id === request.id);
+    if (existing) {
+      return {
+        log: existing,
+        pet: this.pet,
+        events: [],
+        points_awarded: 0,
+        duplicate: true,
+      };
+    }
+
+    const logDate = new Date(request.logged_at);
+    const now = new Date();
+    if (logDate.getTime() > now.getTime() + 5 * 60 * 1000) {
+      throw new ApiError(422, 'FUTURE_DATE', 'Cannot log future timestamps.');
+    }
+
+    const createdLog: WaterLogItem = {
+      id: request.id,
+      logged_at: request.logged_at,
+      volume_ml: request.volume_ml,
+      container: request.container,
+      drink: request.drink,
+      source: request.source,
+      created_at: now.toISOString(),
+    };
+
+    const prevWasFainted = this.pet.state === 'fainted';
+    const prevLogsCount = this.pet.today.logs;
+    const prevTotal = this.pet.today.total_ml;
+    this.waterLogs = [createdLog, ...this.waterLogs];
+
+    const isTodayLog = formatLocalDateString(logDate) === this.pet.today.date;
+    const nextTotal = isTodayLog ? prevTotal + request.volume_ml : prevTotal;
+    const nextLogs = isTodayLog ? prevLogsCount + 1 : prevLogsCount;
+    const capReached = nextTotal > this.pet.today.safety_cap_ml;
+
+    const events: PetEvent[] = prevWasFainted ? ['wake_up'] : ['celebrate'];
+    const firstLogBonus = isTodayLog && prevLogsCount === 0 ? 10 : 0;
+    const goalReachedNow =
+      isTodayLog &&
+      prevTotal < this.pet.today.goal_ml &&
+      nextTotal >= this.pet.today.goal_ml;
+    const goalBonus = goalReachedNow && !capReached ? 5 : 0;
+    const wakeUpBonus = prevWasFainted ? 5 : 0;
+    const pointsAwarded = firstLogBonus + goalBonus + wakeUpBonus;
+
+    this.pet = {
+      ...this.pet,
+      state: this.pet.state === 'paused' ? 'paused' : 'happy',
+      lives: prevWasFainted ? 1 : this.pet.lives,
+      streak: Math.max(1, this.pet.streak),
+      points: this.pet.points + pointsAwarded,
+      today: {
+        ...this.pet.today,
+        total_ml: nextTotal,
+        logs: nextLogs,
+        last_log_at: isTodayLog ? createdLog.logged_at : this.pet.today.last_log_at,
+        safety_cap_reached: capReached,
+      },
+    };
+
+    return {
+      log: createdLog,
+      pet: this.pet,
+      events,
+      points_awarded: pointsAwarded,
+      duplicate: false,
+    };
+  }
+
+  async listWaterLogs(params?: { from?: string; to?: string }): Promise<WaterLogListResponse> {
+    this.calls.push({ method: 'listWaterLogs', payload: params });
+    await this.maybeDelayOrThrow();
+
+    let items = this.waterLogs.slice();
+    if (params?.from) {
+      const fromTime = new Date(params.from).getTime();
+      items = items.filter((item) => new Date(item.logged_at).getTime() >= fromTime);
+    }
+    if (params?.to) {
+      const toTime = new Date(params.to).getTime();
+      items = items.filter((item) => new Date(item.logged_at).getTime() <= toTime);
+    }
+    items.sort((a, b) => new Date(b.logged_at).getTime() - new Date(a.logged_at).getTime());
+
+    return { items };
+  }
+
+  async updateWaterLog(
+    id: string,
+    request: WaterLogUpdateRequest,
+  ): Promise<WaterLogMutationResponse> {
+    this.calls.push({ method: 'updateWaterLog', payload: { id, ...request } });
+    await this.maybeDelayOrThrow();
+
+    const index = this.waterLogs.findIndex((item) => item.id === id);
+    if (index === -1) {
+      throw new ApiError(404, 'WATER_LOG_NOT_FOUND', 'Water log not found.');
+    }
+
+    const current = this.waterLogs[index]!;
+    const updated: WaterLogItem = {
+      ...current,
+      logged_at: request.logged_at ?? current.logged_at,
+      volume_ml: request.volume_ml ?? current.volume_ml,
+      container: request.container ?? current.container,
+      drink: request.drink ?? current.drink,
+    };
+    this.waterLogs[index] = updated;
+    this.recomputePetToday();
+
+    return { log: updated, pet: this.pet };
+  }
+
+  async deleteWaterLog(id: string): Promise<WaterLogDeleteResponse> {
+    this.calls.push({ method: 'deleteWaterLog', payload: id });
+    await this.maybeDelayOrThrow();
+
+    const existing = this.waterLogs.find((item) => item.id === id);
+    if (!existing) {
+      throw new ApiError(404, 'WATER_LOG_NOT_FOUND', 'Water log not found.');
+    }
+
+    const isToday = formatLocalDateString(new Date(existing.logged_at)) === this.pet.today.date;
+    this.waterLogs = this.waterLogs.filter((item) => item.id !== id);
+    const fallbackTotal = isToday
+      ? Math.max(0, this.pet.today.total_ml - existing.volume_ml)
+      : this.pet.today.total_ml;
+    const fallbackLogs = isToday
+      ? Math.max(0, this.pet.today.logs - 1)
+      : this.pet.today.logs;
+
+    this.recomputePetToday(fallbackTotal, fallbackLogs);
+
+    if (this.pet.today.logs === 0 && this.pet.state === 'happy') {
+      this.pet = {
+        ...this.pet,
+        state: 'tired',
+      };
+    }
+
+    return {
+      deleted_id: id,
+      pet: this.pet,
+    };
+  }
+
+  async getGoal(): Promise<GoalResponse> {
+    this.calls.push({ method: 'getGoal' });
+    await this.maybeDelayOrThrow();
+    return this.goal;
+  }
+
+  async updateGoal(request: GoalUpdateRequest): Promise<GoalResponse> {
+    this.calls.push({ method: 'updateGoal', payload: request });
+    await this.maybeDelayOrThrow();
+
+    if (request.goal_ml < this.goal.min_goal_ml) {
+      throw new ApiError(422, 'GOAL_BELOW_MIN', 'Daily goal is below minimum.');
+    }
+    if (request.goal_ml > this.goal.safety_cap_ml) {
+      throw new ApiError(422, 'GOAL_ABOVE_CAP', 'Daily hydration goal exceeds the safety cap.');
+    }
+
+    this.goal = {
+      ...this.goal,
+      goal_ml: request.goal_ml,
+    };
+    this.pet = {
+      ...this.pet,
+      today: {
+        ...this.pet.today,
+        goal_ml: request.goal_ml,
+      },
+    };
+
+    return this.goal;
+  }
+
+  async getContainers(): Promise<ContainerPresetsResponse> {
+    this.calls.push({ method: 'getContainers' });
+    await this.maybeDelayOrThrow();
+    return { items: this.containers };
+  }
+
+  async updateContainers(
+    request: ContainerPresetsUpdateRequest,
+  ): Promise<ContainerPresetsResponse> {
+    this.calls.push({ method: 'updateContainers', payload: request });
+    await this.maybeDelayOrThrow();
+    this.containers = request.items;
+    return { items: this.containers };
   }
 }

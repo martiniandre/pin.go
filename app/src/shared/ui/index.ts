@@ -8,6 +8,7 @@ export { IconButton, type IconButtonProps, type IconButtonVariant } from './Icon
 export { ListRow, type ListRowProps, type ListRowTone } from './ListRow';
 export { NoticeBanner, type NoticeBannerProps, type NoticeBannerVariant } from './NoticeBanner';
 export { ProgressBar, type ProgressBarProps, type ProgressBarTrackVariant } from './ProgressBar';
+export { RouteLoadingView, type RouteLoadingViewProps } from './RouteLoadingView';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader';
 export { SkeletonBlock, type SkeletonBlockProps } from './SkeletonBlock';
 export { TextField, type TextFieldProps } from './TextField';

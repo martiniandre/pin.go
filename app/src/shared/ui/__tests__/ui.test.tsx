@@ -490,7 +490,7 @@ describe('shared/ui design system components', () => {
         </AppProviders>,
       );
 
-      expect(screen.getByRole('header', { name: 'Início' })).toBeOnTheScreen();
+      expect(await screen.findByRole('header', { name: 'Pingo está animado' })).toBeOnTheScreen();
       expect(screen.getByRole('header', { name: 'Histórico' })).toBeOnTheScreen();
       expect(screen.getByRole('header', { name: 'Perfil' })).toBeOnTheScreen();
     });

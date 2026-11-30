@@ -28,6 +28,37 @@
       "profile": "Meta diária, lembretes e configurações da conta."
     }
   },
+  "pet": {
+    "state": {
+      "happy": "animado",
+      "tired": "cansado",
+      "sleepy": "sonolento",
+      "fainted": "desmaiado",
+      "paused": "pausado"
+    },
+    "stateChip": {
+      "happy": "Animado",
+      "tired": "Cansado",
+      "sleepy": "Sonolento",
+      "fainted": "Desmaiado",
+      "paused": "Pausado"
+    },
+    "event": {
+      "celebrate": "comemorando",
+      "wake_up": "acordando",
+      "calm": "tranquilo"
+    },
+    "color": {
+      "blue": "Azul",
+      "teal": "Verde-água",
+      "lilac": "Lilás",
+      "orange": "Laranja"
+    },
+    "accessibility": {
+      "dropLabel": "{{name}} {{state}}",
+      "livesLabel": "{{lives}} de {{maxLives}} vidas"
+    }
+  },
   "errors": {
     "INVALID_CREDENTIALS": "E-mail ou senha incorretos. Confira os dados e tente de novo.",
     "EMAIL_ALREADY_EXISTS": "Já existe uma conta com este e-mail. Tente entrar com ele.",
@@ -39,6 +70,12 @@
     "MISSING_REQUIRED_CONSENTS": "Precisamos que você aceite os termos e o uso dos dados antes de continuar.",
     "UNAUTHORIZED": "Sua sessão não está mais ativa. Entre de novo para continuar.",
     "VALIDATION_ERROR": "Algum dado não parece válido. Confira os campos e tente de novo.",
+    "FUTURE_DATE": "Escolha um horário de hoje até agora ou de ontem.",
+    "RETRO_LIMIT": "Só é possível registrar algo de hoje ou de ontem.",
+    "GOAL_ABOVE_CAP": "A meta diária passou do teto de segurança.",
+    "GOAL_BELOW_MIN": "A meta diária mínima é de 500 ml.",
+    "WATER_LOG_NOT_FOUND": "Esse registro não foi encontrado ou já foi removido.",
+    "PET_NOT_FOUND": "Não encontramos os dados do seu pet agora.",
     "NETWORK_ERROR": "Sem conexão no momento. Verifique sua internet e tente de novo.",
     "OAUTH_UNAVAILABLE": "O login com Apple ou Google precisa de uma build nativa configurada. Você pode entrar com e-mail por aqui.",
     "OAUTH_CANCELLED": "Login cancelado. Você pode tentar de novo quando quiser.",
@@ -99,7 +136,104 @@
       "whatWeKeepTitle": "O que guardamos",
       "whatWeKeepBody": "Registros de água, meta, horários de lembrete e o seu pet. Nunca vendemos dados. Exporte ou exclua tudo no Perfil.",
       "helper": "Marque as duas caixas para continuar"
+    },
+    "petName": {
+      "step": "PASSO 2 DE 4",
+      "title": "Conheça sua gota",
+      "nameLabel": "Nome",
+      "namePlaceholder": "Ex: Pingo",
+      "defaultName": "Pingo",
+      "counter": "{{count}} de {{max}} letras",
+      "suggestionsLabel": "Sugestões",
+      "suggestions": ["Pingo", "Bolha", "Orvalho", "Chuvisco"],
+      "colorLabel": "Cor",
+      "emptyHelper": "Escolha ou digite um nome para continuar"
+    },
+    "goal": {
+      "step": "PASSO 3 DE 4",
+      "title": "Sua meta do dia",
+      "subtitle": "A meta é só sua. Para {{name}}, um copo registrado já conta o dia.",
+      "decreaseLabel": "Diminuir 250 ml",
+      "increaseLabel": "Aumentar 250 ml",
+      "perDay": "por dia",
+      "minReachedNotice": "Valor mínimo permitido: {{min}} ml por dia.",
+      "capReachedNotice": "Teto de segurança: {{cap}} ml por dia.",
+      "containersLabel": "Seus recipientes",
+      "cupLabel": "Copo",
+      "bottleLabel": "Garrafa",
+      "containersHint": "Você muda os tamanhos no Perfil.",
+      "healthBanner": "Tem orientação médica sobre líquidos, por exemplo por causa dos rins ou do coração? Siga o seu médico. O pin.go não substitui orientação profissional."
     }
+  },
+  "home": {
+    "greetingMorning": "Bom dia",
+    "greetingAfternoon": "Boa tarde",
+    "greetingEvening": "Boa noite",
+    "greetingWithName": "{{greeting}}, {{name}}",
+    "headline": {
+      "happy": "{{name}} está animado",
+      "tired": "{{name}} está cansado",
+      "sleepy": "{{name}} está sonolento",
+      "fainted": "{{name}} desmaiou",
+      "paused": "{{name}} está pausado",
+      "celebrate": "{{name}} ficou feliz",
+      "wake_up": "{{name}} acordou!"
+    },
+    "pauseButtonLabel": "Pausar {{name}} (Premium)",
+    "pauseUpcomingNotice": "A pausa do pet (1, 3 ou 7 dias) estará disponível na Fase Premium.",
+    "badgeAdded": "+{{volume}} ml",
+    "livesCaption": "{{lives}} de {{maxLives}} vidas · mais 1 em {{days}} dias seguidos",
+    "livesCaptionSingleDay": "{{lives}} de {{maxLives}} vidas · mais 1 em 1 dia seguido",
+    "livesCaptionMax": "{{lives}} de {{maxLives}} vidas · máximo alcançado",
+    "streakDays": "{{count}} dias seguidos",
+    "streakSingleDay": "1 dia seguido",
+    "goalRemainingChip": "Meta a {{remaining}} ml",
+    "goalCompletedChip": "Meta do dia concluída",
+    "todayTitle": "Hoje",
+    "todayLogsSummary": "{{count}} registros · último às {{time}}",
+    "todayLogsSummarySingle": "1 registro · último às {{time}}",
+    "todayEmptySummary": "Nenhum registro hoje",
+    "firstDayHint": "Um registro já conta o dia para {{name}}.",
+    "volumeGoal": "de {{goal}} ml",
+    "progressLabel": "Meta do dia",
+    "cupButton": "Copo · {{volume}} ml",
+    "bottleButton": "Garrafa · {{volume}} ml",
+    "otherAmountLink": "Outra quantidade ou horário",
+    "pendingQueue": "Sem conexão. {{count}} registro guardado na fila para sincronizar.",
+    "pendingQueuePlural": "Sem conexão. {{count}} registros guardados na fila para sincronizar.",
+    "syncError": "Não foi possível sincronizar um registro antigo porque o horário passou do limite.",
+    "toastCupLogged": "Copo de {{volume}} ml registrado",
+    "toastBottleLogged": "Garrafa de {{volume}} ml registrada",
+    "toastCustomLogged": "Registro de {{volume}} ml salvo",
+    "toastDrinkLogged": "{{drink}} de {{volume}} ml registrado",
+    "undo": "Desfazer"
+  },
+  "logSheet": {
+    "dialogLabel": "Registrar outra quantidade",
+    "title": "Registrar",
+    "quantityLabel": "Quantidade",
+    "whenLabel": "Quando",
+    "whenNow": "Agora",
+    "whenEarlier": "Mais cedo",
+    "whenYesterday": "Ontem",
+    "timeEarlierLabel": "Horário de hoje: {{time}}",
+    "timeEarlierDecrease": "Voltar 30 minutos",
+    "timeEarlierIncrease": "Avançar 30 minutos",
+    "yesterdayHint": "Será registrado em ontem às {{time}}.",
+    "drinkLabel": "Bebida",
+    "drinks": {
+      "water": "Água",
+      "tea": "Chá",
+      "coffee": "Café",
+      "juice": "Suco"
+    },
+    "submit": "Registrar {{volume}} ml"
+  },
+  "safetyCap": {
+    "title": "Já é bastante água por hoje",
+    "body": "Você registrou {{total}} ml, perto ou acima do teto de segurança do dia ({{cap}} ml). Beber demais também faz mal, e {{name}} já está feliz com o seu dia.",
+    "warning": "Acima do teto o app não soma pontos. Se você tem orientação médica diferente, siga o seu médico.",
+    "confirmAnyway": "Registrar mesmo assim"
   },
   "profile": {
     "title": "Perfil",
@@ -126,6 +260,7 @@
       "deleteAccount": "Excluir conta",
       "signOut": "Sair"
     },
+    "containersValue": "{{cup}} · {{bottle}} ml",
     "upcomingFeatureNotice": "{{feature}} ficará disponível nas próximas etapas do app.",
     "healthNotice": {
       "title": "Aviso de saúde",

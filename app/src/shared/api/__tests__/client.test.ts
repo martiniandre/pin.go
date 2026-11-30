@@ -283,6 +283,12 @@ describe('HttpAccountApiClient', () => {
       'MISSING_REQUIRED_CONSENTS',
       'UNAUTHORIZED',
       'VALIDATION_ERROR',
+      'FUTURE_DATE',
+      'RETRO_LIMIT',
+      'GOAL_ABOVE_CAP',
+      'GOAL_BELOW_MIN',
+      'WATER_LOG_NOT_FOUND',
+      'PET_NOT_FOUND',
       'NETWORK_ERROR',
     ] as const;
 
@@ -294,5 +300,81 @@ describe('HttpAccountApiClient', () => {
       mapErrorToTranslationKey(new OAuthClientError('OAUTH_UNAVAILABLE', 'unavailable')),
     ).toBe('errors.OAUTH_UNAVAILABLE');
     expect(mapErrorToTranslationKey(new Error('unexpected'))).toBe('errors.UNKNOWN_ERROR');
+  });
+
+  it('calls Phase 2 pet, water-log, goal, and containers endpoints with Bearer auth', async () => {
+    const storage = createMemoryTokenStorage({
+      'pingo.auth.access_token': 'active-access',
+      'pingo.auth.refresh_token': 'active-refresh',
+    });
+    const tokenStore = createSecureSessionTokenStore(storage);
+
+    const fetchMock = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      const authHeader = (init?.headers as Record<string, string> | undefined)?.Authorization;
+      expect(authHeader).toBe('Bearer active-access');
+
+      if (url.endsWith('/v1/pet') && method === 'GET') {
+        return makeJsonResponse(200, { id: 'pet-1', name: 'Pingo', color: 'blue', state: 'happy' });
+      }
+      if (url.endsWith('/v1/pet') && method === 'PATCH') {
+        return makeJsonResponse(200, { id: 'pet-1', name: 'Bolha', color: 'teal', state: 'happy' });
+      }
+      if (url.endsWith('/v1/water-logs') && method === 'POST') {
+        return makeJsonResponse(201, { log: { id: 'log-1' }, pet: { id: 'pet-1' }, events: [], points_awarded: 10, duplicate: false });
+      }
+      if (url.includes('/v1/water-logs?') && method === 'GET') {
+        return makeJsonResponse(200, { items: [] });
+      }
+      if (url.endsWith('/v1/water-logs/log-1') && method === 'PATCH') {
+        return makeJsonResponse(200, { log: { id: 'log-1' }, pet: { id: 'pet-1' } });
+      }
+      if (url.endsWith('/v1/water-logs/log-1') && method === 'DELETE') {
+        return makeJsonResponse(200, { deleted_id: 'log-1', pet: { id: 'pet-1' } });
+      }
+      if (url.endsWith('/v1/goal') && method === 'GET') {
+        return makeJsonResponse(200, { goal_ml: 2000, min_goal_ml: 500, safety_cap_ml: 4000, valid_from: '2026-11-30' });
+      }
+      if (url.endsWith('/v1/goal') && method === 'PUT') {
+        return makeJsonResponse(200, { goal_ml: 2500, min_goal_ml: 500, safety_cap_ml: 4000, valid_from: '2026-11-30' });
+      }
+      if (url.endsWith('/v1/containers')) {
+        return makeJsonResponse(200, { items: [{ kind: 'cup', volume_ml: 250, is_default: true }] });
+      }
+
+      return makeJsonResponse(404, { code: 'UNKNOWN_ERROR', message: 'Not found' });
+    });
+
+    const client = new HttpAccountApiClient({
+      baseUrl: 'https://api.pingo.test',
+      fetchFn: fetchMock as unknown as typeof fetch,
+      tokenStore,
+    });
+
+    await client.getPet();
+    await client.updatePet({ name: 'Bolha', color: 'teal' });
+    await client.createWaterLog({
+      id: 'log-1',
+      logged_at: '2026-11-30T15:00:00Z',
+      volume_ml: 250,
+      container: 'cup',
+      drink: 'water',
+      source: 'tap',
+    });
+    await client.listWaterLogs({ from: '2026-11-30T00:00:00Z' });
+    await client.updateWaterLog('log-1', { volume_ml: 300 });
+    await client.deleteWaterLog('log-1');
+    await client.getGoal();
+    await client.updateGoal({ goal_ml: 2500 });
+    await client.getContainers();
+    await client.updateContainers({
+      items: [
+        { kind: 'cup', volume_ml: 250, is_default: true },
+        { kind: 'bottle', volume_ml: 500, is_default: false },
+      ],
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(10);
   });
 });

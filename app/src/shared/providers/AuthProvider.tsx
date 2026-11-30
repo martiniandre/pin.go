@@ -43,6 +43,7 @@ export interface InitialAuthSnapshot {
 }
 
 export interface AuthContextValue {
+  apiClient: AccountApiClient;
   status: AuthStatus;
   user: AccountProfileResponse | null;
   reactivationCanceled: boolean;
@@ -388,6 +389,7 @@ export function AuthProvider({
 
   const value = useMemo<AuthContextValue>(
     () => ({
+      apiClient,
       status,
       user,
       reactivationCanceled,
@@ -406,6 +408,7 @@ export function AuthProvider({
       deleteAccount,
     }),
     [
+      apiClient,
       status,
       user,
       reactivationCanceled,

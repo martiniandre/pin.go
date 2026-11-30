@@ -1,12 +1,10 @@
 import { Redirect, Tabs } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { usePetQuery } from '@/features/water-log';
 import { useAuth } from '@/shared/providers/AuthProvider';
-import { theme } from '@/shared/theme/tokens';
-import { BottomTabBar, type TabKey } from '@/shared/ui';
+import { BottomTabBar, RouteLoadingView, type TabKey } from '@/shared/ui';
 
 type ExpoTabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -32,8 +30,8 @@ function renderTabBar({ state, emitter, navigateToTab }: ExpoTabBarProps) {
       canPreventDefault: true,
     });
 
-    if (activeTab !== tab && !event.defaultPrevented) {
-      navigateToTab(targetRoute.key);
+    if (!event.defaultPrevented) {
+      navigateToTab(tab);
     }
   };
 
@@ -41,11 +39,12 @@ function renderTabBar({ state, emitter, navigateToTab }: ExpoTabBarProps) {
 }
 
 /**
- * Three-tab navigator shell for Início, Histórico, and Perfil guarded by authenticated session + consents.
+ * Tab navigator protected by session, consent, and pet setup checks (RNF-07, RF-03, RF-10).
  */
 export default function TabsLayout() {
   const { t } = useTranslation();
   const { status } = useAuth();
+  const petQuery = usePetQuery({ enabled: status === 'authenticated' });
 
   if (status === 'unauthenticated') {
     return <Redirect href="/(auth)/sign-in" />;
@@ -55,22 +54,12 @@ export default function TabsLayout() {
     return <Redirect href="/(auth)/terms" />;
   }
 
-  if (status === 'loading') {
-    return (
-      <SafeAreaView style={styles.loadingContainer}>
-        <View
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel={t('common.loading')}
-          accessibilityState={{ busy: true }}
-          style={styles.loadingContent}
-          testID="tabs-loading"
-        >
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.loadingText}>{t('common.loading')}</Text>
-        </View>
-      </SafeAreaView>
-    );
+  if (status === 'loading' || (status === 'authenticated' && petQuery.isLoading && !petQuery.data)) {
+    return <RouteLoadingView testID="tabs-loading" label={t('common.loading')} />;
+  }
+
+  if (petQuery.data?.needs_setup) {
+    return <Redirect href="/(auth)/pet-name" />;
   }
 
   return (
@@ -81,21 +70,3 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  loadingContent: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: theme.spacing.screenHorizontal,
-    gap: theme.spacing.md,
-  },
-  loadingText: {
-    ...theme.typography.bodyMedium,
-    color: theme.colors.mutedForeground,
-  },
-});

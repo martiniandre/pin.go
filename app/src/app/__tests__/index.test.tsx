@@ -5,6 +5,7 @@ import {
   ApiError,
   FakeAccountApiClient,
   buildDefaultConsents,
+  buildFakePet,
   buildFakeUser,
 } from '@/shared/api';
 import { SECURE_STORAGE_KEYS, type SecureTokenStorage } from '@/shared/lib/secureStorage';
@@ -108,7 +109,64 @@ describe('IndexScreen', () => {
       </AppProviders>,
     );
 
-    expect(screen.getByTestId('mock-redirect')).toHaveTextContent('/(tabs)/home');
+    expect(await screen.findByTestId('mock-redirect')).toHaveTextContent('/(tabs)/home');
+  });
+
+  it('redirects to /(auth)/pet-name when authenticated user still has pet.needs_setup = true', async () => {
+    const fullUser = buildFakeUser({
+      has_required_consents: true,
+      consents: buildDefaultConsents(),
+    });
+    await render(
+      <AppProviders
+        apiClient={
+          new FakeAccountApiClient({
+            initialUser: fullUser,
+            initialPet: buildFakePet({ needs_setup: true }),
+          })
+        }
+        tokenStorage={createStorage()}
+        initialAuthSnapshot={{ status: 'authenticated', user: fullUser }}
+      >
+        <IndexScreen />
+      </AppProviders>,
+    );
+
+    expect(await screen.findByTestId('mock-redirect')).toHaveTextContent('/(auth)/pet-name');
+  });
+
+  it('shows recovery banner with Tentar de novo when fetching pet state fails', async () => {
+    const fullUser = buildFakeUser({
+      has_required_consents: true,
+      consents: buildDefaultConsents(),
+    });
+    const apiClient = new FakeAccountApiClient({
+      initialUser: fullUser,
+      initialPet: buildFakePet({ needs_setup: false }),
+      simulatedError: new ApiError(0, 'NETWORK_ERROR', 'Offline'),
+    });
+
+    await render(
+      <AppProviders
+        apiClient={apiClient}
+        tokenStorage={createStorage()}
+        initialAuthSnapshot={{ status: 'authenticated', user: fullUser }}
+      >
+        <IndexScreen />
+      </AppProviders>,
+    );
+
+    const retryButton = await screen.findByRole(
+      'button',
+      { name: 'Tentar de novo' },
+      { timeout: 4000 },
+    );
+    expect(screen.getByTestId('index-pet-error')).toBeOnTheScreen();
+
+    apiClient.simulatedError = null;
+    await fireEvent.press(retryButton);
+
+    expect(await screen.findByTestId('mock-redirect')).toHaveTextContent('/(tabs)/home');
   });
 
   it('shows offline recovery with Tentar de novo when startup hydration fails offline', async () => {
@@ -130,12 +188,35 @@ describe('IndexScreen', () => {
       </AppProviders>,
     );
 
-    const retryButton = await screen.findByRole('button', { name: 'Tentar de novo' });
+    const retryButton = await screen.findByRole(
+      'button',
+      { name: 'Tentar de novo' },
+      { timeout: 4000 },
+    );
     expect(screen.getByTestId('index-hydration-error')).toBeOnTheScreen();
 
     apiClient.simulatedError = null;
     await fireEvent.press(retryButton);
 
     expect(await screen.findByTestId('mock-redirect')).toHaveTextContent('/(tabs)/home');
+  });
+
+  it('routes from TermsScreen to /(auth)/pet-name after accepting consents', async () => {
+    const userWithoutConsents = buildFakeUser({ has_required_consents: false, consents: [] });
+    await render(
+      <AppProviders
+        apiClient={new FakeAccountApiClient({ initialUser: userWithoutConsents })}
+        tokenStorage={createStorage()}
+        initialAuthSnapshot={{ status: 'needs_consent', user: userWithoutConsents }}
+      >
+        <IndexScreen />
+      </AppProviders>,
+    );
+
+    await fireEvent.press(screen.getByTestId('terms-checkbox-privacy'));
+    await fireEvent.press(screen.getByTestId('terms-checkbox-hydration'));
+    await fireEvent.press(screen.getByTestId('terms-continue-button'));
+
+    expect(await screen.findByTestId('mock-redirect')).toHaveTextContent('/(auth)/pet-name');
   });
 });

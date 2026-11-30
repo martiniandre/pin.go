@@ -1,29 +1,100 @@
 import { Redirect, useRouter } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SignInScreen, TermsScreen } from '@/features/onboarding';
+import { usePetQuery } from '@/features/water-log';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { theme } from '@/shared/theme/tokens';
 import { Button, NoticeBanner } from '@/shared/ui';
 
+interface IndexRecoveryViewProps {
+  error: unknown;
+  onRetry: () => void;
+  onSignOut: () => void;
+  testID: string;
+  signOutTestID: string;
+}
+
+function IndexRecoveryView({
+  error,
+  onRetry,
+  onSignOut,
+  testID,
+  signOutTestID,
+}: IndexRecoveryViewProps) {
+  const { t } = useTranslation();
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.recoveryContent} testID={testID}>
+        <Text accessibilityRole="header" style={styles.brandWordmark}>
+          {t('app.brandPrefix')}
+          <Text style={styles.brandSuffix}>{t('app.brandSuffix')}</Text>
+        </Text>
+        <NoticeBanner
+          variant={isNetworkError(error) ? 'warning' : 'error'}
+          title={t('auth.signIn.sessionRecoveryTitle')}
+          message={t(mapErrorToTranslationKey(error))}
+          actionLabel={t('common.retry')}
+          onAction={onRetry}
+        />
+        <Button
+          label={t('auth.signIn.signOutFallback')}
+          variant="secondary"
+          fullWidth
+          onPress={onSignOut}
+          testID={signOutTestID}
+        />
+      </View>
+    </SafeAreaView>
+  );
+}
+
 export default function IndexScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { status, hydrationError, retryHydration, signOut } = useAuth();
+  const [routeToPetSetup, setRouteToPetSetup] = useState(false);
+  const petQuery = usePetQuery({
+    enabled: status === 'authenticated' && !routeToPetSetup,
+  });
 
   if (status === 'authenticated') {
-    return <Redirect href="/(tabs)/home" />;
+    if (routeToPetSetup) {
+      return <Redirect href="/(auth)/pet-name" />;
+    }
+
+    if (petQuery.data) {
+      return <Redirect href={petQuery.data.needs_setup ? '/(auth)/pet-name' : '/(tabs)/home'} />;
+    }
+
+    if (petQuery.isError) {
+      return (
+        <IndexRecoveryView
+          error={petQuery.error}
+          onRetry={() => {
+            void petQuery.refetch();
+          }}
+          onSignOut={() => {
+            void signOut();
+          }}
+          testID="index-pet-error"
+          signOutTestID="index-pet-signout"
+        />
+      );
+    }
   }
 
   if (status === 'needs_consent') {
     return (
       <TermsScreen
-        onNavigateToHome={() => {
-          router.replace('/(tabs)/home');
+        onNavigateToNext={() => {
+          setRouteToPetSetup(true);
+          router.replace('/(auth)/pet-name');
         }}
       />
     );
@@ -36,7 +107,7 @@ export default function IndexScreen() {
           router.replace('/(auth)/terms');
         }}
         onNavigateToHome={() => {
-          router.replace('/(tabs)/home');
+          // Status transitions to 'authenticated', letting IndexScreen inspect pet.needs_setup.
         }}
       />
     );
@@ -44,32 +115,17 @@ export default function IndexScreen() {
 
   if (hydrationError) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.recoveryContent} testID="index-hydration-error">
-          <Text accessibilityRole="header" style={styles.brandWordmark}>
-            {t('app.brandPrefix')}
-            <Text style={styles.brandSuffix}>{t('app.brandSuffix')}</Text>
-          </Text>
-          <NoticeBanner
-            variant={isNetworkError(hydrationError) ? 'warning' : 'error'}
-            title={t('auth.signIn.sessionRecoveryTitle')}
-            message={t(mapErrorToTranslationKey(hydrationError))}
-            actionLabel={t('common.retry')}
-            onAction={() => {
-              void retryHydration();
-            }}
-          />
-          <Button
-            label={t('auth.signIn.signOutFallback')}
-            variant="secondary"
-            fullWidth
-            onPress={() => {
-              void signOut();
-            }}
-            testID="index-recovery-signout"
-          />
-        </View>
-      </SafeAreaView>
+      <IndexRecoveryView
+        error={hydrationError}
+        onRetry={() => {
+          void retryHydration();
+        }}
+        onSignOut={() => {
+          void signOut();
+        }}
+        testID="index-hydration-error"
+        signOutTestID="index-recovery-signout"
+      />
     );
   }
 

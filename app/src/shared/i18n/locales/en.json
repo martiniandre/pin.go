@@ -28,6 +28,37 @@
       "profile": "Daily goal, reminders, and account settings."
     }
   },
+  "pet": {
+    "state": {
+      "happy": "happy",
+      "tired": "tired",
+      "sleepy": "sleepy",
+      "fainted": "fainted",
+      "paused": "paused"
+    },
+    "stateChip": {
+      "happy": "Happy",
+      "tired": "Tired",
+      "sleepy": "Sleepy",
+      "fainted": "Fainted",
+      "paused": "Paused"
+    },
+    "event": {
+      "celebrate": "celebrating",
+      "wake_up": "waking up",
+      "calm": "calm"
+    },
+    "color": {
+      "blue": "Blue",
+      "teal": "Teal",
+      "lilac": "Lilac",
+      "orange": "Orange"
+    },
+    "accessibility": {
+      "dropLabel": "{{name}} {{state}}",
+      "livesLabel": "{{lives}} of {{maxLives}} lives"
+    }
+  },
   "errors": {
     "INVALID_CREDENTIALS": "Incorrect email or password. Please review your details and try again.",
     "EMAIL_ALREADY_EXISTS": "An account with this email already exists. Try signing in instead.",
@@ -39,6 +70,12 @@
     "MISSING_REQUIRED_CONSENTS": "Please accept the terms and data notice before continuing.",
     "UNAUTHORIZED": "Your session is no longer active. Please sign in again to continue.",
     "VALIDATION_ERROR": "Some details do not look right. Please check the fields and try again.",
+    "FUTURE_DATE": "Please choose a time from today up to now, or yesterday.",
+    "RETRO_LIMIT": "You can only log entries for today or yesterday.",
+    "GOAL_ABOVE_CAP": "Daily hydration goal exceeds the safety cap.",
+    "GOAL_BELOW_MIN": "Minimum daily hydration goal is 500 ml.",
+    "WATER_LOG_NOT_FOUND": "This water log was not found or was already removed.",
+    "PET_NOT_FOUND": "Could not load your pet details right now.",
     "NETWORK_ERROR": "No connection right now. Please check your internet and try again.",
     "OAUTH_UNAVAILABLE": "Apple or Google sign-in requires a configured native build. You can sign in with email instead.",
     "OAUTH_CANCELLED": "Sign-in canceled. You can try again whenever you want.",
@@ -99,7 +136,104 @@
       "whatWeKeepTitle": "What we keep",
       "whatWeKeepBody": "Water logs, daily goal, reminder times, and your pet. We never sell data. Export or delete everything in Profile.",
       "helper": "Check both boxes to continue"
+    },
+    "petName": {
+      "step": "STEP 2 OF 4",
+      "title": "Meet your drop",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. Pingo",
+      "defaultName": "Pingo",
+      "counter": "{{count}} of {{max}} letters",
+      "suggestionsLabel": "Suggestions",
+      "suggestions": ["Pingo", "Bubble", "Dew", "Drizzle"],
+      "colorLabel": "Color",
+      "emptyHelper": "Choose or type a name to continue"
+    },
+    "goal": {
+      "step": "STEP 3 OF 4",
+      "title": "Your daily goal",
+      "subtitle": "Your goal is just for you. For {{name}}, one logged glass already counts the day.",
+      "decreaseLabel": "Decrease 250 ml",
+      "increaseLabel": "Increase 250 ml",
+      "perDay": "per day",
+      "minReachedNotice": "Minimum daily goal: {{min}} ml.",
+      "capReachedNotice": "Safety cap: {{cap}} ml per day.",
+      "containersLabel": "Your containers",
+      "cupLabel": "Cup",
+      "bottleLabel": "Bottle",
+      "containersHint": "You can change sizes in Profile.",
+      "healthBanner": "Have medical guidance about fluids, for example due to kidney or heart health? Follow your doctor. pin.go does not replace professional advice."
     }
+  },
+  "home": {
+    "greetingMorning": "Good morning",
+    "greetingAfternoon": "Good afternoon",
+    "greetingEvening": "Good evening",
+    "greetingWithName": "{{greeting}}, {{name}}",
+    "headline": {
+      "happy": "{{name}} is happy",
+      "tired": "{{name}} is tired",
+      "sleepy": "{{name}} is sleepy",
+      "fainted": "{{name}} fainted",
+      "paused": "{{name}} is paused",
+      "celebrate": "{{name}} feels happy",
+      "wake_up": "{{name}} woke up!"
+    },
+    "pauseButtonLabel": "Pause {{name}} (Premium)",
+    "pauseUpcomingNotice": "Pausing your pet (1, 3, or 7 days) will arrive in the Premium phase.",
+    "badgeAdded": "+{{volume}} ml",
+    "livesCaption": "{{lives}} of {{maxLives}} lives · +1 in {{days}} days in a row",
+    "livesCaptionSingleDay": "{{lives}} of {{maxLives}} lives · +1 in 1 day in a row",
+    "livesCaptionMax": "{{lives}} of {{maxLives}} lives · maximum reached",
+    "streakDays": "{{count}} days in a row",
+    "streakSingleDay": "1 day in a row",
+    "goalRemainingChip": "{{remaining}} ml to goal",
+    "goalCompletedChip": "Daily goal reached",
+    "todayTitle": "Today",
+    "todayLogsSummary": "{{count}} logs · last at {{time}}",
+    "todayLogsSummarySingle": "1 log · last at {{time}}",
+    "todayEmptySummary": "No logs today",
+    "firstDayHint": "One log counts the day for {{name}}.",
+    "volumeGoal": "of {{goal}} ml",
+    "progressLabel": "Daily goal",
+    "cupButton": "Cup · {{volume}} ml",
+    "bottleButton": "Bottle · {{volume}} ml",
+    "otherAmountLink": "Other amount or time",
+    "pendingQueue": "Offline. {{count}} log saved in queue to sync.",
+    "pendingQueuePlural": "Offline. {{count}} logs saved in queue to sync.",
+    "syncError": "Could not sync an older log because its time passed the retro limit.",
+    "toastCupLogged": "Cup of {{volume}} ml logged",
+    "toastBottleLogged": "Bottle of {{volume}} ml logged",
+    "toastCustomLogged": "{{volume}} ml logged",
+    "toastDrinkLogged": "{{drink}} of {{volume}} ml logged",
+    "undo": "Undo"
+  },
+  "logSheet": {
+    "dialogLabel": "Log another amount",
+    "title": "Log water",
+    "quantityLabel": "Amount",
+    "whenLabel": "When",
+    "whenNow": "Now",
+    "whenEarlier": "Earlier",
+    "whenYesterday": "Yesterday",
+    "timeEarlierLabel": "Today's time: {{time}}",
+    "timeEarlierDecrease": "Back 30 minutes",
+    "timeEarlierIncrease": "Forward 30 minutes",
+    "yesterdayHint": "Will be logged for yesterday at {{time}}.",
+    "drinkLabel": "Drink",
+    "drinks": {
+      "water": "Water",
+      "tea": "Tea",
+      "coffee": "Coffee",
+      "juice": "Juice"
+    },
+    "submit": "Log {{volume}} ml"
+  },
+  "safetyCap": {
+    "title": "That is plenty of water for today",
+    "body": "You logged {{total}} ml, near or above today's safety cap ({{cap}} ml). Drinking too much can also be harmful, and {{name}} is already happy with your day.",
+    "warning": "Above the safety cap, the app does not award extra points. If you have medical guidance, follow your doctor.",
+    "confirmAnyway": "Log anyway"
   },
   "profile": {
     "title": "Profile",
@@ -126,6 +260,7 @@
       "deleteAccount": "Delete account",
       "signOut": "Sign out"
     },
+    "containersValue": "{{cup}} · {{bottle}} ml",
     "upcomingFeatureNotice": "{{feature}} will be available in upcoming phases of the app.",
     "healthNotice": {
       "title": "Health notice",

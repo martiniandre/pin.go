@@ -109,6 +109,122 @@ export interface AccountDeletionResponse {
   grace_period_days: number;
 }
 
+export type PetColor = 'blue' | 'teal' | 'lilac' | 'orange';
+
+export type PetState = 'happy' | 'tired' | 'sleepy' | 'fainted' | 'paused';
+
+export type PetEvent = 'celebrate' | 'wake_up' | 'life_lost' | 'life_gained';
+
+export interface PetTodaySummary {
+  date: string;
+  total_ml: number;
+  goal_ml: number;
+  logs: number;
+  last_log_at: string | null;
+  safety_cap_ml: number;
+  safety_cap_reached: boolean;
+}
+
+export interface PetResponse {
+  id: string;
+  name: string;
+  color: PetColor;
+  state: PetState;
+  lives: number;
+  max_lives: number;
+  streak: number;
+  days_to_next_life: number;
+  points: number;
+  pause_until: string | null;
+  needs_setup: boolean;
+  today: PetTodaySummary;
+  pending_events: PetEvent[];
+}
+
+export interface PetUpdateRequest {
+  name?: string;
+  color?: PetColor;
+}
+
+export type ContainerKind = 'cup' | 'bottle' | 'custom';
+
+export type DrinkKind = 'water' | 'tea' | 'coffee' | 'juice';
+
+export type LogSource = 'tap' | 'widget' | 'shortcut';
+
+export interface WaterLogItem {
+  id: string;
+  logged_at: string;
+  volume_ml: number;
+  container: ContainerKind;
+  drink: DrinkKind;
+  source: LogSource;
+  created_at: string;
+}
+
+export interface WaterLogCreateRequest {
+  id: string;
+  logged_at: string;
+  volume_ml: number;
+  container: ContainerKind;
+  drink: DrinkKind;
+  source: LogSource;
+}
+
+export interface WaterLogCreateResponse {
+  log: WaterLogItem;
+  pet: PetResponse;
+  events: PetEvent[];
+  points_awarded: number;
+  duplicate: boolean;
+}
+
+export interface WaterLogListResponse {
+  items: WaterLogItem[];
+}
+
+export interface WaterLogUpdateRequest {
+  logged_at?: string;
+  volume_ml?: number;
+  container?: ContainerKind;
+  drink?: DrinkKind;
+}
+
+export interface WaterLogMutationResponse {
+  log: WaterLogItem;
+  pet: PetResponse;
+}
+
+export interface WaterLogDeleteResponse {
+  deleted_id: string;
+  pet: PetResponse;
+}
+
+export interface GoalResponse {
+  goal_ml: number;
+  min_goal_ml: number;
+  safety_cap_ml: number;
+  valid_from: string;
+}
+
+export interface GoalUpdateRequest {
+  goal_ml: number;
+}
+
+export interface ContainerPresetItem {
+  kind: ContainerKind;
+  volume_ml: number;
+  is_default: boolean;
+}
+
+export interface ContainerPresetsResponse {
+  items: ContainerPresetItem[];
+}
+
+export interface ContainerPresetsUpdateRequest {
+  items: ContainerPresetItem[];
+}
+
 export type ApiErrorCode =
   | 'INVALID_CREDENTIALS'
   | 'EMAIL_ALREADY_EXISTS'
@@ -120,6 +236,12 @@ export type ApiErrorCode =
   | 'MISSING_REQUIRED_CONSENTS'
   | 'UNAUTHORIZED'
   | 'VALIDATION_ERROR'
+  | 'FUTURE_DATE'
+  | 'RETRO_LIMIT'
+  | 'GOAL_ABOVE_CAP'
+  | 'GOAL_BELOW_MIN'
+  | 'WATER_LOG_NOT_FOUND'
+  | 'PET_NOT_FOUND'
   | 'NETWORK_ERROR'
   | 'UNKNOWN_ERROR';
 

@@ -3,6 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  formatVolumeNumber,
+  useContainersQuery,
+  useGoalQuery,
+} from '@/features/water-log';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { theme } from '@/shared/theme/tokens';
@@ -43,7 +48,7 @@ export function ProfileScreen({
   onNavigateToDeleteAccount,
   onSignedOut,
 }: ProfileScreenProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const {
     status,
     user,
@@ -54,6 +59,8 @@ export function ProfileScreen({
     exportAccountData,
     signOut,
   } = useAuth();
+  const goalQuery = useGoalQuery();
+  const containersQuery = useContainersQuery();
 
   const [healthNoticeVisible, setHealthNoticeVisible] = useState(false);
   const [verifyModalVisible, setVerifyModalVisible] = useState(false);
@@ -157,6 +164,20 @@ export function ProfileScreen({
     user?.display_name?.trim() || user?.email || t('profile.defaultUserName');
   const avatarInitial = getUserInitial(user?.display_name, user?.email);
   const timezoneLabel = formatTimezoneLabel(user?.timezone);
+  const goalValueLabel = goalQuery.data
+    ? `${formatVolumeNumber(goalQuery.data.goal_ml, i18n.language)} ml`
+    : t('common.comingSoon');
+  const cupVolume = containersQuery.data?.items.find((item) => item.kind === 'cup')?.volume_ml;
+  const bottleVolume = containersQuery.data?.items.find(
+    (item) => item.kind === 'bottle',
+  )?.volume_ml;
+  const containersValueLabel =
+    cupVolume !== undefined && bottleVolume !== undefined
+      ? t('profile.containersValue', {
+          cup: formatVolumeNumber(cupVolume, i18n.language),
+          bottle: formatVolumeNumber(bottleVolume, i18n.language),
+        })
+      : t('common.comingSoon');
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
@@ -225,14 +246,14 @@ export function ProfileScreen({
           <ListRow
             label={t('profile.rows.dailyGoal')}
             leftIcon={<TargetIcon />}
-            value={t('common.comingSoon')}
+            value={goalValueLabel}
             onPress={() => handleUpcomingPress(t('profile.rows.dailyGoal'))}
             testID="profile-row-goal"
           />
           <ListRow
             label={t('profile.rows.containers')}
             leftIcon={<RulerIcon />}
-            value={t('common.comingSoon')}
+            value={containersValueLabel}
             showDivider
             onPress={() => handleUpcomingPress(t('profile.rows.containers'))}
             testID="profile-row-containers"

@@ -12,13 +12,14 @@ import { LegalDocumentModal, type LegalDocumentKind } from '../components/LegalD
 import { ShieldIcon } from '../components/ProviderIcons';
 
 export interface TermsScreenProps {
+  onNavigateToNext?: () => void;
   onNavigateToHome?: () => void;
 }
 
 /**
  * Screen 2 (Termos e privacidade): faithful to Age.html with separate LGPD consents (RF-03, RNF-09) and standalone accessible links.
  */
-export function TermsScreen({ onNavigateToHome }: TermsScreenProps) {
+export function TermsScreen({ onNavigateToNext, onNavigateToHome }: TermsScreenProps) {
   const { t } = useTranslation();
   const { submitRequiredConsents } = useAuth();
 
@@ -42,7 +43,7 @@ export function TermsScreen({ onNavigateToHome }: TermsScreenProps) {
     setIsSubmitting(true);
     try {
       await submitRequiredConsents();
-      onNavigateToHome?.();
+      (onNavigateToNext ?? onNavigateToHome)?.();
     } catch (error) {
       setErrorBanner({
         message: t(mapErrorToTranslationKey(error)),

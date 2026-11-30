@@ -4,6 +4,7 @@ import React from 'react';
 import {
   FakeAccountApiClient,
   buildDefaultConsents,
+  buildFakePet,
   buildFakeUser,
 } from '@/shared/api';
 import type { SecureTokenStorage } from '@/shared/lib/secureStorage';
@@ -105,9 +106,32 @@ describe('TabsLayout session guard', () => {
       </AppProviders>,
     );
 
-    expect(screen.getByTestId('mock-tabs')).toBeOnTheScreen();
+    expect(await screen.findByTestId('mock-tabs')).toBeOnTheScreen();
     expect(screen.getByTestId('mock-tab-screen-home')).toBeOnTheScreen();
     expect(screen.getByTestId('mock-tab-screen-history')).toBeOnTheScreen();
     expect(screen.getByTestId('mock-tab-screen-profile')).toBeOnTheScreen();
+  });
+
+  it('redirects to /(auth)/pet-name when authenticated user has pet.needs_setup = true', async () => {
+    const user = buildFakeUser({
+      has_required_consents: true,
+      consents: buildDefaultConsents(),
+    });
+    await render(
+      <AppProviders
+        apiClient={
+          new FakeAccountApiClient({
+            initialUser: user,
+            initialPet: buildFakePet({ needs_setup: true }),
+          })
+        }
+        tokenStorage={createStorage()}
+        initialAuthSnapshot={{ status: 'authenticated', user }}
+      >
+        <TabsLayout />
+      </AppProviders>,
+    );
+
+    expect(await screen.findByTestId('tabs-redirect')).toHaveTextContent('/(auth)/pet-name');
   });
 });

@@ -8,8 +8,8 @@ export default function TermsRoute() {
 
   return (
     <TermsScreen
-      onNavigateToHome={() => {
-        router.replace('/(tabs)/home');
+      onNavigateToNext={() => {
+        router.replace('/(auth)/pet-name');
       }}
     />
   );

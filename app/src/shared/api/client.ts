@@ -12,15 +12,27 @@ import type {
   AuthSessionResponse,
   ConsentListResponse,
   ConsentSubmitRequest,
+  ContainerPresetsResponse,
+  ContainerPresetsUpdateRequest,
   EmailLoginRequest,
   EmailSignupRequest,
   EmailVerifyRequest,
   EmailVerifyResponse,
+  GoalResponse,
+  GoalUpdateRequest,
   LogoutRequest,
   LogoutResponse,
   OAuthLoginRequest,
+  PetResponse,
+  PetUpdateRequest,
   RefreshTokenRequest,
   TokenPairResponse,
+  WaterLogCreateRequest,
+  WaterLogCreateResponse,
+  WaterLogDeleteResponse,
+  WaterLogListResponse,
+  WaterLogMutationResponse,
+  WaterLogUpdateRequest,
 } from './types';
 
 export const API_BASE_URL =
@@ -39,6 +51,12 @@ const KNOWN_API_ERROR_CODES: readonly ApiErrorCode[] = [
   'MISSING_REQUIRED_CONSENTS',
   'UNAUTHORIZED',
   'VALIDATION_ERROR',
+  'FUTURE_DATE',
+  'RETRO_LIMIT',
+  'GOAL_ABOVE_CAP',
+  'GOAL_BELOW_MIN',
+  'WATER_LOG_NOT_FOUND',
+  'PET_NOT_FOUND',
   'NETWORK_ERROR',
   'UNKNOWN_ERROR',
 ];
@@ -96,7 +114,19 @@ export interface AccountApiClient {
   submitConsents(request: ConsentSubmitRequest): Promise<ConsentListResponse>;
   exportAccount(): Promise<AccountExportResponse>;
   deleteAccount(): Promise<AccountDeletionResponse>;
+  getPet(): Promise<PetResponse>;
+  updatePet(request: PetUpdateRequest): Promise<PetResponse>;
+  createWaterLog(request: WaterLogCreateRequest): Promise<WaterLogCreateResponse>;
+  listWaterLogs(params?: { from?: string; to?: string }): Promise<WaterLogListResponse>;
+  updateWaterLog(id: string, request: WaterLogUpdateRequest): Promise<WaterLogMutationResponse>;
+  deleteWaterLog(id: string): Promise<WaterLogDeleteResponse>;
+  getGoal(): Promise<GoalResponse>;
+  updateGoal(request: GoalUpdateRequest): Promise<GoalResponse>;
+  getContainers(): Promise<ContainerPresetsResponse>;
+  updateContainers(request: ContainerPresetsUpdateRequest): Promise<ContainerPresetsResponse>;
 }
+
+export type AppApiClient = AccountApiClient;
 
 export interface HttpAccountApiClientOptions {
   baseUrl?: string;
@@ -106,7 +136,7 @@ export interface HttpAccountApiClientOptions {
 }
 
 interface RequestOptions {
-  method: 'GET' | 'POST' | 'DELETE';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string;
   body?: unknown;
   requiresAuth?: boolean;
@@ -139,7 +169,7 @@ function isTokenInvalidationError(error: unknown): boolean {
 }
 
 /**
- * Typed HTTP client for Phase 1 account and privacy endpoints with Bearer auth and single-flight 401 refresh.
+ * Typed HTTP client for pin.go /v1 endpoints with Bearer auth, single-flight 401 refresh, and offline detection.
  */
 export class HttpAccountApiClient implements AccountApiClient {
   private readonly baseUrl: string;
@@ -245,6 +275,99 @@ export class HttpAccountApiClient implements AccountApiClient {
     });
   }
 
+  getPet(): Promise<PetResponse> {
+    return this.request<PetResponse>({
+      method: 'GET',
+      path: '/v1/pet',
+      requiresAuth: true,
+    });
+  }
+
+  updatePet(request: PetUpdateRequest): Promise<PetResponse> {
+    return this.request<PetResponse>({
+      method: 'PATCH',
+      path: '/v1/pet',
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
+  createWaterLog(request: WaterLogCreateRequest): Promise<WaterLogCreateResponse> {
+    return this.request<WaterLogCreateResponse>({
+      method: 'POST',
+      path: '/v1/water-logs',
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
+  listWaterLogs(params?: { from?: string; to?: string }): Promise<WaterLogListResponse> {
+    const query = new URLSearchParams();
+    if (params?.from) {
+      query.set('from', params.from);
+    }
+    if (params?.to) {
+      query.set('to', params.to);
+    }
+    const suffix = query.toString();
+    return this.request<WaterLogListResponse>({
+      method: 'GET',
+      path: suffix ? `/v1/water-logs?${suffix}` : '/v1/water-logs',
+      requiresAuth: true,
+    });
+  }
+
+  updateWaterLog(id: string, request: WaterLogUpdateRequest): Promise<WaterLogMutationResponse> {
+    return this.request<WaterLogMutationResponse>({
+      method: 'PATCH',
+      path: `/v1/water-logs/${encodeURIComponent(id)}`,
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
+  deleteWaterLog(id: string): Promise<WaterLogDeleteResponse> {
+    return this.request<WaterLogDeleteResponse>({
+      method: 'DELETE',
+      path: `/v1/water-logs/${encodeURIComponent(id)}`,
+      requiresAuth: true,
+    });
+  }
+
+  getGoal(): Promise<GoalResponse> {
+    return this.request<GoalResponse>({
+      method: 'GET',
+      path: '/v1/goal',
+      requiresAuth: true,
+    });
+  }
+
+  updateGoal(request: GoalUpdateRequest): Promise<GoalResponse> {
+    return this.request<GoalResponse>({
+      method: 'PUT',
+      path: '/v1/goal',
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
+  getContainers(): Promise<ContainerPresetsResponse> {
+    return this.request<ContainerPresetsResponse>({
+      method: 'GET',
+      path: '/v1/containers',
+      requiresAuth: true,
+    });
+  }
+
+  updateContainers(request: ContainerPresetsUpdateRequest): Promise<ContainerPresetsResponse> {
+    return this.request<ContainerPresetsResponse>({
+      method: 'PUT',
+      path: '/v1/containers',
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
   private async request<T>(options: RequestOptions, hasRetried = false): Promise<T> {
     const headers: Record<string, string> = {
       Accept: 'application/json',
@@ -254,9 +377,10 @@ export class HttpAccountApiClient implements AccountApiClient {
       headers['Content-Type'] = 'application/json';
     }
 
-    let tokens = options.requiresAuth || options.optionalAuth
-      ? await this.tokenStore.getTokens()
-      : null;
+    let tokens =
+      options.requiresAuth || options.optionalAuth
+        ? await this.tokenStore.getTokens()
+        : null;
 
     if (options.requiresAuth) {
       if (!tokens?.accessToken) {
