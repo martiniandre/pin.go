@@ -9,7 +9,7 @@ from app.reminders.providers import ExpoPushProvider, FakePushProvider
 def _default_push_provider() -> PushProviderPort:
     if settings.app_env in {"development", "test"}:
         return FakePushProvider()
-    return ExpoPushProvider()
+    return ExpoPushProvider(access_token=settings.expo_access_token)
 
 
 def get_push_provider() -> PushProviderPort:

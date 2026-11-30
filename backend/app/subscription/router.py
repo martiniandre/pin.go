@@ -1,12 +1,15 @@
+import hmac
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.account.models import User
 from app.account.schemas import AccountProfileResponse
 from app.core.clock import ClockPort, get_clock
+from app.core.config import settings
 from app.core.database import get_db
+from app.core.errors import AppError, ErrorCode
 from app.core.security import require_consented_user
 from app.pet.schemas import PetResponse
 from app.subscription.providers import PaymentProviderPort, get_payment_provider
@@ -77,7 +80,13 @@ async def handle_payment_webhook(
     db: Annotated[AsyncSession, Depends(get_db)],
     clock: Annotated[ClockPort, Depends(get_clock)],
     payment: Annotated[PaymentProviderPort, Depends(get_payment_provider)],
+    authorization: Annotated[str | None, Header()] = None,
 ) -> WebhookAckResponse:
+    expected_secret = settings.revenuecat_webhook_secret
+    if expected_secret:
+        provided = (authorization or "").removeprefix("Bearer ").strip()
+        if not hmac.compare_digest(provided, expected_secret):
+            raise AppError(ErrorCode.UNAUTHORIZED, message="Invalid webhook authorization.")
     return await SubscriptionService(db, payment).process_webhook(
         provider, payload, clock.now_utc()
     )

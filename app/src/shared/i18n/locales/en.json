@@ -87,7 +87,8 @@
     "termsTitle": "Terms of Use",
     "termsBody": "pin.go helps you track your daily water logging habit simply and without pressure.\n\nThis app is for personal organization and informational purposes and does not replace medical or nutritional advice. You can export your data in JSON or request account deletion anytime in Profile, with a 30-day grace period.\n\nThis screen summarizes the MVP terms prior to final legal publication.",
     "privacyTitle": "Privacy Policy",
-    "privacyBody": "We only keep what is needed for the app to work: account details, versioned consent timestamps, water logs, daily goal, reminder schedule, and your pet state.\n\nWe never sell or share your hydration data. You stay in control and can export everything in free JSON or delete your account directly in the app."
+    "privacyBody": "We only keep what is needed for the app to work: account details, versioned consent timestamps, water logs, daily goal, reminder schedule, and your pet state.\n\nWe never sell or share your hydration data. You stay in control and can export everything in free JSON or delete your account directly in the app.",
+    "openFullDocument": "Open full document"
   },
   "auth": {
     "signIn": {

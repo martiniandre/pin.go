@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +14,17 @@ class Settings(BaseSettings):
     api_prefix: str = "/v1"
 
     database_url: str = "postgresql+asyncpg://pingo:pingo@localhost:5432/pingo"
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _normalize_async_database_url(cls, value: str) -> str:
+        if isinstance(value, str):
+            if value.startswith("postgres://"):
+                return "postgresql+asyncpg://" + value.removeprefix("postgres://")
+            if value.startswith("postgresql://"):
+                return "postgresql+asyncpg://" + value.removeprefix("postgresql://")
+        return value
+
     redis_url: str = "redis://localhost:6379/0"
 
     jwt_secret_key: str = "dev-only-change-in-production-min-32-bytes"
@@ -29,6 +41,12 @@ class Settings(BaseSettings):
     default_timezone: str = "America/Sao_Paulo"
     apple_client_id: str | None = None
     google_client_id: str | None = None
+
+    resend_api_key: str | None = None
+    resend_from_email: str = "pin.go <no-reply@pingo.app>"
+    expo_access_token: str | None = None
+    revenuecat_api_key: str | None = None
+    revenuecat_webhook_secret: str | None = None
 
     goal_max_ml: int = 4000
     cors_origins: list[str] = ["*"]

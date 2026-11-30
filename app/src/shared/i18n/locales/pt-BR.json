@@ -87,7 +87,8 @@
     "termsTitle": "Termos de Uso",
     "termsBody": "O pin.go ajuda você a acompanhar sua rotina diária de registrar água de forma simples e sem pressão.\n\nO aplicativo tem caráter informativo e de organização pessoal e não substitui orientação médica ou nutricional. Você pode exportar seus dados em JSON ou pedir a exclusão da conta a qualquer momento no Perfil, com 30 dias para desistir.\n\nEsta tela resume os termos do MVP antes da publicação final dos documentos jurídicos.",
     "privacyTitle": "Política de Privacidade",
-    "privacyBody": "Guardamos apenas o necessário para o app funcionar: dados da conta, consentimentos registrados com versão e data, registros de água, meta diária, configurações de lembrete e estado do seu pet.\n\nNunca vendemos ou repassamos seus dados de hidratação. Você controla sua conta e pode exportar tudo em JSON grátis ou excluir sua conta dentro do próprio app (LGPD)."
+    "privacyBody": "Guardamos apenas o necessário para o app funcionar: dados da conta, consentimentos registrados com versão e data, registros de água, meta diária, configurações de lembrete e estado do seu pet.\n\nNunca vendemos ou repassamos seus dados de hidratação. Você controla sua conta e pode exportar tudo em JSON grátis ou excluir sua conta dentro do próprio app (LGPD).",
+    "openFullDocument": "Abrir documento completo"
   },
   "auth": {
     "signIn": {

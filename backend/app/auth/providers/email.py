@@ -1,8 +1,12 @@
 from dataclasses import dataclass
 
+import httpx
+
 from app.core.logging import get_logger
 
 logger = get_logger("auth.email")
+
+RESEND_API_URL = "https://api.resend.com/emails"
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,7 +41,7 @@ class FakeEmailSender:
 
 
 class LoggingEmailSender:
-    """Production email sender placeholder that emits PII-free audit logs."""
+    """Fallback email sender that emits PII-free audit logs when no provider key is set."""
 
     async def send_verification_email(
         self,
@@ -48,3 +52,60 @@ class LoggingEmailSender:
     ) -> None:
         _ = (to_email, token, display_name)
         logger.info("auth.verification_email.queued")
+
+
+class ResendEmailSender:
+    """Production email adapter delivering verification codes via Resend REST API (RF-01)."""
+
+    def __init__(
+        self,
+        *,
+        api_key: str,
+        from_email: str = "pin.go <no-reply@pingo.app>",
+        endpoint: str = RESEND_API_URL,
+        timeout_seconds: float = 5.0,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self._api_key = api_key
+        self._from_email = from_email
+        self._endpoint = endpoint
+        self._timeout_seconds = timeout_seconds
+        self._transport = transport
+
+    async def send_verification_email(
+        self,
+        *,
+        to_email: str,
+        token: str,
+        display_name: str | None,
+    ) -> None:
+        greeting = f"Olá, {display_name}!" if display_name else "Olá!"
+        text_body = (
+            f"{greeting}\n\n"
+            f"Use este código no pin.go para confirmar o seu e-mail:\n\n"
+            f"{token}\n\n"
+            "Se você não criou uma conta no pin.go, basta ignorar esta mensagem."
+        )
+        payload = {
+            "from": self._from_email,
+            "to": [to_email],
+            "subject": "Confirme seu e-mail no pin.go",
+            "text": text_body,
+        }
+        headers = {
+            "Authorization": f"Bearer {self._api_key}",
+            "Content-Type": "application/json",
+        }
+        try:
+            async with httpx.AsyncClient(
+                timeout=self._timeout_seconds,
+                transport=self._transport,
+            ) as client:
+                response = await client.post(self._endpoint, json=payload, headers=headers)
+                response.raise_for_status()
+            logger.info("auth.verification_email.sent")
+        except httpx.HTTPError as exc:
+            logger.warning(
+                "auth.verification_email.failed",
+                extra={"error_type": type(exc).__name__},
+            )

@@ -13,6 +13,7 @@ from app.auth.providers import (
     LoggingEmailSender,
     OidcOAuthVerifier,
     RedisRateLimiter,
+    ResendEmailSender,
 )
 from app.auth.service import AuthService
 from app.core.config import settings
@@ -33,6 +34,11 @@ def _default_oauth_verifier() -> OAuthVerifierPort:
 def _default_email_sender() -> EmailSenderPort:
     if settings.app_env in {"development", "test"}:
         return FakeEmailSender()
+    if settings.resend_api_key:
+        return ResendEmailSender(
+            api_key=settings.resend_api_key,
+            from_email=settings.resend_from_email,
+        )
     return LoggingEmailSender()
 
 

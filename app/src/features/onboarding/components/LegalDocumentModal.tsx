@@ -1,9 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { theme } from '@/shared/theme/tokens';
-import { AppModal } from '@/shared/ui';
+import { AppModal, Button } from '@/shared/ui';
 
 export type LegalDocumentKind = 'terms' | 'privacy';
 
@@ -12,8 +12,19 @@ export interface LegalDocumentModalProps {
   onClose: () => void;
 }
 
+function getExternalLegalUrl(document: LegalDocumentKind | null): string | null {
+  if (document === 'privacy') {
+    return process.env.EXPO_PUBLIC_PRIVACY_URL?.trim() || null;
+  }
+  if (document === 'terms') {
+    return process.env.EXPO_PUBLIC_TERMS_URL?.trim() || null;
+  }
+  return null;
+}
+
 /**
- * Accessible legal summary modal for Terms of Use and Privacy Policy links in onboarding.
+ * Accessible legal summary modal for Terms of Use and Privacy Policy links in onboarding,
+ * with optional external link to the hosted LGPD document when configured.
  */
 export function LegalDocumentModal({ document, onClose }: LegalDocumentModalProps) {
   const { t } = useTranslation();
@@ -22,6 +33,7 @@ export function LegalDocumentModal({ document, onClose }: LegalDocumentModalProp
     document === 'privacy' ? t('legal.privacyTitle') : t('legal.termsTitle');
   const body =
     document === 'privacy' ? t('legal.privacyBody') : t('legal.termsBody');
+  const externalUrl = getExternalLegalUrl(document);
 
   return (
     <AppModal
@@ -31,12 +43,27 @@ export function LegalDocumentModal({ document, onClose }: LegalDocumentModalProp
       closeLabel={t('common.understood')}
       testID="legal-document-modal"
     >
-      <Text style={styles.body}>{body}</Text>
+      <View style={styles.content}>
+        <Text style={styles.body}>{body}</Text>
+        {externalUrl ? (
+          <Button
+            variant="secondary"
+            label={t('legal.openFullDocument')}
+            onPress={() => {
+              void Linking.openURL(externalUrl);
+            }}
+            testID="legal-open-external-button"
+          />
+        ) : null}
+      </View>
     </AppModal>
   );
 }
 
 const styles = StyleSheet.create({
+  content: {
+    gap: theme.spacing.md,
+  },
   body: {
     ...theme.typography.body,
     color: theme.colors.mutedForeground,

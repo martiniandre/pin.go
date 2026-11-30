@@ -11,9 +11,18 @@ EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
 class ExpoPushProvider:
     """Production push provider dispatching notifications via Expo Push API."""
 
-    def __init__(self, *, endpoint: str = EXPO_PUSH_URL, timeout_seconds: float = 5.0) -> None:
+    def __init__(
+        self,
+        *,
+        endpoint: str = EXPO_PUSH_URL,
+        access_token: str | None = None,
+        timeout_seconds: float = 5.0,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
         self._endpoint = endpoint
+        self._access_token = access_token
         self._timeout_seconds = timeout_seconds
+        self._transport = transport
 
     async def send_batch(self, messages: list[PushMessage]) -> list[PushDeliveryResult]:
         if not messages:
@@ -30,12 +39,19 @@ class ExpoPushProvider:
             for msg in messages
         ]
 
+        headers = {"Accept": "application/json", "Content-Type": "application/json"}
+        if self._access_token:
+            headers["Authorization"] = f"Bearer {self._access_token}"
+
         try:
-            async with httpx.AsyncClient(timeout=self._timeout_seconds) as client:
+            async with httpx.AsyncClient(
+                timeout=self._timeout_seconds,
+                transport=self._transport,
+            ) as client:
                 response = await client.post(
                     self._endpoint,
                     json=payload,
-                    headers={"Accept": "application/json", "Content-Type": "application/json"},
+                    headers=headers,
                 )
                 response.raise_for_status()
                 body = response.json()
