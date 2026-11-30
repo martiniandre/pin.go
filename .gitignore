@@ -5,6 +5,9 @@ dist/
 .env
 .env.*
 !.env.example
+secrets/
+app/google-services.json
+*-firebase-adminsdk-*.json
 __pycache__/
 .venv/
 .mypy_cache/
