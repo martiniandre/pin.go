@@ -12,6 +12,7 @@ from app.core.errors import AppError, ErrorCode, ErrorResponse
 from app.core.logging import configure_logging, get_logger
 from app.export.router import router as export_router
 from app.goal.router import router as goal_router
+from app.observability.router import admin_router, flags_router
 from app.pet.router import router as pet_router
 from app.reminders.router import push_tokens_router, reminders_router
 from app.water.router import containers_router, history_router, water_logs_router
@@ -106,6 +107,8 @@ def create_app() -> FastAPI:
     application.include_router(goal_router, prefix=settings.api_prefix)
     application.include_router(reminders_router, prefix=settings.api_prefix)
     application.include_router(push_tokens_router, prefix=settings.api_prefix)
+    application.include_router(flags_router, prefix=settings.api_prefix)
+    application.include_router(admin_router, prefix=settings.api_prefix)
 
     return application
 

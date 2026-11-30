@@ -420,6 +420,12 @@
     "shortcutCup": "Registrar copo",
     "shortcutBottle": "Registrar garrafa"
   },
+  "shareCard": {
+    "title": "Cartão do pet",
+    "shareTitle": "{{name}} no pin.go",
+    "shareMessage": "{{name}} está com {{streak}} dias seguidos de registros no pin.go!",
+    "shareButton": "Compartilhar cartão"
+  },
   "deleteAccount": {
     "title": "Excluir conta",
     "description": "Ao excluir, apagamos sua conta, o Pingo, os pontos, os registros de água e os lembretes.",

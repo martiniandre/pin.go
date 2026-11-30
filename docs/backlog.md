@@ -31,8 +31,8 @@ Ordem sugerida de construção. O orquestrador marca `[x]` quando a entrega pass
 - [x] Atalho no ícone (toque longo)
 
 ## Fase 6 — Métricas e lançamento (RF-90, RF-91, RNF-25)
-- [ ] PostHog e Sentry sem dados pessoais; feature flags
-- [ ] Política de privacidade, declarações das lojas, TestFlight e teste interno do Play
+- [x] PostHog e Sentry sem dados pessoais; feature flags
+- [x] Política de privacidade, declarações das lojas, TestFlight e teste interno do Play
 
 ## Depois do MVP — Premium (RF-15, RF-16, RF-44, RF-45, RF-47, RF-51 a RF-53, RF-80 a RF-83)
 - [ ] Assinatura (telas 17 e 18), pausa (20), painel (19), lembretes inteligentes, visuais do pet

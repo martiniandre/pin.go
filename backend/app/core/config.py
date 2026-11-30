@@ -33,5 +33,11 @@ class Settings(BaseSettings):
     goal_max_ml: int = 4000
     cors_origins: list[str] = ["*"]
 
+    posthog_api_key: str | None = None
+    posthog_host: str = "https://us.i.posthog.com"
+    sentry_dsn: str | None = None
+    admin_api_key: str | None = None
+    analytics_hash_salt: str = "dev-analytics-salt-change-in-prod"
+
 
 settings = Settings()

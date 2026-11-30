@@ -16,6 +16,7 @@ EXPECTED_TABLES = {
     "daily_goals",
     "reminders",
     "push_tokens",
+    "feature_flags",
 }
 
 

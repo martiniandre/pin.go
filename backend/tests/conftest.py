@@ -22,6 +22,7 @@ from app.core.clock import FakeClock, get_clock
 from app.core.database import Base, get_db
 from app.goal.models import DailyGoal  # noqa: F401
 from app.main import app
+from app.observability.models import FeatureFlag  # noqa: F401
 from app.pet.models import Pet, PointsEvent  # noqa: F401
 from app.reminders.dependencies import get_push_provider
 from app.reminders.models import PushToken, Reminder  # noqa: F401

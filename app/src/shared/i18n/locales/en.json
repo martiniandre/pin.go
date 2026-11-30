@@ -420,6 +420,12 @@
     "shortcutCup": "Log cup",
     "shortcutBottle": "Log bottle"
   },
+  "shareCard": {
+    "title": "Pet card",
+    "shareTitle": "{{name}} on pin.go",
+    "shareMessage": "{{name}} has a {{streak}}-day logging streak on pin.go!",
+    "shareButton": "Share card"
+  },
   "deleteAccount": {
     "title": "Delete account",
     "description": "When you delete, we erase your account, Pingo, points, water logs, and reminders.",
