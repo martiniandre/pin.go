@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 export const SECURE_STORAGE_KEYS = {
   accessToken: 'pingo.auth.access_token',
@@ -22,10 +23,29 @@ export interface SessionTokenStore {
   clearTokens(): Promise<void>;
 }
 
+const webMemoryStore = new Map<string, string>();
+
 export const secureTokenStorage: SecureTokenStorage = {
-  getItem: (key) => SecureStore.getItemAsync(key),
-  setItem: (key, value) => SecureStore.setItemAsync(key, value),
-  deleteItem: (key) => SecureStore.deleteItemAsync(key),
+  getItem: async (key) => {
+    if (Platform.OS === 'web') {
+      return webMemoryStore.get(key) ?? null;
+    }
+    return SecureStore.getItemAsync(key);
+  },
+  setItem: async (key, value) => {
+    if (Platform.OS === 'web') {
+      webMemoryStore.set(key, value);
+      return;
+    }
+    await SecureStore.setItemAsync(key, value);
+  },
+  deleteItem: async (key) => {
+    if (Platform.OS === 'web') {
+      webMemoryStore.delete(key);
+      return;
+    }
+    await SecureStore.deleteItemAsync(key);
+  },
 };
 
 /**

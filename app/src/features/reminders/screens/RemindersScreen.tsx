@@ -203,7 +203,7 @@ export function RemindersScreen({ onBack, onNavigateToPaywall }: RemindersScreen
   if (remindersQuery.isLoading && !remindersQuery.data) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <ScreenHeader title={t('reminders.title')} onBack={onBack} />
+        <ScreenHeader title={t('reminders.title')} onBack={onBack} backLabel={t('common.back')} />
         <View style={styles.content} testID="reminders-loading">
           <SkeletonBlock
             height={theme.sizes.skeletonCardHeight}
@@ -222,7 +222,7 @@ export function RemindersScreen({ onBack, onNavigateToPaywall }: RemindersScreen
   if (remindersQuery.isError && !remindersQuery.data) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <ScreenHeader title={t('reminders.title')} onBack={onBack} />
+        <ScreenHeader title={t('reminders.title')} onBack={onBack} backLabel={t('common.back')} />
         <View style={styles.content}>
           <NoticeBanner
             variant={isNetworkError(remindersQuery.error) ? 'warning' : 'error'}
@@ -251,7 +251,7 @@ export function RemindersScreen({ onBack, onNavigateToPaywall }: RemindersScreen
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScreenHeader title={t('reminders.title')} onBack={onBack} />
+      <ScreenHeader title={t('reminders.title')} onBack={onBack} backLabel={t('common.back')} />
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}

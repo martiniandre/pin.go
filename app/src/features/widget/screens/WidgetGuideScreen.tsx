@@ -54,7 +54,7 @@ export function WidgetGuideScreen({ onBack }: WidgetGuideScreenProps) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScreenHeader title={t('widget.title')} onBack={onBack} />
+      <ScreenHeader title={t('widget.title')} onBack={onBack} backLabel={t('common.back')} />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {loggedBanner ? (
           <NoticeBanner
