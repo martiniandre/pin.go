@@ -1,0 +1,332 @@
+from datetime import datetime, timedelta
+from typing import Literal
+from uuid import UUID
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.account.models import User
+from app.account.repository import AccountRepository
+from app.account.schemas import AuthProvider
+from app.account.service import AccountService
+from app.auth.ports import EmailSenderPort, OAuthVerifierPort, RateLimiterPort
+from app.auth.repository import AuthRepository
+from app.auth.schemas import (
+    AuthSessionResponse,
+    EmailLoginRequest,
+    EmailSignupRequest,
+    EmailVerifyRequest,
+    EmailVerifyResponse,
+    LogoutRequest,
+    LogoutResponse,
+    OAuthLoginRequest,
+    RefreshTokenRequest,
+    TokenPairResponse,
+)
+from app.core.config import settings
+from app.core.database import utc_now
+from app.core.errors import AppError, ErrorCode
+from app.core.logging import get_logger
+from app.core.schemas import validate_email_address
+from app.core.security import (
+    create_access_token,
+    generate_opaque_token,
+    hash_password,
+    hash_token,
+    verify_password,
+)
+
+logger = get_logger("auth")
+
+
+class AuthService:
+    """Authentication and session lifecycle orchestration."""
+
+    def __init__(
+        self,
+        *,
+        session: AsyncSession,
+        oauth_verifier: OAuthVerifierPort,
+        email_sender: EmailSenderPort,
+        rate_limiter: RateLimiterPort,
+    ) -> None:
+        self._session = session
+        self._account_repo = AccountRepository(session)
+        self._auth_repo = AuthRepository(session)
+        self._oauth_verifier = oauth_verifier
+        self._email_sender = email_sender
+        self._rate_limiter = rate_limiter
+
+    async def signup_with_email(self, payload: EmailSignupRequest) -> AuthSessionResponse:
+        """Register a new email/password account and emit verification token."""
+        rate_key = self._rate_limit_key("email_signup", payload.email)
+        await self._rate_limiter.check_and_increment(rate_key)
+
+        existing = await self._account_repo.get_by_email(payload.email)
+        if existing is not None:
+            raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS)
+
+        now = utc_now()
+        try:
+            user = await self._account_repo.create_user(
+                auth_provider=AuthProvider.EMAIL,
+                provider_subject=None,
+                email=payload.email,
+                display_name=payload.display_name,
+                password_hash=hash_password(payload.password),
+                email_verified=False,
+                timezone=payload.timezone or settings.default_timezone,
+            )
+        except IntegrityError as exc:
+            await self._session.rollback()
+            raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS) from exc
+
+        raw_verification_token = generate_opaque_token(32)
+        await self._auth_repo.create_email_verification_token(
+            user_id=user.id,
+            token_hash=hash_token(raw_verification_token),
+            expires_at=now + timedelta(hours=settings.email_verification_token_expire_hours),
+            created_at=now,
+        )
+        token_pair = await self._issue_token_pair(user.id, now)
+        await self._session.commit()
+
+        await self._email_sender.send_verification_email(
+            to_email=payload.email,
+            token=raw_verification_token,
+            display_name=payload.display_name,
+        )
+        logger.info("auth.email.signup", extra={"user_id": str(user.id)})
+        return self._build_session_response(
+            user,
+            token_pair,
+            is_new_user=True,
+            reactivation_canceled=False,
+        )
+
+    async def verify_email(self, payload: EmailVerifyRequest) -> EmailVerifyResponse:
+        """Confirm user's email address from an unused, non-expired token."""
+        rate_key = self._rate_limit_key("email_verify", payload.token)
+        await self._rate_limiter.check_and_increment(rate_key)
+
+        now = utc_now()
+        record = await self._auth_repo.get_verification_token_by_hash(hash_token(payload.token))
+        if record is None or record.used_at is not None or record.expires_at <= now:
+            raise AppError(ErrorCode.INVALID_VERIFICATION_TOKEN)
+
+        user = await self._account_repo.get_by_id(record.user_id)
+        if user is None:
+            raise AppError(ErrorCode.INVALID_VERIFICATION_TOKEN)
+        if (
+            user.deleted_at is not None
+            and user.deletion_scheduled_for is not None
+            and now > user.deletion_scheduled_for
+        ):
+            raise AppError(ErrorCode.ACCOUNT_DELETED)
+
+        record.used_at = now
+        user.email_verified = True
+        await self._session.commit()
+
+        logger.info("auth.email.verified", extra={"user_id": str(user.id)})
+        return EmailVerifyResponse(email_verified=True)
+
+    async def login_with_email(self, payload: EmailLoginRequest) -> AuthSessionResponse:
+        """Authenticate with email/password under rate limiting and 30-day reactivation."""
+        rate_key = self._rate_limit_key("email_login", payload.email)
+        await self._rate_limiter.check_and_increment(rate_key)
+
+        user = await self._account_repo.get_by_email(payload.email)
+        if (
+            user is None
+            or user.password_hash is None
+            or not verify_password(payload.password, user.password_hash)
+        ):
+            logger.info("auth.email.login_failed", extra={"reason": "invalid_credentials"})
+            raise AppError(ErrorCode.INVALID_CREDENTIALS)
+
+        await self._rate_limiter.reset(rate_key)
+        now = utc_now()
+        reactivation_canceled = self._handle_deletion_on_login(user, now)
+        token_pair = await self._issue_token_pair(user.id, now)
+        await self._session.commit()
+
+        logger.info(
+            "auth.email.login_succeeded",
+            extra={
+                "user_id": str(user.id),
+                "reactivation_canceled": reactivation_canceled,
+            },
+        )
+        return self._build_session_response(
+            user,
+            token_pair,
+            is_new_user=False,
+            reactivation_canceled=reactivation_canceled,
+        )
+
+    async def login_with_oauth(
+        self,
+        provider: Literal[AuthProvider.APPLE, AuthProvider.GOOGLE],
+        payload: OAuthLoginRequest,
+    ) -> AuthSessionResponse:
+        """Authenticate or register a user via Apple or Google ID token."""
+        rate_key = self._rate_limit_key(provider.value, payload.id_token)
+        await self._rate_limiter.check_and_increment(rate_key)
+
+        if provider == AuthProvider.APPLE:
+            identity = await self._oauth_verifier.verify_apple_token(payload.id_token)
+        else:
+            identity = await self._oauth_verifier.verify_google_token(payload.id_token)
+
+        if not identity.email_verified:
+            raise AppError(ErrorCode.INVALID_OAUTH_TOKEN)
+
+        now = utc_now()
+        user = await self._account_repo.get_by_provider_subject(provider, identity.subject)
+        if user is not None:
+            is_new_user = False
+            reactivation_canceled = self._handle_deletion_on_login(user, now)
+        else:
+            normalized_email = (
+                validate_email_address(identity.email) if identity.email is not None else None
+            )
+            if normalized_email is not None:
+                email_owner = await self._account_repo.get_by_email(normalized_email)
+                if email_owner is not None:
+                    raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS)
+
+            try:
+                user = await self._account_repo.create_user(
+                    auth_provider=provider,
+                    provider_subject=identity.subject,
+                    email=normalized_email,
+                    display_name=identity.display_name,
+                    password_hash=None,
+                    email_verified=identity.email_verified,
+                    timezone=payload.timezone or settings.default_timezone,
+                )
+            except IntegrityError as exc:
+                await self._session.rollback()
+                raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS) from exc
+
+            is_new_user = True
+            reactivation_canceled = False
+
+        token_pair = await self._issue_token_pair(user.id, now)
+        await self._session.commit()
+
+        logger.info(
+            "auth.oauth.login_succeeded",
+            extra={
+                "user_id": str(user.id),
+                "auth_provider": provider.value,
+                "is_new_user": is_new_user,
+                "reactivation_canceled": reactivation_canceled,
+            },
+        )
+        return self._build_session_response(
+            user,
+            token_pair,
+            is_new_user=is_new_user,
+            reactivation_canceled=reactivation_canceled,
+        )
+
+    async def refresh_tokens(self, payload: RefreshTokenRequest) -> TokenPairResponse:
+        """Atomically rotate a valid refresh token and return a fresh token pair."""
+        rate_key = self._rate_limit_key("refresh", payload.refresh_token)
+        await self._rate_limiter.check_and_increment(rate_key)
+
+        now = utc_now()
+        token_row = await self._auth_repo.get_refresh_token_by_hash(
+            hash_token(payload.refresh_token)
+        )
+        if token_row is None or token_row.revoked_at is not None or token_row.expires_at <= now:
+            raise AppError(ErrorCode.INVALID_REFRESH_TOKEN)
+
+        user = await self._account_repo.get_by_id(token_row.user_id)
+        if user is None:
+            raise AppError(ErrorCode.INVALID_REFRESH_TOKEN)
+
+        if user.deleted_at is not None:
+            if user.deletion_scheduled_for is not None and now > user.deletion_scheduled_for:
+                raise AppError(ErrorCode.ACCOUNT_DELETED)
+            raise AppError(ErrorCode.INVALID_REFRESH_TOKEN)
+
+        revoked = await self._auth_repo.revoke_refresh_token_if_active(
+            token_id=token_row.id,
+            revoked_at=now,
+        )
+        if not revoked:
+            await self._session.rollback()
+            raise AppError(ErrorCode.INVALID_REFRESH_TOKEN)
+
+        token_pair = await self._issue_token_pair(user.id, now)
+        await self._session.commit()
+
+        logger.info("auth.token.refreshed", extra={"user_id": str(user.id)})
+        return token_pair
+
+    async def logout(self, payload: LogoutRequest) -> LogoutResponse:
+        """Revoke the provided refresh token idempotently."""
+        now = utc_now()
+        token_row = await self._auth_repo.get_refresh_token_by_hash(
+            hash_token(payload.refresh_token)
+        )
+        if token_row is not None and token_row.revoked_at is None:
+            revoked = await self._auth_repo.revoke_refresh_token_if_active(
+                token_id=token_row.id,
+                revoked_at=now,
+            )
+            if revoked:
+                await self._session.commit()
+                logger.info("auth.logout.revoked", extra={"user_id": str(token_row.user_id)})
+        return LogoutResponse(revoked=True)
+
+    @staticmethod
+    def _rate_limit_key(scope: str, identifier: str) -> str:
+        return f"auth:{scope}:{hash_token(identifier)}"
+
+    async def _issue_token_pair(self, user_id: UUID, now: datetime) -> TokenPairResponse:
+        access_token, expires_in = create_access_token(user_id)
+        raw_refresh = generate_opaque_token(48)
+        await self._auth_repo.create_refresh_token(
+            user_id=user_id,
+            token_hash=hash_token(raw_refresh),
+            expires_at=now + timedelta(days=settings.refresh_token_expire_days),
+            created_at=now,
+        )
+        return TokenPairResponse(
+            access_token=access_token,
+            refresh_token=raw_refresh,
+            expires_in=expires_in,
+        )
+
+    @staticmethod
+    def _handle_deletion_on_login(user: User, now: datetime) -> bool:
+        if user.deleted_at is None:
+            return False
+        if user.deletion_scheduled_for is not None and now > user.deletion_scheduled_for:
+            logger.info("auth.login_blocked_deleted", extra={"user_id": str(user.id)})
+            raise AppError(ErrorCode.ACCOUNT_DELETED)
+        user.deleted_at = None
+        user.deletion_scheduled_for = None
+        return True
+
+    @staticmethod
+    def _build_session_response(
+        user: User,
+        token_pair: TokenPairResponse,
+        *,
+        is_new_user: bool,
+        reactivation_canceled: bool,
+    ) -> AuthSessionResponse:
+        return AuthSessionResponse(
+            access_token=token_pair.access_token,
+            refresh_token=token_pair.refresh_token,
+            token_type=token_pair.token_type,
+            expires_in=token_pair.expires_in,
+            is_new_user=is_new_user,
+            reactivation_canceled=reactivation_canceled,
+            user=AccountService.build_profile(user),
+        )

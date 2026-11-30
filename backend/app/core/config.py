@@ -19,6 +19,14 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 30
+    email_verification_token_expire_hours: int = 24
+
+    login_rate_limit_max_attempts: int = 5
+    login_rate_limit_window_seconds: int = 900
+
+    default_timezone: str = "America/Sao_Paulo"
+    apple_client_id: str | None = None
+    google_client_id: str | None = None
 
     goal_max_ml: int = 4000
     cors_origins: list[str] = ["*"]

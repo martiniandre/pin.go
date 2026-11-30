@@ -1,16 +1,530 @@
-# API (rascunho)
+# API do pin.go
 
-Rascunho para o `backend-engineer` partir. A versão real é o OpenAPI gerado pelo FastAPI; atualize este arquivo quando o contrato mudar. Rotas em inglês, prefixo `/v1`, JSON, autenticação por token de acesso (Bearer).
+Contrato da API FastAPI do pin.go (`backend/`). A documentação interativa completa é gerada pelo FastAPI em OpenAPI (`/openapi.json`); mantenha este arquivo sincronizado com os schemas Pydantic v2.
 
-## Conta e consentimento
+- **Prefixo:** `/v1`
+- **Formato:** `application/json` (UTF-8)
+- **Autenticação:** `Authorization: Bearer <access_token>` (JWT) nas rotas protegidas
 
-| Método e rota | O que faz | Requisitos |
+## Formato padrão de erro
+
+Toda resposta `4xx`/`5xx` da API retorna o envelope padrão definido em `backend/app/core/errors.py`:
+
+```json
+{
+  "code": "INVALID_CREDENTIALS",
+  "message": "Invalid email or password."
+}
+```
+
+### Códigos de erro estáveis (Fase 1)
+
+| Código | HTTP padrão | Significado |
 | --- | --- | --- |
-| `POST /v1/auth/apple` · `/google` · `/email/signup` · `/email/login` | Cria sessão; devolve tokens e `is_new_user` | RF-01 |
-| `POST /v1/auth/refresh` | Renova o token | RNF-07 |
-| `POST /v1/consents` | Grava `terms_privacy` e `hydration_data` com versão | RF-03 |
-| `GET /v1/me/export` | JSON com todos os dados do usuário | RF-04 |
-| `DELETE /v1/me` | Marca exclusão; apaga de vez após 30 dias | RF-04 |
+| `INVALID_CREDENTIALS` | `401` | E-mail ou senha inválidos |
+| `EMAIL_ALREADY_EXISTS` | `409` | Já existe conta cadastrada com este e-mail |
+| `INVALID_OAUTH_TOKEN` | `401` | Token de identidade Apple/Google inválido ou expirado |
+| `INVALID_VERIFICATION_TOKEN` | `400` | Token de confirmação de e-mail inválido ou expirado |
+| `INVALID_REFRESH_TOKEN` | `401` | Refresh token inválido, expirado ou revogado |
+| `RATE_LIMITED` | `429` | Limite de tentativas excedido |
+| `ACCOUNT_DELETED` | `403` | Conta excluída definitivamente após a janela de 30 dias |
+| `MISSING_REQUIRED_CONSENTS` | `403` | Faltam os consentimentos obrigatórios (`terms_privacy` e `hydration_data`) |
+| `UNAUTHORIZED` | `401` | Token de acesso ausente, inválido ou expirado |
+| `VALIDATION_ERROR` | `422` | Erro de validação no corpo, parâmetros ou campos extras não permitidos |
+
+## Fase 1 — Conta, autenticação e privacidade
+
+Requisitos: `RF-01`, `RF-03`, `RF-04`, `RNF-07`, `RNF-09`, `RNF-10`.
+
+| Método e rota | O que faz | Auth | Requisitos |
+| --- | --- | --- | --- |
+| `POST /v1/auth/apple` | Entra ou cria conta com Apple Sign-In | Pública | RF-01, RNF-07 |
+| `POST /v1/auth/google` | Entra ou cria conta com Google Sign-In | Pública | RF-01, RNF-07 |
+| `POST /v1/auth/email/signup` | Cria conta com e-mail e senha (Argon2) | Pública | RF-01, RNF-07 |
+| `POST /v1/auth/email/verify` | Confirma o e-mail pelo token enviado | Pública | RF-01 |
+| `POST /v1/auth/email/login` | Entra com e-mail e senha (cancela exclusão se dentro de 30 dias) | Pública | RF-01, RF-04, RNF-07 |
+| `POST /v1/auth/refresh` | Rotaciona o refresh token e devolve novo par de tokens | Pública | RNF-07 |
+| `POST /v1/auth/logout` | Revoga o refresh token da sessão | Opcional / Bearer | RNF-07 |
+| `GET /v1/me` | Retorna perfil da conta e status de consentimentos | Bearer | RF-01, RF-03, RF-04 |
+| `POST /v1/consents` | Registra aceite de `terms_privacy` e `hydration_data` | Bearer | RF-03, RNF-09 |
+| `GET /v1/me/export` | Exporta todos os dados do usuário em JSON (sempre grátis) | Bearer | RF-04, RNF-10 |
+| `DELETE /v1/me` | Agenda exclusão da conta com 30 dias para desistir | Bearer | RF-04, RNF-10 |
+
+---
+
+### `POST /v1/auth/apple`
+
+Cria ou autentica conta via token de identidade da Apple (`OAuthLoginRequest` → `AuthSessionResponse`). Se a conta estiver dentro da janela de 30 dias de exclusão, cancela a exclusão e retorna `reactivation_canceled: true`. Se `timezone` for omitido na criação, o servidor usa `America/Sao_Paulo`.
+
+**Request (`200 OK`):**
+
+```json
+{
+  "id_token": "eyJraWQiOiJXNldjT0tCIiwiYWxnIjoiUlMyNTYifQ...",
+  "timezone": "America/Sao_Paulo"
+}
+```
+
+**Response (`200 OK`):**
+
+```json
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "refresh_token": "rt_01JDX9K8M2P5V7Q3W6N4B1Z8Y0",
+  "token_type": "bearer",
+  "expires_in": 1800,
+  "is_new_user": true,
+  "reactivation_canceled": false,
+  "user": {
+    "id": "2f4a7c8b-9e12-4c3d-a1b2-3c4d5e6f7a8b",
+    "auth_provider": "apple",
+    "email": "pessoa@privaterelay.appleid.com",
+    "display_name": null,
+    "email_verified": true,
+    "timezone": "America/Sao_Paulo",
+    "city": null,
+    "created_at": "2026-11-30T02:14:50Z",
+    "deleted_at": null,
+    "deletion_scheduled_for": null,
+    "has_required_consents": false,
+    "consents": []
+  }
+}
+```
+
+**Erros:** `INVALID_OAUTH_TOKEN` (`401`), `ACCOUNT_DELETED` (`403`), `EMAIL_ALREADY_EXISTS` (`409`), `RATE_LIMITED` (`429`), `VALIDATION_ERROR` (`422`).
+
+```json
+{
+  "code": "INVALID_OAUTH_TOKEN",
+  "message": "Invalid or expired OAuth token."
+}
+```
+
+---
+
+### `POST /v1/auth/google`
+
+Cria ou autentica conta via token de identidade do Google (`OAuthLoginRequest` → `AuthSessionResponse`). Mesmas regras de reativação em 30 dias e fuso padrão `America/Sao_Paulo`.
+
+**Request:**
+
+```json
+{
+  "id_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6IjE2...",
+  "timezone": "America/Sao_Paulo"
+}
+```
+
+**Response (`200 OK`):**
+
+```json
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "refresh_token": "rt_01JDX9N1P4R8T2Y6M9K3V5X7W2",
+  "token_type": "bearer",
+  "expires_in": 1800,
+  "is_new_user": false,
+  "reactivation_canceled": false,
+  "user": {
+    "id": "4b8c1d2e-7f3a-4b9c-8d1e-2f3a4b5c6d7e",
+    "auth_provider": "google",
+    "email": "pessoa@gmail.com",
+    "display_name": "Ana",
+    "email_verified": true,
+    "timezone": "America/Sao_Paulo",
+    "city": null,
+    "created_at": "2026-11-20T12:00:00Z",
+    "deleted_at": null,
+    "deletion_scheduled_for": null,
+    "has_required_consents": true,
+    "consents": [
+      {
+        "id": "8a91c0d1-4f5a-4b6c-9d8e-1f2a3b4c5d6e",
+        "document": "terms_privacy",
+        "version": "1.0",
+        "accepted_at": "2026-11-20T12:01:00Z"
+      },
+      {
+        "id": "9b02d1e2-5a6b-4c7d-8e9f-2a3b4c5d6e7f",
+        "document": "hydration_data",
+        "version": "1.0",
+        "accepted_at": "2026-11-20T12:01:00Z"
+      }
+    ]
+  }
+}
+```
+
+**Erros:** `INVALID_OAUTH_TOKEN` (`401`), `ACCOUNT_DELETED` (`403`), `EMAIL_ALREADY_EXISTS` (`409`), `RATE_LIMITED` (`429`), `VALIDATION_ERROR` (`422`).
+
+---
+
+### `POST /v1/auth/email/signup`
+
+Cria conta com e-mail e senha (`EmailSignupRequest` → `AuthSessionResponse`). A senha deve ter no mínimo 8 caracteres (hash Argon2 no servidor), dispara e-mail de confirmação e retorna sessão com `is_new_user: true` e `email_verified: false`.
+
+**Request:**
+
+```json
+{
+  "email": "pessoa@example.com",
+  "password": "strong-password-123",
+  "display_name": "Ana",
+  "timezone": "America/Sao_Paulo"
+}
+```
+
+**Response (`201 Created`):**
+
+```json
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "refresh_token": "rt_01JDX9Q5V2W8N4K6M1P3R7T9Z0",
+  "token_type": "bearer",
+  "expires_in": 1800,
+  "is_new_user": true,
+  "reactivation_canceled": false,
+  "user": {
+    "id": "5c9d2e3f-8a4b-4c0d-9e2f-3a4b5c6d7e8f",
+    "auth_provider": "email",
+    "email": "pessoa@example.com",
+    "display_name": "Ana",
+    "email_verified": false,
+    "timezone": "America/Sao_Paulo",
+    "city": null,
+    "created_at": "2026-11-30T02:14:50Z",
+    "deleted_at": null,
+    "deletion_scheduled_for": null,
+    "has_required_consents": false,
+    "consents": []
+  }
+}
+```
+
+**Erros:** `EMAIL_ALREADY_EXISTS` (`409`), `RATE_LIMITED` (`429`), `VALIDATION_ERROR` (`422`).
+
+```json
+{
+  "code": "EMAIL_ALREADY_EXISTS",
+  "message": "An account with this email already exists."
+}
+```
+
+---
+
+### `POST /v1/auth/email/verify`
+
+Confirma o e-mail da conta usando o token enviado por e-mail (`EmailVerifyRequest` → `EmailVerifyResponse`).
+
+**Request:**
+
+```json
+{
+  "token": "verif_01JDX9S8T1U4V7W0X3Y6Z9"
+}
+```
+
+**Response (`200 OK`):**
+
+```json
+{
+  "email_verified": true
+}
+```
+
+**Erros:** `INVALID_VERIFICATION_TOKEN` (`400`), `RATE_LIMITED` (`429`), `VALIDATION_ERROR` (`422`).
+
+```json
+{
+  "code": "INVALID_VERIFICATION_TOKEN",
+  "message": "Invalid or expired email verification token."
+}
+```
+
+---
+
+### `POST /v1/auth/email/login`
+
+Autentica com e-mail e senha com rate limiting (`EmailLoginRequest` → `AuthSessionResponse`). Se a conta estiver marcada para exclusão dentro da janela de 30 dias, cancela a exclusão e retorna `reactivation_canceled: true`. Após 30 dias, retorna `ACCOUNT_DELETED`.
+
+**Request:**
+
+```json
+{
+  "email": "pessoa@example.com",
+  "password": "strong-password-123"
+}
+```
+
+**Response (`200 OK`):**
+
+```json
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "refresh_token": "rt_01JDX9T2U5V8W1X4Y7Z0A3B6C9",
+  "token_type": "bearer",
+  "expires_in": 1800,
+  "is_new_user": false,
+  "reactivation_canceled": true,
+  "user": {
+    "id": "5c9d2e3f-8a4b-4c0d-9e2f-3a4b5c6d7e8f",
+    "auth_provider": "email",
+    "email": "pessoa@example.com",
+    "display_name": "Ana",
+    "email_verified": true,
+    "timezone": "America/Sao_Paulo",
+    "city": null,
+    "created_at": "2026-11-30T02:14:50Z",
+    "deleted_at": null,
+    "deletion_scheduled_for": null,
+    "has_required_consents": true,
+    "consents": [
+      {
+        "id": "8a91c0d1-4f5a-4b6c-9d8e-1f2a3b4c5d6e",
+        "document": "terms_privacy",
+        "version": "1.0",
+        "accepted_at": "2026-11-30T02:15:10Z"
+      },
+      {
+        "id": "9b02d1e2-5a6b-4c7d-8e9f-2a3b4c5d6e7f",
+        "document": "hydration_data",
+        "version": "1.0",
+        "accepted_at": "2026-11-30T02:15:10Z"
+      }
+    ]
+  }
+}
+```
+
+**Erros:** `INVALID_CREDENTIALS` (`401`), `ACCOUNT_DELETED` (`403`), `RATE_LIMITED` (`429`), `VALIDATION_ERROR` (`422`).
+
+```json
+{
+  "code": "ACCOUNT_DELETED",
+  "message": "This account has been permanently deleted."
+}
+```
+
+---
+
+### `POST /v1/auth/refresh`
+
+Rotaciona o `refresh_token` e emite um novo par de tokens (`RefreshTokenRequest` → `TokenPairResponse`). O refresh token anterior é revogado.
+
+**Request:**
+
+```json
+{
+  "refresh_token": "rt_01JDX9T2U5V8W1X4Y7Z0A3B6C9"
+}
+```
+
+**Response (`200 OK`):**
+
+```json
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "refresh_token": "rt_01JDXA0B3C6D9E2F5G8H1J4K7L",
+  "token_type": "bearer",
+  "expires_in": 1800
+}
+```
+
+**Erros:** `INVALID_REFRESH_TOKEN` (`401`), `ACCOUNT_DELETED` (`403`), `RATE_LIMITED` (`429`), `VALIDATION_ERROR` (`422`).
+
+```json
+{
+  "code": "INVALID_REFRESH_TOKEN",
+  "message": "Invalid, expired, or revoked refresh token."
+}
+```
+
+---
+
+### `POST /v1/auth/logout`
+
+Revoga o `refresh_token` informado de forma idempotente (`LogoutRequest` → `LogoutResponse`). Se o token existir e ainda estiver ativo, é marcado como revogado; se não existir ou já tiver sido revogado, retorna `200 OK` com `{ "revoked": true }`.
+
+**Request:**
+
+```json
+{
+  "refresh_token": "rt_01JDXA0B3C6D9E2F5G8H1J4K7L"
+}
+```
+
+**Response (`200 OK`):**
+
+```json
+{
+  "revoked": true
+}
+```
+
+**Erros:** `VALIDATION_ERROR` (`422`).
+
+---
+
+### `GET /v1/me`
+
+Retorna o perfil da conta autenticada e o status dos consentimentos LGPD (`AccountProfileResponse`). Requer header `Authorization: Bearer <access_token>`.
+
+**Response (`200 OK`):**
+
+```json
+{
+  "id": "5c9d2e3f-8a4b-4c0d-9e2f-3a4b5c6d7e8f",
+  "auth_provider": "email",
+  "email": "pessoa@example.com",
+  "display_name": "Ana",
+  "email_verified": true,
+  "timezone": "America/Sao_Paulo",
+  "city": null,
+  "created_at": "2026-11-30T02:14:50Z",
+  "deleted_at": null,
+  "deletion_scheduled_for": null,
+  "has_required_consents": true,
+  "consents": [
+    {
+      "id": "8a91c0d1-4f5a-4b6c-9d8e-1f2a3b4c5d6e",
+      "document": "terms_privacy",
+      "version": "1.0",
+      "accepted_at": "2026-11-30T02:15:10Z"
+    },
+    {
+      "id": "9b02d1e2-5a6b-4c7d-8e9f-2a3b4c5d6e7f",
+      "document": "hydration_data",
+      "version": "1.0",
+      "accepted_at": "2026-11-30T02:15:10Z"
+    }
+  ]
+}
+```
+
+**Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`).
+
+```json
+{
+  "code": "UNAUTHORIZED",
+  "message": "Authentication credentials were missing or invalid."
+}
+```
+
+---
+
+### `POST /v1/consents`
+
+Registra o aceite separado de Termos de Uso e Política de Privacidade (`terms_privacy`) e de dados de hidratação (`hydration_data`), gravando documento, versão e data (`ConsentSubmitRequest` → `ConsentListResponse`). Requer Bearer JWT.
+
+**Request:**
+
+```json
+{
+  "consents": [
+    {
+      "document": "terms_privacy",
+      "version": "1.0"
+    },
+    {
+      "document": "hydration_data",
+      "version": "1.0"
+    }
+  ]
+}
+```
+
+**Response (`200 OK`):**
+
+```json
+{
+  "has_required_consents": true,
+  "consents": [
+    {
+      "id": "8a91c0d1-4f5a-4b6c-9d8e-1f2a3b4c5d6e",
+      "document": "terms_privacy",
+      "version": "1.0",
+      "accepted_at": "2026-11-30T02:15:10Z"
+    },
+    {
+      "id": "9b02d1e2-5a6b-4c7d-8e9f-2a3b4c5d6e7f",
+      "document": "hydration_data",
+      "version": "1.0",
+      "accepted_at": "2026-11-30T02:15:10Z"
+    }
+  ]
+}
+```
+
+> **Observação:** Endpoints de produto (como pet e registros de água nas fases seguintes) retornam `MISSING_REQUIRED_CONSENTS` (`403`) enquanto `has_required_consents` for `false`.
+
+**Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`), `VALIDATION_ERROR` (`422`).
+
+---
+
+### `GET /v1/me/export`
+
+Exporta todos os dados do usuário em JSON (`AccountExportResponse`). Sempre gratuito em todos os planos (`RF-04`, `RNF-10`). Requer Bearer JWT. Na Fase 1, módulos futuros aparecem como `null` (`pet`) ou listas vazias (`[]`).
+
+**Response (`200 OK`):**
+
+```json
+{
+  "exported_at": "2026-11-30T02:16:00Z",
+  "account": {
+    "id": "5c9d2e3f-8a4b-4c0d-9e2f-3a4b5c6d7e8f",
+    "auth_provider": "email",
+    "email": "pessoa@example.com",
+    "display_name": "Ana",
+    "email_verified": true,
+    "timezone": "America/Sao_Paulo",
+    "city": null,
+    "created_at": "2026-11-30T02:14:50Z",
+    "deleted_at": null,
+    "deletion_scheduled_for": null
+  },
+  "consents": [
+    {
+      "id": "8a91c0d1-4f5a-4b6c-9d8e-1f2a3b4c5d6e",
+      "document": "terms_privacy",
+      "version": "1.0",
+      "accepted_at": "2026-11-30T02:15:10Z"
+    },
+    {
+      "id": "9b02d1e2-5a6b-4c7d-8e9f-2a3b4c5d6e7f",
+      "document": "hydration_data",
+      "version": "1.0",
+      "accepted_at": "2026-11-30T02:15:10Z"
+    }
+  ],
+  "pet": null,
+  "water_logs": [],
+  "daily_goals": [],
+  "container_presets": [],
+  "reminders": [],
+  "points_events": []
+}
+```
+
+**Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`).
+
+---
+
+### `DELETE /v1/me`
+
+Marca a conta para exclusão definitiva após 30 dias (`AccountDeletionResponse`), revoga os refresh tokens ativos e permite cancelar entrando novamente dentro da janela de 30 dias (`RF-04`, `RNF-10`). Requer Bearer JWT.
+
+**Response (`200 OK`):**
+
+```json
+{
+  "deleted_at": "2026-11-30T02:20:00Z",
+  "deletion_scheduled_for": "2026-12-30T02:20:00Z",
+  "grace_period_days": 30
+}
+```
+
+**Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`).
 
 ## Pet
 
@@ -73,6 +587,6 @@ Erros: `FUTURE_DATE`, `RETRO_LIMIT` (mais antigo que ontem), `RATE_LIMITED`.
 | `GET /v1/subscription` | Plano atual validado no servidor | RF-80 |
 | `POST /v1/subscription/checkout` · `/restore` | Checkout web ou restaurar | RF-80, RF-81 |
 | `POST /v1/webhooks/{provider}` | Eventos do provedor de pagamento, idempotentes | RNF-24 |
-| `POST /v1/pet/pause` · `DELETE /v1/pet/pause` | Pausa de 1, 3 ou 7 dias; erro `PREMIUM_REQUIRED` | RF-15 |
+| `POST /v1/pet/pause` · `DELETE /v1/pet/pause` | Pausa de 1, 3 ou 7 dias sem perder vidas; erro `PREMIUM_REQUIRED` | RF-15 |
 | `GET /v1/dashboard?month=` | Sequência, recorde, calendário, períodos | RF-51 a RF-53 |
 | `PUT /v1/me/city` | Cidade para o clima | RF-47 |
