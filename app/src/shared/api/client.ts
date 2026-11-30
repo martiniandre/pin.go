@@ -11,10 +11,13 @@ import type {
   ApiErrorCode,
   ApiErrorPayload,
   AuthSessionResponse,
+  CheckoutRequest,
+  CityUpdateRequest,
   ConsentListResponse,
   ConsentSubmitRequest,
   ContainerPresetsResponse,
   ContainerPresetsUpdateRequest,
+  DashboardResponse,
   EmailLoginRequest,
   EmailSignupRequest,
   EmailVerifyRequest,
@@ -25,6 +28,8 @@ import type {
   LogoutRequest,
   LogoutResponse,
   OAuthLoginRequest,
+  PausePetRequest,
+  PetCosmeticsUpdateRequest,
   PetEventsAckRequest,
   PetResponse,
   PetUpdateRequest,
@@ -34,6 +39,8 @@ import type {
   RefreshTokenRequest,
   ReminderSettingsResponse,
   ReminderSettingsUpdateRequest,
+  RestoreSubscriptionRequest,
+  SubscriptionResponse,
   TokenPairResponse,
   WaterLogCreateRequest,
   WaterLogCreateResponse,
@@ -141,6 +148,15 @@ export interface AccountApiClient {
   updateReminders(request: ReminderSettingsUpdateRequest): Promise<ReminderSettingsResponse>;
   registerPushToken(request: PushTokenRegisterRequest): Promise<PushTokenResponse>;
   deletePushToken(token: string): Promise<PushTokenDeleteResponse>;
+  getSubscription(): Promise<SubscriptionResponse>;
+  checkoutSubscription(request: CheckoutRequest): Promise<SubscriptionResponse>;
+  restoreSubscription(request: RestoreSubscriptionRequest): Promise<SubscriptionResponse>;
+  cancelSubscription(): Promise<SubscriptionResponse>;
+  pausePet(request: PausePetRequest): Promise<PetResponse>;
+  unpausePet(): Promise<PetResponse>;
+  updatePetCosmetics(request: PetCosmeticsUpdateRequest): Promise<PetResponse>;
+  updateCity(request: CityUpdateRequest): Promise<AccountProfileResponse>;
+  getDashboard(month?: string): Promise<DashboardResponse>;
 }
 
 export type AppApiClient = AccountApiClient;
@@ -441,6 +457,83 @@ export class HttpAccountApiClient implements AccountApiClient {
     return this.request<PushTokenDeleteResponse>({
       method: 'DELETE',
       path: `/v1/push-tokens/${encodeURIComponent(token)}`,
+      requiresAuth: true,
+    });
+  }
+
+  getSubscription(): Promise<SubscriptionResponse> {
+    return this.request<SubscriptionResponse>({
+      method: 'GET',
+      path: '/v1/subscription',
+      requiresAuth: true,
+    });
+  }
+
+  checkoutSubscription(request: CheckoutRequest): Promise<SubscriptionResponse> {
+    return this.request<SubscriptionResponse>({
+      method: 'POST',
+      path: '/v1/subscription/checkout',
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
+  restoreSubscription(request: RestoreSubscriptionRequest): Promise<SubscriptionResponse> {
+    return this.request<SubscriptionResponse>({
+      method: 'POST',
+      path: '/v1/subscription/restore',
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
+  cancelSubscription(): Promise<SubscriptionResponse> {
+    return this.request<SubscriptionResponse>({
+      method: 'POST',
+      path: '/v1/subscription/cancel',
+      requiresAuth: true,
+    });
+  }
+
+  pausePet(request: PausePetRequest): Promise<PetResponse> {
+    return this.request<PetResponse>({
+      method: 'POST',
+      path: '/v1/pet/pause',
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
+  unpausePet(): Promise<PetResponse> {
+    return this.request<PetResponse>({
+      method: 'DELETE',
+      path: '/v1/pet/pause',
+      requiresAuth: true,
+    });
+  }
+
+  updatePetCosmetics(request: PetCosmeticsUpdateRequest): Promise<PetResponse> {
+    return this.request<PetResponse>({
+      method: 'PATCH',
+      path: '/v1/pet/cosmetics',
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
+  updateCity(request: CityUpdateRequest): Promise<AccountProfileResponse> {
+    return this.request<AccountProfileResponse>({
+      method: 'PUT',
+      path: '/v1/me/city',
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
+  getDashboard(month?: string): Promise<DashboardResponse> {
+    return this.request<DashboardResponse>({
+      method: 'GET',
+      path: month ? `/v1/dashboard?month=${encodeURIComponent(month)}` : '/v1/dashboard',
       requiresAuth: true,
     });
   }

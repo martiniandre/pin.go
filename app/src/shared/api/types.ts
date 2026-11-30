@@ -298,6 +298,70 @@ export interface AccountProfileUpdateRequest {
   display_name?: string;
 }
 
+export type SubscriptionPlan = 'free' | 'monthly' | 'annual';
+export type CheckoutPlan = 'monthly' | 'annual';
+export type SubscriptionStatus = 'active' | 'canceled' | 'expired';
+export type PaymentProviderName = 'apple' | 'google' | 'stripe' | 'fake';
+
+export interface SubscriptionResponse {
+  plan: SubscriptionPlan;
+  status: SubscriptionStatus;
+  is_premium: boolean;
+  provider: PaymentProviderName;
+  expires_at: string | null;
+}
+
+export interface CheckoutRequest {
+  plan: CheckoutPlan;
+  provider?: PaymentProviderName;
+}
+
+export interface RestoreSubscriptionRequest {
+  provider?: PaymentProviderName;
+  receipt_token: string;
+}
+
+export interface PausePetRequest {
+  days: 1 | 3 | 7;
+}
+
+export type PetScene = 'default' | 'beach' | 'forest' | 'night';
+export type PetAccessory = 'none' | 'sunglasses' | 'hat' | 'scarf';
+
+export interface PetCosmeticsUpdateRequest {
+  scene?: PetScene;
+  accessory?: PetAccessory;
+}
+
+export interface CityUpdateRequest {
+  city: string | null;
+}
+
+export interface DashboardCalendarDay {
+  day: number;
+  date: string;
+  status: 'logged' | 'missed' | 'future';
+}
+
+export interface DashboardPeriodStat {
+  period: 'morning' | 'lunch' | 'afternoon' | 'evening';
+  percentage: number;
+}
+
+export interface DashboardResponse {
+  month: string;
+  current_streak: number;
+  best_streak: number;
+  logged_days_in_month: number;
+  elapsed_days_in_month: number;
+  previous_month_delta: number;
+  has_enough_data: boolean;
+  calendar_days: DashboardCalendarDay[];
+  periods: DashboardPeriodStat[];
+  weakest_period: 'morning' | 'lunch' | 'afternoon' | 'evening' | null;
+  weakest_weekday: number | null;
+}
+
 export type ApiErrorCode =
   | 'INVALID_CREDENTIALS'
   | 'EMAIL_ALREADY_EXISTS'

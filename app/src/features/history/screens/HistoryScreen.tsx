@@ -29,6 +29,8 @@ export const HISTORY_UNDO_TOAST_DURATION_MS = 5000;
 
 export interface HistoryScreenProps {
   onNavigateToHome?: () => void;
+  onNavigateToDashboard?: () => void;
+  onNavigateToPaywall?: () => void;
 }
 
 type HistoryPeriodTab = '7d' | '30d';
@@ -59,7 +61,11 @@ function renderLogIcon(log: WaterLogItem) {
 /**
  * Screen 10 (Histórico): faithful to History.html with 7-day chart, locked 30+ day tab, today log deletion, and 5s Undo (RF-22, RF-50).
  */
-export function HistoryScreen({ onNavigateToHome }: HistoryScreenProps = {}) {
+export function HistoryScreen({
+  onNavigateToHome,
+  onNavigateToDashboard,
+  onNavigateToPaywall,
+}: HistoryScreenProps = {}) {
   const { t, i18n } = useTranslation();
 
   const [activeTab, setActiveTab] = useState<HistoryPeriodTab>('7d');
@@ -227,7 +233,13 @@ export function HistoryScreen({ onNavigateToHome }: HistoryScreenProps = {}) {
           <Pressable
             accessibilityRole="tab"
             accessibilityState={{ selected: activeTab === '30d' }}
-            onPress={() => setActiveTab('30d')}
+            onPress={() => {
+              if (onNavigateToDashboard) {
+                onNavigateToDashboard();
+              } else {
+                setActiveTab('30d');
+              }
+            }}
             style={[
               styles.segmentTab,
               activeTab === '30d' ? styles.segmentTabActive : undefined,
@@ -257,6 +269,15 @@ export function HistoryScreen({ onNavigateToHome }: HistoryScreenProps = {}) {
               {t('history.premiumTitle')}
             </Text>
             <Text style={styles.premiumBody}>{t('history.premiumBody')}</Text>
+            {onNavigateToPaywall ? (
+              <Button
+                variant="primary"
+                fullWidth
+                label={t('premium.paywall.subscribeButton')}
+                onPress={onNavigateToPaywall}
+                testID="history-premium-subscribe-button"
+              />
+            ) : null}
             <Button
               variant="secondary"
               fullWidth

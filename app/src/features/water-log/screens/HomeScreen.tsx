@@ -58,6 +58,7 @@ export interface HomeScreenProps {
   wokenUpFromFaint?: boolean;
   onNavigateToLifeLost?: () => void;
   onNavigateToFainted?: () => void;
+  onNavigateToPause?: () => void;
 }
 
 /**
@@ -67,6 +68,7 @@ export function HomeScreen({
   wokenUpFromFaint = false,
   onNavigateToLifeLost,
   onNavigateToFainted,
+  onNavigateToPause,
 }: HomeScreenProps = {}) {
   const { t, i18n } = useTranslation();
   const { status, user, reactivationCanceled, dismissReactivationNotice } = useAuth();
@@ -440,7 +442,13 @@ export function HomeScreen({
           <IconButton
             accessibilityLabel={t('home.pauseButtonLabel', { name: pet.name })}
             icon={<PauseIcon />}
-            onPress={() => setPauseNoticeVisible((prev) => !prev)}
+            onPress={() => {
+              if (onNavigateToPause) {
+                onNavigateToPause();
+              } else {
+                setPauseNoticeVisible((prev) => !prev);
+              }
+            }}
             testID="home-pause-button"
           />
         </View>

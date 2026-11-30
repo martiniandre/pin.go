@@ -38,6 +38,10 @@ export default function RootLayout() {
         <Stack.Screen name="life-lost" />
         <Stack.Screen name="fainted" />
         <Stack.Screen name="delete-account" />
+        <Stack.Screen name="paywall" />
+        <Stack.Screen name="premium-active" />
+        <Stack.Screen name="dashboard" />
+        <Stack.Screen name="pause" />
       </Stack>
     </AppProviders>
   );

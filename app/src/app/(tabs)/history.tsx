@@ -11,6 +11,12 @@ export default function HistoryTabRoute() {
       onNavigateToHome={() => {
         router.replace('/(tabs)/home');
       }}
+      onNavigateToDashboard={() => {
+        router.push('/dashboard');
+      }}
+      onNavigateToPaywall={() => {
+        router.push('/paywall');
+      }}
     />
   );
 }

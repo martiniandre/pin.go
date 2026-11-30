@@ -6,4 +6,6 @@ export const SHARED_QUERY_KEYS = {
   historyRoot: ['history'] as const,
   history: (days: number) => ['history', days] as const,
   wakeUpNotice: ['pet', 'wake-up-notice'] as const,
+  subscription: ['subscription'] as const,
+  dashboard: (month?: string) => ['dashboard', month ?? 'current'] as const,
 };

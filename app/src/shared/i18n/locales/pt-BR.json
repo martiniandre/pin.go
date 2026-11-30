@@ -426,6 +426,81 @@
     "shareMessage": "{{name}} está com {{streak}} dias seguidos de registros no pin.go!",
     "shareButton": "Compartilhar cartão"
   },
+  "premium": {
+    "features": {
+      "smartTitle": "Lembretes inteligentes",
+      "smartBody": "Mais avisos em dias quentes e adaptados ao horário em que você costuma registrar.",
+      "pauseTitle": "Pausar o pet",
+      "pauseBody": "Viajou ou precisa descansar? Pause por 1, 3 ou 7 dias sem perder vidas nem sequência.",
+      "dashboardTitle": "Painel de constância",
+      "dashboardBody": "Veja 30 dias e mais, calendário mensal e os períodos em que você registra com mais facilidade.",
+      "cosmeticsTitle": "Visuais do pet",
+      "cosmeticsBody": "Novos cenários e acessórios puramente estéticos para deixar sua gota do seu jeito."
+    },
+    "paywall": {
+      "title": "pin.go Premium",
+      "subtitle": "Recursos extras para acompanhar sua rotina com ainda mais calma.",
+      "planGroupLabel": "Escolha o plano",
+      "annualTitle": "Plano anual",
+      "annualHint": "Economia no ano · cancele quando quiser",
+      "annualPrice": "R$ 99,90/ano",
+      "monthlyTitle": "Plano mensal",
+      "monthlyHint": "Renovação mensal · cancele quando quiser",
+      "monthlyPrice": "R$ 12,90/mês",
+      "subscribeButton": "Assinar Premium",
+      "guarantee": "Manter seu pet vivo é sempre grátis. Se cancelar, você mantém o pet, pontos e histórico.",
+      "restoreButton": "Restaurar compra",
+      "notNowButton": "Agora não"
+    },
+    "active": {
+      "title": "Premium ativo",
+      "subtitle": "Tudo pronto para cuidar do {{name}} com os recursos extras.",
+      "item1": "Lembretes inteligentes liberados",
+      "item2": "Pausa de 1, 3 ou 7 dias disponível",
+      "item3": "Painel de constância e visuais liberados",
+      "chooseCityButton": "Escolher cidade para o clima",
+      "goHomeButton": "Ir para o Início",
+      "cityModalTitle": "Sua cidade",
+      "cityModalHint": "Guardamos apenas o nome da cidade para saber quando está quente. Nunca salvamos sua localização exata.",
+      "cityInputLabel": "Cidade",
+      "cityPlaceholder": "Ex: São Paulo"
+    },
+    "dashboard": {
+      "title": "Painel de constância",
+      "daysValue": "{{count}} dias",
+      "currentStreak": "Sequência atual",
+      "bestStreak": "Melhor sequência",
+      "monthRatio": "{{logged}} de {{elapsed}}",
+      "loggedDays": "Dias com registro no mês",
+      "vsPreviousMonth": "Em relação ao mês anterior",
+      "dayStatus": {
+        "logged": "Dia {{day}}: com registro",
+        "missed": "Dia {{day}}: sem registro",
+        "future": "Dia {{day}}: futuro"
+      },
+      "periodsTitle": "Registros por período",
+      "notEnoughData": "Registre em pelo menos 3 dias para liberar a análise por período.",
+      "period": {
+        "morning": "Manhã",
+        "lunch": "Almoço",
+        "afternoon": "Tarde",
+        "evening": "Noite"
+      },
+      "weakestHint": "Você costuma registrar menos no período da {{period}}. Um lembrete gentil nesse horário pode ajudar.",
+      "shareTitle": "Minha constância no pin.go",
+      "shareMessage": "Estou com {{streak}} dias seguidos (melhor sequência: {{best}}) e {{logged}} dias com registro neste mês no pin.go!",
+      "shareButton": "Compartilhar resumo"
+    },
+    "pause": {
+      "title": "Pausar {{name}}",
+      "description": "Enquanto {{name}} descansa, nenhuma vida é perdida e os lembretes ficam quietos.",
+      "durationLabel": "Por quantos dias?",
+      "daysOption": "{{count}}d",
+      "returnHint": "Volta automaticamente em {{date}}.",
+      "submitButton": "Pausar por {{count}} dias",
+      "resumeButton": "Encerrar pausa agora"
+    }
+  },
   "deleteAccount": {
     "title": "Excluir conta",
     "description": "Ao excluir, apagamos sua conta, o Pingo, os pontos, os registros de água e os lembretes.",

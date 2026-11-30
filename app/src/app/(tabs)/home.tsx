@@ -14,6 +14,9 @@ export default function HomeTabRoute() {
       onNavigateToFainted={() => {
         router.replace('/fainted');
       }}
+      onNavigateToPause={() => {
+        router.push('/pause');
+      }}
     />
   );
 }

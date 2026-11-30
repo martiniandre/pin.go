@@ -20,12 +20,13 @@ import {
 
 export interface LifeLostScreenProps {
   onNavigateToHome?: () => void;
+  onNavigateToPause?: () => void;
 }
 
 /**
  * Screen 12 (Perdeu uma vida): faithful to LifeLost.html with guilt-free recovery CTA, protected points chip, and event ack (RF-12).
  */
-export function LifeLostScreen({ onNavigateToHome }: LifeLostScreenProps) {
+export function LifeLostScreen({ onNavigateToHome, onNavigateToPause }: LifeLostScreenProps) {
   const { t } = useTranslation();
   const petQuery = usePetProfileQuery();
   const containersQuery = usePetContainersQuery();
@@ -192,7 +193,13 @@ export function LifeLostScreen({ onNavigateToHome }: LifeLostScreenProps) {
             label={t('lifeLost.pauseCta')}
             leftIcon={<PauseActionIcon color={theme.colors.foreground} />}
             disabled={isBusy}
-            onPress={() => setPauseNoticeVisible(true)}
+            onPress={() => {
+              if (onNavigateToPause) {
+                onNavigateToPause();
+              } else {
+                setPauseNoticeVisible(true);
+              }
+            }}
             testID="life-lost-pause-button"
           />
 

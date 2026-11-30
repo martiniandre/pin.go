@@ -11,6 +11,12 @@ export default function ProfileTabRoute() {
       onNavigateToReminders={() => {
         router.push('/reminders');
       }}
+      onNavigateToPause={() => {
+        router.push('/pause');
+      }}
+      onNavigateToPaywall={() => {
+        router.push('/paywall');
+      }}
       onNavigateToDeleteAccount={() => {
         router.push('/delete-account');
       }}

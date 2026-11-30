@@ -135,6 +135,7 @@ export const sizes = {
   tabItemMinWidth: 72,
   tabBarHeight: 84,
   skeletonCardHeight: 96,
+  petPreviewSize: 110,
   petSafetySize: 120,
   petSetupSize: 140,
   chartBarMaxHeight: 140,

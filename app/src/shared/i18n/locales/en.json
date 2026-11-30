@@ -426,6 +426,81 @@
     "shareMessage": "{{name}} has a {{streak}}-day logging streak on pin.go!",
     "shareButton": "Share card"
   },
+  "premium": {
+    "features": {
+      "smartTitle": "Smart reminders",
+      "smartBody": "Extra reminders on warm days, matched to the times you usually log water.",
+      "pauseTitle": "Pause your pet",
+      "pauseBody": "Traveling or resting? Pause for 1, 3, or 7 days without losing lives or your streak.",
+      "dashboardTitle": "Consistency dashboard",
+      "dashboardBody": "Track 30 days and beyond, monthly calendar, and the times of day you log most easily.",
+      "cosmeticsTitle": "Pet looks",
+      "cosmeticsBody": "Purely aesthetic scenes and accessories to personalize your water drop."
+    },
+    "paywall": {
+      "title": "pin.go Premium",
+      "subtitle": "Extra tools to keep your daily water habit calm and flexible.",
+      "planGroupLabel": "Choose a plan",
+      "annualTitle": "Annual plan",
+      "annualHint": "Yearly savings · cancel anytime",
+      "annualPrice": "R$ 99,90/year",
+      "monthlyTitle": "Monthly plan",
+      "monthlyHint": "Monthly billing · cancel anytime",
+      "monthlyPrice": "R$ 12,90/month",
+      "subscribeButton": "Subscribe to Premium",
+      "guarantee": "Keeping your pet alive is always free. If you cancel, you keep your pet, points, and history.",
+      "restoreButton": "Restore purchase",
+      "notNowButton": "Not now"
+    },
+    "active": {
+      "title": "Premium is active",
+      "subtitle": "You are all set to care for {{name}} with your extra tools.",
+      "item1": "Smart reminders unlocked",
+      "item2": "1, 3, or 7-day pause available",
+      "item3": "Consistency dashboard and looks unlocked",
+      "chooseCityButton": "Choose city for weather",
+      "goHomeButton": "Go to Home",
+      "cityModalTitle": "Your city",
+      "cityModalHint": "We only store your city name to adjust reminders on warm days. We never store exact coordinates.",
+      "cityInputLabel": "City",
+      "cityPlaceholder": "e.g. São Paulo"
+    },
+    "dashboard": {
+      "title": "Consistency dashboard",
+      "daysValue": "{{count}} days",
+      "currentStreak": "Current streak",
+      "bestStreak": "Best streak",
+      "monthRatio": "{{logged}} of {{elapsed}}",
+      "loggedDays": "Logged days this month",
+      "vsPreviousMonth": "Vs previous month",
+      "dayStatus": {
+        "logged": "Day {{day}}: logged",
+        "missed": "Day {{day}}: missed",
+        "future": "Day {{day}}: upcoming"
+      },
+      "periodsTitle": "Logs by period",
+      "notEnoughData": "Log on at least 3 days to unlock period insights.",
+      "period": {
+        "morning": "Morning",
+        "lunch": "Lunch",
+        "afternoon": "Afternoon",
+        "evening": "Evening"
+      },
+      "weakestHint": "You tend to log less during {{period}}. A gentle reminder around then may help.",
+      "shareTitle": "My pin.go consistency",
+      "shareMessage": "I am on a {{streak}}-day streak (best: {{best}}) with {{logged}} logged days this month on pin.go!",
+      "shareButton": "Share summary"
+    },
+    "pause": {
+      "title": "Pause {{name}}",
+      "description": "While {{name}} rests, no lives are lost and reminders stay quiet.",
+      "durationLabel": "For how many days?",
+      "daysOption": "{{count}}d",
+      "returnHint": "Resumes automatically on {{date}}.",
+      "submitButton": "Pause for {{count}} days",
+      "resumeButton": "Resume now"
+    }
+  },
   "deleteAccount": {
     "title": "Delete account",
     "description": "When you delete, we erase your account, Pingo, points, water logs, and reminders.",

@@ -28,6 +28,9 @@ export default function LifeLostRoute() {
       onNavigateToHome={() => {
         router.replace('/(tabs)/home');
       }}
+      onNavigateToPause={() => {
+        router.push('/pause');
+      }}
     />
   );
 }

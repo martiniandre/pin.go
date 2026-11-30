@@ -5,12 +5,15 @@ import type {
   AccountProfileResponse,
   AccountProfileUpdateRequest,
   AuthSessionResponse,
+  CheckoutRequest,
+  CityUpdateRequest,
   ConsentListResponse,
   ConsentRecord,
   ConsentSubmitRequest,
   ContainerPresetItem,
   ContainerPresetsResponse,
   ContainerPresetsUpdateRequest,
+  DashboardResponse,
   EmailLoginRequest,
   EmailSignupRequest,
   EmailVerifyRequest,
@@ -22,6 +25,8 @@ import type {
   LogoutRequest,
   LogoutResponse,
   OAuthLoginRequest,
+  PausePetRequest,
+  PetCosmeticsUpdateRequest,
   PetEvent,
   PetEventsAckRequest,
   PetResponse,
@@ -32,6 +37,8 @@ import type {
   RefreshTokenRequest,
   ReminderSettingsResponse,
   ReminderSettingsUpdateRequest,
+  RestoreSubscriptionRequest,
+  SubscriptionResponse,
   TokenPairResponse,
   WaterLogCreateRequest,
   WaterLogCreateResponse,
@@ -933,5 +940,127 @@ export class FakeAccountApiClient implements AccountApiClient {
     const before = this.pushTokens.length;
     this.pushTokens = this.pushTokens.filter((item) => item.token !== token);
     return { deleted: this.pushTokens.length < before };
+  }
+
+  private subscription: SubscriptionResponse = {
+    plan: 'free',
+    status: 'expired',
+    is_premium: false,
+    provider: 'fake',
+    expires_at: null,
+  };
+
+  async getSubscription(): Promise<SubscriptionResponse> {
+    this.calls.push({ method: 'getSubscription' });
+    await this.maybeDelayOrThrow();
+    return this.subscription;
+  }
+
+  async checkoutSubscription(request: CheckoutRequest): Promise<SubscriptionResponse> {
+    this.calls.push({ method: 'checkoutSubscription', payload: request });
+    await this.maybeDelayOrThrow();
+    this.subscription = {
+      plan: request.plan,
+      status: 'active',
+      is_premium: true,
+      provider: request.provider ?? 'apple',
+      expires_at: new Date(Date.now() + 365 * 86_400_000).toISOString(),
+    };
+    return this.subscription;
+  }
+
+  async restoreSubscription(request: RestoreSubscriptionRequest): Promise<SubscriptionResponse> {
+    this.calls.push({ method: 'restoreSubscription', payload: request });
+    await this.maybeDelayOrThrow();
+    this.subscription = {
+      plan: 'annual',
+      status: 'active',
+      is_premium: true,
+      provider: request.provider ?? 'apple',
+      expires_at: new Date(Date.now() + 365 * 86_400_000).toISOString(),
+    };
+    return this.subscription;
+  }
+
+  async cancelSubscription(): Promise<SubscriptionResponse> {
+    this.calls.push({ method: 'cancelSubscription' });
+    await this.maybeDelayOrThrow();
+    this.subscription = {
+      ...this.subscription,
+      plan: 'free',
+      status: 'canceled',
+      is_premium: false,
+    };
+    if (this.reminders.kind === 'smart') {
+      this.reminders = { ...this.reminders, kind: 'fixed' };
+    }
+    return this.subscription;
+  }
+
+  async pausePet(request: PausePetRequest): Promise<PetResponse> {
+    this.calls.push({ method: 'pausePet', payload: request });
+    await this.maybeDelayOrThrow();
+    if (!this.subscription.is_premium) {
+      throw new ApiError(403, 'PREMIUM_REQUIRED', 'Premium required.');
+    }
+    const until = new Date(Date.now() + request.days * 86_400_000).toISOString().slice(0, 10);
+    this.pet = { ...this.pet, state: 'paused', pause_until: until };
+    return this.pet;
+  }
+
+  async unpausePet(): Promise<PetResponse> {
+    this.calls.push({ method: 'unpausePet' });
+    await this.maybeDelayOrThrow();
+    this.pet = { ...this.pet, state: 'happy', pause_until: null };
+    return this.pet;
+  }
+
+  async updatePetCosmetics(request: PetCosmeticsUpdateRequest): Promise<PetResponse> {
+    this.calls.push({ method: 'updatePetCosmetics', payload: request });
+    await this.maybeDelayOrThrow();
+    if (!this.subscription.is_premium) {
+      throw new ApiError(403, 'PREMIUM_REQUIRED', 'Premium required.');
+    }
+    return this.pet;
+  }
+
+  async updateCity(request: CityUpdateRequest): Promise<AccountProfileResponse> {
+    this.calls.push({ method: 'updateCity', payload: request });
+    await this.maybeDelayOrThrow();
+    if (!this.user) {
+      throw new ApiError(401, 'UNAUTHORIZED', 'Not signed in.');
+    }
+    this.user = { ...this.user, city: request.city };
+    return this.user;
+  }
+
+  async getDashboard(month?: string): Promise<DashboardResponse> {
+    this.calls.push({ method: 'getDashboard', payload: month });
+    await this.maybeDelayOrThrow();
+    if (!this.subscription.is_premium) {
+      throw new ApiError(403, 'PREMIUM_REQUIRED', 'Premium required.');
+    }
+    return {
+      month: month ?? '2026-11',
+      current_streak: this.pet.streak,
+      best_streak: Math.max(this.pet.streak, 7),
+      logged_days_in_month: 22,
+      elapsed_days_in_month: 26,
+      previous_month_delta: 4,
+      has_enough_data: true,
+      calendar_days: Array.from({ length: 30 }, (_, idx) => ({
+        day: idx + 1,
+        date: `2026-11-${String(idx + 1).padStart(2, '0')}`,
+        status: idx >= 26 ? 'future' : idx % 6 === 2 ? 'missed' : 'logged',
+      })),
+      periods: [
+        { period: 'morning', percentage: 92 },
+        { period: 'lunch', percentage: 80 },
+        { period: 'afternoon', percentage: 38 },
+        { period: 'evening', percentage: 70 },
+      ],
+      weakest_period: 'afternoon',
+      weakest_weekday: 5,
+    };
   }
 }

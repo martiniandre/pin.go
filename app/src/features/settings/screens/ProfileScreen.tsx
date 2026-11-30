@@ -37,6 +37,8 @@ import { formatTimezoneLabel, getUserInitial } from '../utils/formatters';
 
 export interface ProfileScreenProps {
   onNavigateToReminders?: () => void;
+  onNavigateToPause?: () => void;
+  onNavigateToPaywall?: () => void;
   onNavigateToDeleteAccount?: () => void;
   onSignedOut?: () => void;
 }
@@ -53,6 +55,8 @@ interface FeedbackState {
  */
 export function ProfileScreen({
   onNavigateToReminders,
+  onNavigateToPause,
+  onNavigateToPaywall,
   onNavigateToDeleteAccount,
   onSignedOut,
 }: ProfileScreenProps) {
@@ -262,6 +266,7 @@ export function ProfileScreen({
             label={t('profile.premiumBadge')}
             variant="premium"
             icon={<SparkleIcon />}
+            onPress={onNavigateToPaywall}
             testID="profile-premium-chip"
           />
         </Card>
@@ -303,7 +308,13 @@ export function ProfileScreen({
                 icon={<SparkleIcon />}
               />
             }
-            onPress={() => handleUpcomingPress(t('profile.rows.pausePet'))}
+            onPress={() => {
+              if (onNavigateToPause) {
+                onNavigateToPause();
+              } else {
+                handleUpcomingPress(t('profile.rows.pausePet'));
+              }
+            }}
             testID="profile-row-pause"
           />
         </Card>

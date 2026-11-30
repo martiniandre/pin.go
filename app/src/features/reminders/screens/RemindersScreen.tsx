@@ -24,6 +24,7 @@ import { useRemindersQuery, useUpdateRemindersMutation } from '../hooks/useRemin
 
 export interface RemindersScreenProps {
   onBack?: () => void;
+  onNavigateToPaywall?: () => void;
 }
 
 const CANDIDATE_TIMES = [
@@ -153,7 +154,7 @@ function toPayload(settings: ReminderSettingsResponse): ReminderSettingsUpdateRe
 /**
  * Screen 15 (Lembretes): faithful to Reminders.html (RF-40 to RF-43).
  */
-export function RemindersScreen({ onBack }: RemindersScreenProps) {
+export function RemindersScreen({ onBack, onNavigateToPaywall }: RemindersScreenProps) {
   const { t } = useTranslation();
   const notificationPort = useNotificationPort();
   const remindersQuery = useRemindersQuery();
@@ -486,7 +487,13 @@ export function RemindersScreen({ onBack }: RemindersScreenProps) {
 
         <Pressable
           accessibilityRole="button"
-          onPress={() => setSmartNoticeVisible((prev) => !prev)}
+          onPress={() => {
+            if (onNavigateToPaywall) {
+              onNavigateToPaywall();
+            } else {
+              setSmartNoticeVisible((prev) => !prev);
+            }
+          }}
           style={styles.smartCard}
           testID="reminders-smart-card"
         >

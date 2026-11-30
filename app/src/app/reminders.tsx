@@ -32,6 +32,9 @@ export default function RemindersRoute() {
           router.replace('/(tabs)/profile');
         }
       }}
+      onNavigateToPaywall={() => {
+        router.push('/paywall');
+      }}
     />
   );
 }
