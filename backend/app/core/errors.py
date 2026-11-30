@@ -26,6 +26,9 @@ class ErrorCode(StrEnum):
     WATER_LOG_NOT_FOUND = "WATER_LOG_NOT_FOUND"
     PET_NOT_FOUND = "PET_NOT_FOUND"
 
+    # Phase 3 / Premium gating
+    PREMIUM_REQUIRED = "PREMIUM_REQUIRED"
+
 
 DEFAULT_ERROR_STATUS_CODES: dict[ErrorCode, int] = {
     ErrorCode.INVALID_CREDENTIALS: 401,
@@ -44,6 +47,7 @@ DEFAULT_ERROR_STATUS_CODES: dict[ErrorCode, int] = {
     ErrorCode.GOAL_BELOW_MIN: 422,
     ErrorCode.WATER_LOG_NOT_FOUND: 404,
     ErrorCode.PET_NOT_FOUND: 404,
+    ErrorCode.PREMIUM_REQUIRED: 403,
 }
 
 DEFAULT_ERROR_MESSAGES: dict[ErrorCode, str] = {
@@ -65,6 +69,7 @@ DEFAULT_ERROR_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.GOAL_BELOW_MIN: "Daily hydration goal is below the minimum allowed.",
     ErrorCode.WATER_LOG_NOT_FOUND: "Water log not found.",
     ErrorCode.PET_NOT_FOUND: "Pet not found.",
+    ErrorCode.PREMIUM_REQUIRED: "This feature requires an active Premium subscription.",
 }
 
 

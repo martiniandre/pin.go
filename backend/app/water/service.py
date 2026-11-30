@@ -1,3 +1,4 @@
+from collections import defaultdict
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
@@ -10,6 +11,9 @@ from app.auth.ports import RateLimiterPort
 from app.core.config import settings
 from app.core.errors import AppError, ErrorCode
 from app.core.logging import get_logger
+from app.goal.models import DailyGoal
+from app.goal.repository import GoalRepository
+from app.goal.schemas import DEFAULT_GOAL_ML
 from app.goal.service import GoalService
 from app.pet.engine import (
     compute_streak,
@@ -27,6 +31,8 @@ from app.water.schemas import (
     ContainerPresetItem,
     ContainerPresetsResponse,
     ContainerPresetsUpdateRequest,
+    HistoryDayItem,
+    HistoryResponse,
     WaterLogCreateRequest,
     WaterLogCreateResponse,
     WaterLogDeleteResponse,
@@ -298,6 +304,87 @@ class WaterService:
         return ContainerPresetsResponse(
             items=[ContainerPresetItem.model_validate(item) for item in presets]
         )
+
+    async def get_history(
+        self,
+        user: User,
+        *,
+        days: int,
+        now_utc: datetime,
+    ) -> HistoryResponse:
+        """Return chronological hydration history for the last N days (free up to 7)."""
+        if days > 7:
+            raise AppError(ErrorCode.PREMIUM_REQUIRED)
+
+        today = local_day_for(now_utc, user.timezone)
+        start_day = today - timedelta(days=days - 1)
+
+        pet, created = await self._pet_service.get_or_provision_pet(user, today, now_utc)
+        all_logs = await self._water_repo.list_all_for_user(user.id)
+        logged_days = {local_day_for(item.logged_at, user.timezone) for item in all_logs}
+        changed = self._pet_service.sync_rollover_and_streak(
+            user=user,
+            pet=pet,
+            logged_days=logged_days,
+            today=today,
+            now_utc=now_utc,
+        )
+        if created or changed:
+            await self._session.commit()
+
+        logs_by_day: dict[date, list[WaterLog]] = defaultdict(list)
+        for item in all_logs:
+            item_day = local_day_for(item.logged_at, user.timezone)
+            if start_day <= item_day <= today:
+                logs_by_day[item_day].append(item)
+
+        goals = await GoalRepository(self._session).list_for_user(user.id)
+        loss_days = set(pet.life_loss_days)
+
+        items: list[HistoryDayItem] = []
+        for offset in range(days):
+            day = start_day + timedelta(days=offset)
+            day_logs = logs_by_day.get(day, [])
+            total_ml = sum(entry.volume_ml for entry in day_logs)
+            day_goal_ml = self._resolve_goal_ml_from_history(goals, day)
+            has_log = len(day_logs) > 0
+            items.append(
+                HistoryDayItem(
+                    date=day,
+                    total_ml=total_ml,
+                    logs_count=len(day_logs),
+                    goal_ml=day_goal_ml,
+                    has_log=has_log,
+                    goal_met=total_ml >= day_goal_ml,
+                    life_lost=day.isoformat() in loss_days,
+                    is_today=day == today,
+                )
+            )
+
+        today_logs_sorted = sorted(
+            logs_by_day.get(today, []),
+            key=lambda entry: (entry.logged_at, entry.created_at),
+            reverse=True,
+        )
+        today_goal_ml = self._resolve_goal_ml_from_history(goals, today)
+        logged_days_count = sum(1 for item in items if item.has_log)
+        return HistoryResponse(
+            days=days,
+            goal_ml=today_goal_ml,
+            logged_days_count=logged_days_count,
+            items=items,
+            today_logs=[WaterLogResponse.model_validate(entry) for entry in today_logs_sorted],
+        )
+
+    @staticmethod
+    def _resolve_goal_ml_from_history(goals: Sequence[DailyGoal], target_day: date) -> int:
+        effective = DEFAULT_GOAL_ML
+        for goal in goals:
+            if goal.valid_from <= target_day:
+                effective = goal.goal_ml
+            else:
+                break
+        return effective
 
     async def _handle_existing_log(
         self,

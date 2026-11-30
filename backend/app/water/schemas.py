@@ -1,3 +1,4 @@
+from datetime import date as CalendarDate
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -127,3 +128,30 @@ class ContainerPresetsResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     items: list[ContainerPresetItem]
+
+
+class HistoryDayItem(BaseModel):
+    """Daily hydration summary item in GET /v1/history."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    date: CalendarDate
+    total_ml: int = Field(ge=0)
+    logs_count: int = Field(ge=0)
+    goal_ml: int = Field(gt=0)
+    has_log: bool
+    goal_met: bool
+    life_lost: bool
+    is_today: bool
+
+
+class HistoryResponse(BaseModel):
+    """Response body for GET /v1/history?days=7."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    days: int = Field(ge=1, le=90)
+    goal_ml: int = Field(gt=0)
+    logged_days_count: int = Field(ge=0)
+    items: list[HistoryDayItem] = Field(default_factory=list)
+    today_logs: list[WaterLogResponse] = Field(default_factory=list)

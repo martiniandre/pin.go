@@ -11,6 +11,7 @@ from app.water.dependencies import get_water_service
 from app.water.schemas import (
     ContainerPresetsResponse,
     ContainerPresetsUpdateRequest,
+    HistoryResponse,
     WaterLogCreateRequest,
     WaterLogCreateResponse,
     WaterLogDeleteResponse,
@@ -22,6 +23,7 @@ from app.water.service import WaterService
 
 water_logs_router = APIRouter(prefix="/water-logs", tags=["water"])
 containers_router = APIRouter(prefix="/containers", tags=["containers"])
+history_router = APIRouter(prefix="/history", tags=["history"])
 
 
 @water_logs_router.post(
@@ -100,3 +102,14 @@ async def update_containers(
 ) -> ContainerPresetsResponse:
     """Replace user's cup and bottle presets."""
     return await service.update_containers(current_user, payload)
+
+
+@history_router.get("", response_model=HistoryResponse)
+async def get_history(
+    current_user: Annotated[User, Depends(require_consented_user)],
+    service: Annotated[WaterService, Depends(get_water_service)],
+    clock: Annotated[ClockPort, Depends(get_clock)],
+    days: Annotated[int, Query(ge=1, le=90)] = 7,
+) -> HistoryResponse:
+    """Return daily hydration history (up to 7 days free; >7 requires Premium)."""
+    return await service.get_history(current_user, days=days, now_utc=clock.now_utc())

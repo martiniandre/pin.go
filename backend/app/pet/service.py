@@ -24,6 +24,7 @@ from app.pet.schemas import (
     PET_MAX_LIVES,
     PetColor,
     PetEvent,
+    PetEventsAckRequest,
     PetResponse,
     PetUpdateRequest,
 )
@@ -222,6 +223,48 @@ class PetService:
         await self._session.commit()
 
         logger.info("pet.updated", extra={"user_id": str(user.id)})
+        goal_ml, _ = await self._goal_service.resolve_goal_for_day(user, today)
+        return self.build_pet_response(
+            user=user,
+            pet=pet,
+            all_logs=all_logs,
+            goal_ml=goal_ml,
+            today=today,
+        )
+
+    async def ack_events(
+        self,
+        user: User,
+        payload: PetEventsAckRequest,
+        now_utc: datetime,
+    ) -> PetResponse:
+        """Remove acknowledged events from pet.pending_events and return updated pet state."""
+        today = local_day_for(now_utc, user.timezone)
+        pet, created = await self.get_or_provision_pet(user, today, now_utc)
+        all_logs = await self._list_user_logs(user.id)
+        logged_days = {local_day_for(log.logged_at, user.timezone) for log in all_logs}
+        changed = self.sync_rollover_and_streak(
+            user=user,
+            pet=pet,
+            logged_days=logged_days,
+            today=today,
+            now_utc=now_utc,
+        )
+
+        ack_set = set(payload.events)
+        remaining_events = [item for item in pet.pending_events if item not in ack_set]
+        if remaining_events != pet.pending_events:
+            pet.pending_events = remaining_events
+            pet.updated_at = now_utc
+            changed = True
+
+        if created or changed:
+            await self._session.commit()
+
+        logger.info(
+            "pet.events.acked",
+            extra={"user_id": str(user.id), "acked_count": len(ack_set)},
+        )
         goal_ml, _ = await self._goal_service.resolve_goal_for_day(user, today)
         return self.build_pet_response(
             user=user,

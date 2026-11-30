@@ -1,18 +1,21 @@
+from arq import cron
 from arq.connections import RedisSettings
 
 from app.core.config import settings
+from app.pet.jobs import run_day_rollover_job
 
 
-async def startup(ctx: dict[str, object]) -> None:
+async def startup(ctx: dict[object, object]) -> None:
     _ = ctx
 
 
-async def shutdown(ctx: dict[str, object]) -> None:
+async def shutdown(ctx: dict[object, object]) -> None:
     _ = ctx
 
 
 class WorkerSettings:
-    functions: list[object] = []
+    functions: list[object] = [run_day_rollover_job]
+    cron_jobs = [cron(run_day_rollover_job, minute={0, 15, 30, 45})]
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(settings.redis_url)

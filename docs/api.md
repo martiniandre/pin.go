@@ -43,6 +43,12 @@ Toda resposta `4xx`/`5xx` da API retorna o envelope padrão definido em `backend
 | `WATER_LOG_NOT_FOUND` | `404` | Registro de água não encontrado para o usuário autenticado |
 | `PET_NOT_FOUND` | `404` | Pet não encontrado para o usuário autenticado |
 
+### Códigos de erro estáveis (Fase 3 / Premium)
+
+| Código | HTTP padrão | Significado |
+| --- | --- | --- |
+| `PREMIUM_REQUIRED` | `403` | Recurso exclusivo do plano Premium (ex.: histórico com `days > 7`) |
+
 ## Fase 1 — Conta, autenticação e privacidade
 
 Requisitos: `RF-01`, `RF-03`, `RF-04`, `RNF-07`, `RNF-09`, `RNF-10`.
@@ -927,11 +933,166 @@ Consulta ou atualiza os tamanhos configurados de `cup` e `bottle` (`50`–`2000`
 
 **Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`), `MISSING_REQUIRED_CONSENTS` (`403`), `VALIDATION_ERROR` (`422`).
 
-## Histórico (Fase 3)
+## Fase 3 — Vidas, eventos pendentes e histórico
 
-| Método e rota | O que faz | Requisitos |
-| --- | --- | --- |
-| `GET /v1/history?days=7` | Totais por dia contra a meta | RF-50 |
+Requisitos: `RF-12`, `RF-13`, `RF-22`, `RF-50`, `RNF-21`.
+
+| Método e rota | O que faz | Auth | Requisitos |
+| --- | --- | --- | --- |
+| `POST /v1/pet/events/ack` | Reconhece e limpa eventos pendentes do pet (`life_lost`, `wake_up`, etc.) | Bearer | RF-12, RF-13 |
+| `GET /v1/history?days=7` | Totais dos últimos `days` dias no fuso do usuário + `today_logs` | Bearer | RF-22, RF-50 |
+
+---
+
+### `POST /v1/pet/events/ack`
+
+Remove os eventos informados de `pet.pending_events` após exibição ao usuário (ex.: telas "Perdeu uma vida" ou "Pet desmaiado") e retorna o `PetResponse` atualizado (`PetEventsAckRequest` → `PetResponse`). Requer Bearer JWT e consentimentos obrigatórios.
+
+**Request:**
+
+```json
+{
+  "events": ["life_lost"]
+}
+```
+
+**Response (`200 OK`):**
+
+```json
+{
+  "id": "a1b2c3d4-1111-4222-8333-444455556666",
+  "name": "Pingo",
+  "color": "blue",
+  "state": "tired",
+  "lives": 1,
+  "max_lives": 4,
+  "streak": 0,
+  "days_to_next_life": 7,
+  "points": 120,
+  "pause_until": null,
+  "needs_setup": false,
+  "today": {
+    "date": "2026-11-30",
+    "total_ml": 0,
+    "goal_ml": 2000,
+    "logs": 0,
+    "last_log_at": null,
+    "safety_cap_ml": 4000,
+    "safety_cap_reached": false
+  },
+  "pending_events": []
+}
+```
+
+**Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`), `MISSING_REQUIRED_CONSENTS` (`403`), `VALIDATION_ERROR` (`422`).
+
+---
+
+### `GET /v1/history?days=7`
+
+Retorna exatamente `days` dias em ordem cronológica (de `today - (days - 1)` até `today` no fuso horário do usuário) e os registros de hoje ordenados do mais recente para o mais antigo (`HistoryResponse`). O plano gratuito aceita `days` de `1` a `7`; valores `> 7` (`8`–`90`) retornam `PREMIUM_REQUIRED` (`403`).
+
+**Response (`200 OK`):**
+
+```json
+{
+  "days": 7,
+  "goal_ml": 2000,
+  "logged_days_count": 5,
+  "items": [
+    {
+      "date": "2026-11-24",
+      "total_ml": 1750,
+      "logs_count": 5,
+      "goal_ml": 2000,
+      "has_log": true,
+      "goal_met": false,
+      "life_lost": false,
+      "is_today": false
+    },
+    {
+      "date": "2026-11-25",
+      "total_ml": 0,
+      "logs_count": 0,
+      "goal_ml": 2000,
+      "has_log": false,
+      "goal_met": false,
+      "life_lost": true,
+      "is_today": false
+    },
+    {
+      "date": "2026-11-26",
+      "total_ml": 2000,
+      "logs_count": 6,
+      "goal_ml": 2000,
+      "has_log": true,
+      "goal_met": true,
+      "life_lost": false,
+      "is_today": false
+    },
+    {
+      "date": "2026-11-27",
+      "total_ml": 2250,
+      "logs_count": 7,
+      "goal_ml": 2000,
+      "has_log": true,
+      "goal_met": true,
+      "life_lost": false,
+      "is_today": false
+    },
+    {
+      "date": "2026-11-28",
+      "total_ml": 1500,
+      "logs_count": 4,
+      "goal_ml": 2000,
+      "has_log": true,
+      "goal_met": false,
+      "life_lost": false,
+      "is_today": false
+    },
+    {
+      "date": "2026-11-29",
+      "total_ml": 2000,
+      "logs_count": 5,
+      "goal_ml": 2000,
+      "has_log": true,
+      "goal_met": true,
+      "life_lost": false,
+      "is_today": false
+    },
+    {
+      "date": "2026-11-30",
+      "total_ml": 250,
+      "logs_count": 1,
+      "goal_ml": 2000,
+      "has_log": true,
+      "goal_met": false,
+      "life_lost": false,
+      "is_today": true
+    }
+  ],
+  "today_logs": [
+    {
+      "id": "6f1c8b9e-2d3a-4b5c-9e8f-1a2b3c4d5e6f",
+      "logged_at": "2026-11-30T15:02:00-03:00",
+      "volume_ml": 250,
+      "container": "cup",
+      "drink": "water",
+      "source": "tap",
+      "created_at": "2026-11-30T18:02:01Z"
+    }
+  ]
+}
+```
+
+**Erros:** `UNAUTHORIZED` (`401`), `ACCOUNT_DELETED` (`403`), `MISSING_REQUIRED_CONSENTS` (`403`), `PREMIUM_REQUIRED` (`403`), `VALIDATION_ERROR` (`422`).
+
+```json
+{
+  "code": "PREMIUM_REQUIRED",
+  "message": "This feature requires an active Premium subscription."
+}
+```
 
 ## Lembretes
 

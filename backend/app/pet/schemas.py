@@ -66,3 +66,11 @@ class PetUpdateRequest(BaseModel):
 
     name: OptionalPetName = None
     color: PetColor | None = None
+
+
+class PetEventsAckRequest(BaseModel):
+    """Request body for POST /v1/pet/events/ack to clear acknowledged pending events."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    events: list[PetEvent]
