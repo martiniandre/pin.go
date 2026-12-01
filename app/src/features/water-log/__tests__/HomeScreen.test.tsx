@@ -208,15 +208,17 @@ describe('HomeScreen (Telas 6, 7, 8 e 11)', () => {
       has_required_consents: true,
       consents: buildDefaultConsents(),
     });
+    const now = new Date();
+    const todayDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const apiClient = new FakeAccountApiClient({
       initialUser: user,
       initialPet: buildFakePet({
         today: {
-          date: '2026-11-30',
+          date: todayDate,
           total_ml: 500,
           goal_ml: 2000,
           logs: 1,
-          last_log_at: '2026-11-30T10:00:00Z',
+          last_log_at: now.toISOString(),
           safety_cap_ml: 4000,
           safety_cap_reached: false,
         },
@@ -256,15 +258,17 @@ describe('HomeScreen (Telas 6, 7, 8 e 11)', () => {
       has_required_consents: true,
       consents: buildDefaultConsents(),
     });
+    const now = new Date();
+    const todayDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const apiClient = new FakeAccountApiClient({
       initialUser: user,
       initialPet: buildFakePet({
         today: {
-          date: '2026-11-30',
+          date: todayDate,
           total_ml: 500,
           goal_ml: 2000,
           logs: 1,
-          last_log_at: '2026-11-30T10:00:00Z',
+          last_log_at: now.toISOString(),
           safety_cap_ml: 4000,
           safety_cap_reached: false,
         },
