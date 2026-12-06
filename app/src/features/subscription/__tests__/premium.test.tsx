@@ -40,6 +40,39 @@ describe('Post-MVP Premium screens (Screens 17-20)', () => {
     });
   });
 
+  it('renders dynamic localized store prices from billingPort when available', async () => {
+    const apiClient = new FakeAccountApiClient();
+    const session = await apiClient.loginWithApple({ id_token: 'apple-dynamic-prices' });
+    const mockBillingPort = {
+      resolveStoreProvider: () => 'google' as const,
+      getPlanPrices: jest.fn(async () => ({
+        annual: 'US$ 19.99/ano',
+        monthly: 'US$ 2.99/mês',
+      })),
+      purchasePlan: jest.fn(async () => ({ provider: 'google' as const })),
+      restorePurchases: jest.fn(async () => ({
+        provider: 'google' as const,
+        receiptToken: 'rc-user-1',
+      })),
+    };
+
+    await render(
+      <AppProviders
+        apiClient={apiClient}
+        initialAuthSnapshot={{ status: 'authenticated', user: session.user }}
+      >
+        <PaywallScreen
+          onClose={jest.fn()}
+          onSubscribed={jest.fn()}
+          billingPort={mockBillingPort}
+        />
+      </AppProviders>,
+    );
+
+    expect(await screen.findByText('US$ 19.99/ano')).toBeTruthy();
+    expect(screen.getByText('US$ 2.99/mês')).toBeTruthy();
+  });
+
   it('restores an existing purchase on PaywallScreen', async () => {
     const apiClient = new FakeAccountApiClient();
     const session = await apiClient.loginWithApple({ id_token: 'apple-restore' });

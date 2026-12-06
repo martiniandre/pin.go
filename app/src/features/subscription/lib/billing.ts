@@ -7,18 +7,27 @@ export interface StorePurchaseOutcome {
   receiptToken?: string;
 }
 
+export type DynamicPlanPrices = Partial<Record<CheckoutPlan, string>>;
+
 export interface StoreBillingPort {
   resolveStoreProvider(): PaymentProviderName;
+  getPlanPrices(userId?: string): Promise<DynamicPlanPrices>;
   purchasePlan(plan: CheckoutPlan, userId?: string): Promise<StorePurchaseOutcome>;
   restorePurchases(userId?: string): Promise<StorePurchaseOutcome>;
+}
+
+interface PurchasesPackageLike {
+  product?: {
+    priceString?: string;
+  };
 }
 
 interface PurchasesModuleLike {
   configure: (options: { apiKey: string; appUserID?: string }) => void;
   getOfferings: () => Promise<{
     current?: {
-      annual?: unknown;
-      monthly?: unknown;
+      annual?: PurchasesPackageLike | null;
+      monthly?: PurchasesPackageLike | null;
     } | null;
   }>;
   purchasePackage: (pkg: unknown) => Promise<{ customerInfo?: { originalAppUserId?: string } }>;
@@ -82,6 +91,28 @@ export function createStoreBillingPort(
 
   return {
     resolveStoreProvider: resolvePlatformStore,
+
+    async getPlanPrices(userId?: string): Promise<DynamicPlanPrices> {
+      const purchases = ensureConfigured(userId);
+      if (!purchases) {
+        return {};
+      }
+      try {
+        const offerings = await purchases.getOfferings();
+        const prices: DynamicPlanPrices = {};
+        const annualPrice = offerings.current?.annual?.product?.priceString;
+        const monthlyPrice = offerings.current?.monthly?.product?.priceString;
+        if (annualPrice) {
+          prices.annual = annualPrice;
+        }
+        if (monthlyPrice) {
+          prices.monthly = monthlyPrice;
+        }
+        return prices;
+      } catch {
+        return {};
+      }
+    },
 
     async purchasePlan(plan: CheckoutPlan, userId?: string): Promise<StorePurchaseOutcome> {
       const provider = resolvePlatformStore();

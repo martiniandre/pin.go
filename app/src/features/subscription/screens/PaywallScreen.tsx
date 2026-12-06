@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,7 +13,11 @@ import { theme } from '@/shared/theme/tokens';
 import { Button, Card, IconButton, NoticeBanner } from '@/shared/ui';
 
 import { useCheckoutMutation, useRestoreSubscriptionMutation } from '../hooks/usePremium';
-import { defaultStoreBillingPort, type StoreBillingPort } from '../lib/billing';
+import {
+  defaultStoreBillingPort,
+  type DynamicPlanPrices,
+  type StoreBillingPort,
+} from '../lib/billing';
 
 const LEGAL_TERMS_URL = 'https://martiniandre.github.io/pin.go/terms.html';
 const LEGAL_PRIVACY_URL = 'https://martiniandre.github.io/pin.go/privacy.html';
@@ -56,7 +60,25 @@ export function PaywallScreen({
   const checkout = useCheckoutMutation();
   const restore = useRestoreSubscriptionMutation();
   const [selectedPlan, setSelectedPlan] = useState<CheckoutPlan>('annual');
+  const [dynamicPrices, setDynamicPrices] = useState<DynamicPlanPrices>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void billingPort
+      .getPlanPrices(user?.id)
+      .then((prices) => {
+        if (active && Object.keys(prices).length > 0) {
+          setDynamicPrices(prices);
+        }
+      })
+      .catch(() => {
+        // Keep localized fallback prices if store offerings are unavailable.
+      });
+    return () => {
+      active = false;
+    };
+  }, [billingPort, user?.id]);
 
   const petName = petQuery.data?.name ?? 'Pingo';
   const petColor = petQuery.data?.color ?? 'blue';
@@ -160,7 +182,9 @@ export function PaywallScreen({
                   </Text>
                   <Text style={styles.planHint}>{t(`premium.paywall.${plan}Hint`)}</Text>
                 </View>
-                <Text style={styles.planPrice}>{t(`premium.paywall.${plan}Price`)}</Text>
+                <Text style={styles.planPrice}>
+                  {dynamicPrices[plan] ?? t(`premium.paywall.${plan}Price`)}
+                </Text>
               </Pressable>
             );
           })}
