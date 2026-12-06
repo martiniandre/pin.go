@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   suggestionsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: theme.spacing.sm,
+    gap: theme.spacing.xs,
   },
   colorsRow: {
     flexDirection: 'row',
@@ -294,18 +294,18 @@ const styles = StyleSheet.create({
     width: theme.sizes.minTouchTarget,
     height: theme.sizes.minTouchTarget,
     borderRadius: theme.radii.chip,
-    padding: theme.spacing.xxs,
+    padding: theme.spacing.xxxs,
     alignItems: 'center',
     justifyContent: 'center',
   },
   colorOuterRingDefault: {
-    borderWidth: theme.sizes.borderWidthThin,
-    borderColor: theme.colors.border,
-    backgroundColor: theme.colors.surface,
+    borderWidth: theme.sizes.borderWidthSelected,
+    borderColor: theme.colors.transparent,
+    backgroundColor: theme.colors.transparent,
   },
   colorOuterRingSelected: {
     borderWidth: theme.sizes.borderWidthSelected,
-    borderColor: theme.colors.foreground,
+    borderColor: theme.colors.primary,
     backgroundColor: theme.colors.surface,
   },
   colorFill: {

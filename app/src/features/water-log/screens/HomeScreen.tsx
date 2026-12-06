@@ -860,10 +860,11 @@ const styles = StyleSheet.create({
   logButtonsRow: {
     flexDirection: 'row',
     gap: theme.spacing.md,
-    marginTop: 'auto',
+    marginTop: theme.spacing.xs,
   },
   logButton: {
     flex: 1,
+    flexBasis: 0,
     minHeight: theme.sizes.logButtonMinHeight,
   },
   logButtonContent: {

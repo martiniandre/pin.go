@@ -9,7 +9,7 @@ export default function HistoryTabRoute() {
   return (
     <HistoryScreen
       onNavigateToHome={() => {
-        router.replace('/(tabs)/home');
+        router.navigate('/(tabs)/home');
       }}
       onNavigateToDashboard={() => {
         router.push('/dashboard');

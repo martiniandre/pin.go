@@ -355,6 +355,9 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
+    width: '100%',
+    maxWidth: theme.sizes.webAppMaxWidth,
+    alignSelf: 'center',
     backgroundColor: theme.colors.surface,
     borderTopLeftRadius: theme.radii.sheet,
     borderTopRightRadius: theme.radii.sheet,
@@ -413,7 +416,7 @@ const styles = StyleSheet.create({
   },
   volumeCellDefault: {
     backgroundColor: theme.colors.surface,
-    borderWidth: theme.sizes.borderWidthThin,
+    borderWidth: theme.sizes.borderWidthSelected,
     borderColor: theme.colors.border,
   },
   volumeCellSelected: {
@@ -429,7 +432,7 @@ const styles = StyleSheet.create({
   chipsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: theme.spacing.sm,
+    gap: theme.spacing.xs,
   },
   earlierBox: {
     flexDirection: 'row',

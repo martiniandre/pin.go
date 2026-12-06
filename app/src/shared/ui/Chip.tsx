@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'flex-start',
-    gap: theme.spacing.xs,
+    gap: theme.spacing.xxs,
   },
   static: {
     minHeight: theme.sizes.chipMinHeight,
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   interactive: {
     minHeight: theme.sizes.minTouchTarget,
     paddingVertical: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.md,
   },
   iconWrapper: {
     alignItems: 'center',

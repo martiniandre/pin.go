@@ -11,6 +11,9 @@ export default function ProfileTabRoute() {
       onNavigateToReminders={() => {
         router.push('/reminders');
       }}
+      onNavigateToWidgetGuide={() => {
+        router.push('/widget-guide');
+      }}
       onNavigateToPause={() => {
         router.push('/pause');
       }}

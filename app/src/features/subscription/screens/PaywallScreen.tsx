@@ -84,23 +84,23 @@ export function PaywallScreen({ onClose, onSubscribed }: PaywallScreenProps) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.topRow}>
-          <IconButton
-            accessibilityLabel={t('common.close')}
-            icon={<CloseIcon />}
-            onPress={onClose}
-            testID="paywall-close-button"
-          />
-        </View>
+      <View style={styles.topRow}>
+        <IconButton
+          accessibilityLabel={t('common.close')}
+          icon={<CloseIcon />}
+          onPress={onClose}
+          testID="paywall-close-button"
+        />
+      </View>
 
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <PetDrop
             state="happy"
             color={petColor}
             name={petName}
             event="celebrate"
-            size={theme.sizes.petPreviewSize}
+            size={theme.sizes.skeletonCardHeight}
             reduceMotion
           />
           <Text accessibilityRole="header" style={styles.title}>
@@ -197,16 +197,17 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: theme.spacing.screenHorizontal,
-    paddingBottom: theme.spacing.safeBottom,
+    paddingBottom: theme.spacing.xxl,
     gap: theme.spacing.md,
   },
   topRow: {
     alignItems: 'flex-end',
+    paddingHorizontal: theme.spacing.screenHorizontal,
     paddingTop: theme.spacing.sm,
   },
   hero: {
     alignItems: 'center',
-    gap: theme.spacing.xs,
+    gap: theme.spacing.xxs,
   },
   title: {
     ...theme.typography.screenTitle,
@@ -214,15 +215,15 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   subtitle: {
-    ...theme.typography.body,
+    ...theme.typography.bodySmall,
     color: theme.colors.mutedForeground,
     textAlign: 'center',
   },
   featureList: {
-    gap: theme.spacing.md,
+    gap: theme.spacing.smd,
   },
   featureItem: {
-    gap: theme.spacing.xxs,
+    gap: theme.spacing.xxxs,
   },
   featureTitle: {
     ...theme.typography.bodyBold,
@@ -233,7 +234,7 @@ const styles = StyleSheet.create({
     color: theme.colors.mutedForeground,
   },
   planGroup: {
-    gap: theme.spacing.smd,
+    gap: theme.spacing.sm,
   },
   planCard: {
     flexDirection: 'row',
@@ -241,10 +242,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: theme.sizes.primaryButtonMinHeight,
     paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
+    paddingVertical: theme.spacing.smd,
     borderRadius: theme.radii.button,
     backgroundColor: theme.colors.surface,
-    borderWidth: theme.sizes.borderWidthThin,
+    borderWidth: theme.sizes.borderWidthSelected,
     borderColor: theme.colors.border,
     gap: theme.spacing.md,
   },

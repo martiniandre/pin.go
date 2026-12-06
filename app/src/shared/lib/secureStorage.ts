@@ -25,15 +25,35 @@ export interface SessionTokenStore {
 
 const webMemoryStore = new Map<string, string>();
 
+function getWebSessionStorage(): Storage | null {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      return window.sessionStorage;
+    }
+  } catch {
+    // Ignore storage access errors in restricted web contexts.
+  }
+  return null;
+}
+
 export const secureTokenStorage: SecureTokenStorage = {
   getItem: async (key) => {
     if (Platform.OS === 'web') {
+      const storage = getWebSessionStorage();
+      if (storage) {
+        return storage.getItem(key);
+      }
       return webMemoryStore.get(key) ?? null;
     }
     return SecureStore.getItemAsync(key);
   },
   setItem: async (key, value) => {
     if (Platform.OS === 'web') {
+      const storage = getWebSessionStorage();
+      if (storage) {
+        storage.setItem(key, value);
+        return;
+      }
       webMemoryStore.set(key, value);
       return;
     }
@@ -41,6 +61,11 @@ export const secureTokenStorage: SecureTokenStorage = {
   },
   deleteItem: async (key) => {
     if (Platform.OS === 'web') {
+      const storage = getWebSessionStorage();
+      if (storage) {
+        storage.removeItem(key);
+        return;
+      }
       webMemoryStore.delete(key);
       return;
     }

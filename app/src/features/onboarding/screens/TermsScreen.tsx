@@ -204,7 +204,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: theme.spacing.md,
     paddingLeft: theme.sizes.checkboxSize + theme.spacing.md,
-    paddingBottom: theme.spacing.sm,
+    marginTop: -theme.spacing.xs,
+    paddingBottom: theme.spacing.xs,
   },
   legalLinkButton: {
     minHeight: theme.sizes.minTouchTarget,

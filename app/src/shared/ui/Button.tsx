@@ -44,7 +44,7 @@ const VARIANT_STYLES: Record<ButtonVariant, VariantStyle> = {
     backgroundColor: theme.colors.primary,
     pressedBackgroundColor: theme.colors.primaryHover,
     borderColor: theme.colors.transparent,
-    borderWidth: theme.spacing.none,
+    borderWidth: theme.sizes.borderWidthThin,
     textColor: theme.colors.primaryForeground,
   },
   secondary: {
@@ -58,21 +58,21 @@ const VARIANT_STYLES: Record<ButtonVariant, VariantStyle> = {
     backgroundColor: theme.colors.destructive,
     pressedBackgroundColor: theme.colors.destructiveHover,
     borderColor: theme.colors.transparent,
-    borderWidth: theme.spacing.none,
+    borderWidth: theme.sizes.borderWidthThin,
     textColor: theme.colors.destructiveForeground,
   },
   apple: {
     backgroundColor: theme.colors.apple,
     pressedBackgroundColor: theme.colors.appleHover,
     borderColor: theme.colors.transparent,
-    borderWidth: theme.spacing.none,
+    borderWidth: theme.sizes.borderWidthThin,
     textColor: theme.colors.appleForeground,
   },
   ghost: {
     backgroundColor: theme.colors.transparent,
     pressedBackgroundColor: theme.colors.primarySoft,
     borderColor: theme.colors.transparent,
-    borderWidth: theme.spacing.none,
+    borderWidth: theme.sizes.borderWidthThin,
     textColor: theme.colors.link,
   },
 };

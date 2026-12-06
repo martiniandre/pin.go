@@ -176,25 +176,38 @@ export function SignInScreen({
         style={styles.keyboardView}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            isEmailMode && styles.scrollContentEmail,
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.hero}>
+          <View style={[styles.hero, isEmailMode && styles.heroCompact]}>
             <WelcomeMascot
               accessibilityLabel={t('auth.signIn.mascotAlt')}
               size={
-                isEmailMode
-                  ? theme.sizes.mascotHeroSize - theme.spacing.safeTop
-                  : theme.sizes.mascotHeroSize
+                isSignup
+                  ? theme.sizes.petPreviewSize
+                  : isEmailMode
+                    ? theme.sizes.mascotHeroSize - theme.spacing.safeTop
+                    : theme.sizes.mascotHeroSize
               }
               testID="signin-mascot"
             />
-            <Text accessibilityRole="header" style={styles.brandWordmark}>
+            <Text
+              accessibilityRole="header"
+              style={[
+                styles.brandWordmark,
+                isEmailMode && styles.brandWordmarkCompact,
+              ]}
+            >
               {t('app.brandPrefix')}
               <Text style={styles.brandSuffix}>{t('app.brandSuffix')}</Text>
             </Text>
-            <Text style={styles.subtitle}>{t('auth.signIn.subtitle')}</Text>
+            {!isSignup ? (
+              <Text style={styles.subtitle}>{t('auth.signIn.subtitle')}</Text>
+            ) : null}
           </View>
 
           <View style={styles.actionsSection}>
@@ -268,6 +281,7 @@ export function SignInScreen({
                     disabled={isBusy}
                     accessibilityRole="tab"
                     onPress={() => handleSwitchMode('email-login')}
+                    style={styles.modeTabChip}
                     testID="signin-mode-login"
                   />
                   <Chip
@@ -276,6 +290,7 @@ export function SignInScreen({
                     disabled={isBusy}
                     accessibilityRole="tab"
                     onPress={() => handleSwitchMode('email-signup')}
+                    style={styles.modeTabChip}
                     testID="signin-mode-signup"
                   />
                 </View>
@@ -412,17 +427,30 @@ const styles = StyleSheet.create({
     paddingBottom: theme.spacing.xxl,
     gap: theme.spacing.xxl,
   },
+  scrollContentEmail: {
+    justifyContent: 'flex-start',
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.lg,
+    gap: theme.spacing.md,
+  },
   hero: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: theme.spacing.md,
   },
+  heroCompact: {
+    flex: 0,
+    paddingVertical: theme.spacing.xxs,
+  },
   brandWordmark: {
     ...theme.typography.brandTitle,
     color: theme.colors.foreground,
     marginTop: theme.spacing.xxl,
     textAlign: 'center',
+  },
+  brandWordmarkCompact: {
+    marginTop: theme.spacing.sm,
   },
   brandSuffix: {
     color: theme.colors.primary,
@@ -435,18 +463,22 @@ const styles = StyleSheet.create({
     maxWidth: theme.sizes.modalMaxWidth,
   },
   actionsSection: {
-    gap: theme.spacing.lg,
+    gap: theme.spacing.md,
   },
   providerStack: {
     gap: theme.spacing.md,
   },
   emailCard: {
-    gap: theme.spacing.md,
+    gap: theme.spacing.smd,
   },
   modeTabs: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: theme.spacing.sm,
+  },
+  modeTabChip: {
+    flex: 1,
+    flexBasis: 0,
+    alignSelf: 'stretch',
   },
   footerText: {
     ...theme.typography.caption,

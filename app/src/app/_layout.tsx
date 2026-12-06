@@ -10,8 +10,10 @@ import {
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { AppProviders } from '@/shared/providers/AppProviders';
+import { theme } from '@/shared/theme/tokens';
 
 export default function RootLayout() {
   useFonts({
@@ -21,8 +23,8 @@ export default function RootLayout() {
     Nunito_800ExtraBold,
   });
 
-  return (
-    <AppProviders>
+  const navigator = (
+    <>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
@@ -44,6 +46,37 @@ export default function RootLayout() {
         <Stack.Screen name="pause" />
         <Stack.Screen name="cosmetics" />
       </Stack>
+    </>
+  );
+
+  return (
+    <AppProviders>
+      {Platform.OS === 'web' ? (
+        <View style={styles.webBackdrop}>
+          <View style={styles.webFrame}>{navigator}</View>
+        </View>
+      ) : (
+        navigator
+      )}
     </AppProviders>
   );
 }
+
+const styles = StyleSheet.create({
+  webBackdrop: {
+    flex: 1,
+    backgroundColor: theme.colors.secondaryHover,
+    alignItems: 'center',
+  },
+  webFrame: {
+    flex: 1,
+    width: '100%',
+    maxWidth: theme.sizes.webAppMaxWidth,
+    backgroundColor: theme.colors.background,
+    borderLeftWidth: theme.sizes.borderWidthThin,
+    borderRightWidth: theme.sizes.borderWidthThin,
+    borderColor: theme.colors.borderSubtle,
+    paddingTop: theme.spacing.sm,
+    overflow: 'hidden',
+  },
+});

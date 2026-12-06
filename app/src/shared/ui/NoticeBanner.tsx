@@ -193,6 +193,7 @@ const styles = StyleSheet.create({
   actionsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    justifyContent: 'flex-end',
     gap: theme.spacing.sm,
     marginTop: theme.spacing.xxxs,
   },

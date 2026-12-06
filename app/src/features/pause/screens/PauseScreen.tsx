@@ -185,10 +185,11 @@ const styles = StyleSheet.create({
   },
   optionBtn: {
     flex: 1,
+    flexBasis: 0,
     minHeight: theme.sizes.primaryButtonMinHeight,
     borderRadius: theme.radii.button,
     backgroundColor: theme.colors.surface,
-    borderWidth: theme.sizes.borderWidthThin,
+    borderWidth: theme.sizes.borderWidthSelected,
     borderColor: theme.colors.border,
     alignItems: 'center',
     justifyContent: 'center',

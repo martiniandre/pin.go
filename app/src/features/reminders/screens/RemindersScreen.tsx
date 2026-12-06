@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -298,7 +298,7 @@ export function RemindersScreen({ onBack, onNavigateToPaywall }: RemindersScreen
             }}
             disabled={updateMutation.isPending}
             accessibilityLabel={t('reminders.enabledLabel')}
-            accessibilityRole="switch"
+            accessibilityRole={Platform.OS === 'web' ? undefined : 'switch'}
             trackColor={{
               false: theme.colors.disabled,
               true: theme.colors.primary,
@@ -676,7 +676,7 @@ const styles = StyleSheet.create({
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: theme.spacing.sm,
+    gap: theme.spacing.xs,
   },
   mutedCaption: {
     ...theme.typography.caption,

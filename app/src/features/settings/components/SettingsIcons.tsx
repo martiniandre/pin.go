@@ -102,6 +102,19 @@ export function GlobeIcon({ color = theme.colors.foreground }: IconProps) {
   );
 }
 
+export function WidgetIcon({ color = theme.colors.foreground }: IconProps) {
+  return (
+    <Svg width={theme.sizes.iconMd} height={theme.sizes.iconMd} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4 5.5A1.5 1.5 0 0 1 5.5 4h4A1.5 1.5 0 0 1 11 5.5v4A1.5 1.5 0 0 1 9.5 11h-4A1.5 1.5 0 0 1 4 9.5v-4ZM13 5.5A1.5 1.5 0 0 1 14.5 4h4A1.5 1.5 0 0 1 20 5.5v4a1.5 1.5 0 0 1-1.5 1.5h-4A1.5 1.5 0 0 1 13 9.5v-4ZM4 14.5A1.5 1.5 0 0 1 5.5 13h4a1.5 1.5 0 0 1 1.5 1.5v4A1.5 1.5 0 0 1 9.5 20h-4A1.5 1.5 0 0 1 4 18.5v-4ZM13 14.5a1.5 1.5 0 0 1 1.5-1.5h4a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-4a1.5 1.5 0 0 1-1.5-1.5v-4Z"
+        stroke={color}
+        strokeWidth={theme.sizes.borderWidthSelected}
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 export function InfoCircleIcon({
   color = theme.colors.foreground,
   size = theme.sizes.iconMd,

@@ -31,12 +31,14 @@ import {
   SparkleIcon,
   TargetIcon,
   TrashIcon,
+  WidgetIcon,
 } from '../components/SettingsIcons';
 import { VerifyEmailModal } from '../components/VerifyEmailModal';
 import { formatTimezoneLabel, getUserInitial } from '../utils/formatters';
 
 export interface ProfileScreenProps {
   onNavigateToReminders?: () => void;
+  onNavigateToWidgetGuide?: () => void;
   onNavigateToPause?: () => void;
   onNavigateToCosmetics?: () => void;
   onNavigateToPaywall?: () => void;
@@ -56,6 +58,7 @@ interface FeedbackState {
  */
 export function ProfileScreen({
   onNavigateToReminders,
+  onNavigateToWidgetGuide,
   onNavigateToPause,
   onNavigateToCosmetics,
   onNavigateToPaywall,
@@ -261,7 +264,9 @@ export function ProfileScreen({
             <Text style={styles.avatarInitial}>{avatarInitial}</Text>
           </View>
           <View style={styles.userInfo}>
-            <Text style={styles.userName}>{displayName}</Text>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={styles.userName}>
+              {displayName}
+            </Text>
             <Text style={styles.userPlan}>{t('profile.freePlan')}</Text>
           </View>
           <Chip
@@ -298,6 +303,15 @@ export function ProfileScreen({
               onNavigateToReminders?.();
             }}
             testID="profile-row-reminders"
+          />
+          <ListRow
+            label={t('profile.rows.widgetGuide')}
+            leftIcon={<WidgetIcon />}
+            showDivider
+            onPress={() => {
+              onNavigateToWidgetGuide?.();
+            }}
+            testID="profile-row-widget"
           />
           <ListRow
             label={t('profile.rows.pausePet')}
@@ -505,6 +519,7 @@ const styles = StyleSheet.create({
   },
   userInfo: {
     flex: 1,
+    minWidth: 0,
     gap: theme.spacing.xxxs,
   },
   userName: {

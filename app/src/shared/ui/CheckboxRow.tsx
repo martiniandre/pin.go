@@ -117,6 +117,8 @@ const styles = StyleSheet.create({
   },
   labelContainer: {
     flex: 1,
+    minWidth: 0,
+    paddingRight: theme.spacing.xs,
   },
   labelText: {
     ...theme.typography.bodyMedium,

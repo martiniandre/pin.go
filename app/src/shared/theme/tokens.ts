@@ -157,6 +157,7 @@ export const sizes = {
   petDefaultSize: 150,
   mascotHeroSize: 190,
   modalMaxWidth: 420,
+  webAppMaxWidth: 430,
 } as const;
 
 export const fontFamilies = {

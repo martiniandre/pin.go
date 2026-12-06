@@ -56,21 +56,41 @@ export function DashboardScreen({ onBack, onRequirePremium }: DashboardScreenPro
           title={t('premium.dashboard.title')}
           onBack={onBack}
           backLabel={t('common.back')}
+          rightSlot={
+            isPremiumRequired ? (
+              <Chip label={t('profile.premiumBadge')} variant="premium" />
+            ) : undefined
+          }
         />
-        <View style={styles.content}>
-          <NoticeBanner
-            variant={isPremiumRequired || isNetworkError(dashboardQuery.error) ? 'warning' : 'error'}
-            message={t(mapErrorToTranslationKey(dashboardQuery.error))}
-            actionLabel={isPremiumRequired ? t('premium.paywall.subscribeButton') : t('common.retry')}
-            onAction={() => {
-              if (isPremiumRequired) {
-                onRequirePremium?.();
-              } else {
+        <View style={[styles.content, isPremiumRequired && styles.premiumGateContent]}>
+          {isPremiumRequired ? (
+            <Card radius="default" padding="lg" style={styles.premiumGateCard} testID="dashboard-error-banner">
+              <Chip label={t('profile.premiumBadge')} variant="premium" />
+              <Text style={styles.premiumGateTitle}>{t('history.premiumTitle')}</Text>
+              <Text style={styles.premiumGateBody}>
+                {t(mapErrorToTranslationKey(dashboardQuery.error))}
+              </Text>
+              <Button
+                label={t('premium.paywall.subscribeButton')}
+                variant="primary"
+                fullWidth
+                onPress={() => {
+                  onRequirePremium?.();
+                }}
+                testID="dashboard-error-banner-action"
+              />
+            </Card>
+          ) : (
+            <NoticeBanner
+              variant={isNetworkError(dashboardQuery.error) ? 'warning' : 'error'}
+              message={t(mapErrorToTranslationKey(dashboardQuery.error))}
+              actionLabel={t('common.retry')}
+              onAction={() => {
                 void dashboardQuery.refetch();
-              }
-            }}
-            testID="dashboard-error-banner"
-          />
+              }}
+              testID="dashboard-error-banner"
+            />
+          )}
         </View>
       </SafeAreaView>
     );
@@ -308,5 +328,23 @@ const styles = StyleSheet.create({
   mutedText: {
     ...theme.typography.body,
     color: theme.colors.mutedForeground,
+  },
+  premiumGateContent: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  premiumGateCard: {
+    alignItems: 'center',
+    gap: theme.spacing.md,
+  },
+  premiumGateTitle: {
+    ...theme.typography.sectionTitle,
+    color: theme.colors.foreground,
+    textAlign: 'center',
+  },
+  premiumGateBody: {
+    ...theme.typography.body,
+    color: theme.colors.mutedForeground,
+    textAlign: 'center',
   },
 });
