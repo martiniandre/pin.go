@@ -38,5 +38,14 @@ describe('Observability ports (Phase 6 - RF-90, RNF-22)', () => {
     ]);
 
     expect(sanitizeTelemetryProperties(undefined)).toEqual({});
+    expect(
+      sanitizeTelemetryProperties({
+        screen: 'sign-in',
+        id_token: 'secret-id-token',
+        receipt_token: 'secret-receipt',
+        leaked_email: 'contact@example.com',
+        leaked_auth: 'Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig',
+      }),
+    ).toEqual({ screen: 'sign-in' });
   });
 });

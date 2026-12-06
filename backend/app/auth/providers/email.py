@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 
 import httpx
@@ -7,6 +8,14 @@ from app.core.logging import get_logger
 logger = get_logger("auth.email")
 
 RESEND_API_URL = "https://api.resend.com/emails"
+_CONTROL_CHARS_RE = re.compile(r"[\r\n\x00-\x1f\x7f]")
+
+
+def _sanitize_display_name(display_name: str | None) -> str | None:
+    if not display_name:
+        return None
+    cleaned = _CONTROL_CHARS_RE.sub("", display_name).strip()[:80]
+    return cleaned or None
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,7 +114,8 @@ class ResendEmailSender:
         token: str,
         display_name: str | None,
     ) -> None:
-        greeting = f"Olá, {display_name}!" if display_name else "Olá!"
+        safe_name = _sanitize_display_name(display_name)
+        greeting = f"Olá, {safe_name}!" if safe_name else "Olá!"
         text_body = (
             f"{greeting}\n\n"
             f"Use este código no pin.go para confirmar o seu e-mail:\n\n"
@@ -143,7 +153,8 @@ class ResendEmailSender:
         token: str,
         display_name: str | None,
     ) -> None:
-        greeting = f"Olá, {display_name}!" if display_name else "Olá!"
+        safe_name = _sanitize_display_name(display_name)
+        greeting = f"Olá, {safe_name}!" if safe_name else "Olá!"
         text_body = (
             f"{greeting}\n\n"
             f"Use este código no pin.go para definir uma nova senha (válido por 30 minutos):\n\n"

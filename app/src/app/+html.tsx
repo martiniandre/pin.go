@@ -62,6 +62,7 @@ export default function RootHtml({ children }: PropsWithChildren) {
           content="Cuide da sua gota mantendo a constância de registrar água. Um copo registrado e ela já fica feliz."
         />
         <meta name="theme-color" content="#F5F8FB" />
+        <meta name="referrer" content="no-referrer" />
         <link
           rel="preload"
           href="/fonts/nunito-latin.woff2"

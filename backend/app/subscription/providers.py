@@ -201,7 +201,47 @@ class RevenueCatPaymentProvider(PaymentProviderPort):
         )
 
 
+class DisabledPaymentProvider(PaymentProviderPort):
+    """Fail-closed payment adapter used in production when no billing provider is configured."""
+
+    async def verify_checkout(
+        self,
+        *,
+        user_id: str,
+        plan: CheckoutPlan,
+        provider: PaymentProviderName,
+        now_utc: datetime,
+    ) -> PaymentVerificationResult:
+        _ = (user_id, provider)
+        logger.warning("subscription.payment_provider.not_configured")
+        return PaymentVerificationResult(
+            valid=False,
+            plan=plan,
+            external_subscription_id="",
+            expires_at=now_utc,
+        )
+
+    async def verify_restore(
+        self,
+        *,
+        user_id: str,
+        provider: PaymentProviderName,
+        receipt_token: str,
+        now_utc: datetime,
+    ) -> PaymentVerificationResult:
+        _ = (user_id, provider, receipt_token)
+        logger.warning("subscription.payment_provider.not_configured")
+        return PaymentVerificationResult(
+            valid=False,
+            plan="annual",
+            external_subscription_id="",
+            expires_at=now_utc,
+        )
+
+
 def get_payment_provider() -> PaymentProviderPort:
-    if settings.app_env not in {"development", "test"} and settings.revenuecat_api_key:
+    if settings.app_env in {"development", "test"}:
+        return FakePaymentProvider()
+    if settings.revenuecat_api_key:
         return RevenueCatPaymentProvider(api_key=settings.revenuecat_api_key)
-    return FakePaymentProvider()
+    return DisabledPaymentProvider()

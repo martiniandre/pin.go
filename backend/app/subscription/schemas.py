@@ -1,7 +1,8 @@
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.schemas import UTCDateTimeField
 
@@ -38,9 +39,18 @@ class WebhookPayload(BaseModel):
 
     event_id: str = Field(min_length=1, max_length=128)
     event_type: Literal["subscription.activated", "subscription.canceled", "subscription.expired"]
-    user_id: str
+    user_id: str = Field(min_length=1, max_length=64)
     plan: CheckoutPlan = "annual"
     expires_at: datetime | None = None
+
+    @field_validator("user_id")
+    @classmethod
+    def ensure_valid_uuid(cls, value: str) -> str:
+        """Validate user_id as a canonical UUID string to prevent 500 errors."""
+        try:
+            return str(UUID(value))
+        except ValueError as exc:
+            raise ValueError("user_id must be a valid UUID.") from exc
 
 
 class WebhookAckResponse(BaseModel):

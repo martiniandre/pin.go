@@ -34,16 +34,43 @@ _RESERVED_LOG_RECORD_KEYS: Final[frozenset[str]] = frozenset(
 _SENSITIVE_LOG_KEYS: Final[frozenset[str]] = frozenset(
     {
         "email",
+        "to_email",
         "display_name",
+        "name",
         "password",
+        "new_password",
         "password_hash",
         "token",
         "access_token",
         "refresh_token",
         "id_token",
+        "reset_token",
+        "receipt_token",
         "authorization",
+        "x_admin_key",
+        "api_key",
+        "secret",
+        "provider_subject",
+        "city",
+        "latitude",
+        "longitude",
+        "volume_ml",
+        "total_ml",
     }
 )
+
+
+def _redact_value(value: object) -> object:
+    """Recursively remove sensitive keys from structured log extra values."""
+    if isinstance(value, dict):
+        return {
+            str(k): _redact_value(v)
+            for k, v in value.items()
+            if str(k).lower() not in _SENSITIVE_LOG_KEYS
+        }
+    if isinstance(value, list):
+        return [_redact_value(item) for item in value]
+    return value
 
 
 class StructuredJsonFormatter(logging.Formatter):
@@ -61,7 +88,7 @@ class StructuredJsonFormatter(logging.Formatter):
                 continue
             if key.lower() in _SENSITIVE_LOG_KEYS:
                 continue
-            payload[key] = value
+            payload[key] = _redact_value(value)
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)
         return json.dumps(payload, default=str, ensure_ascii=True)

@@ -83,6 +83,8 @@ const KNOWN_API_ERROR_CODES: readonly ApiErrorCode[] = [
   'UNKNOWN_ERROR',
 ];
 
+const REQUEST_TIMEOUT_MS = 15_000;
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: ApiErrorCode | string;
@@ -623,14 +625,25 @@ export class HttpAccountApiClient implements AccountApiClient {
     }
 
     let response: Response;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller
+      ? setTimeout(() => {
+          controller.abort();
+        }, REQUEST_TIMEOUT_MS)
+      : null;
     try {
       response = await this.fetchFn(`${this.baseUrl}${options.path}`, {
         method: options.method,
         headers,
         body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+        ...(controller ? { signal: controller.signal } : {}),
       });
     } catch {
       throw new ApiError(0, 'NETWORK_ERROR', 'Network request failed.');
+    } finally {
+      if (timeoutId !== null) {
+        clearTimeout(timeoutId);
+      }
     }
 
     if (response.status === 401 && options.requiresAuth) {

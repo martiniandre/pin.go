@@ -1,7 +1,8 @@
+import re
 import secrets
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Path
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -57,18 +58,23 @@ async def get_feature_flags(
     return FeatureFlagsResponse(flags=await _load_merged_flags(db))
 
 
+_FLAG_KEY_PATTERN = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
+
+
 @admin_router.put(
     "/flags/{flag_key}",
     response_model=FeatureFlagsResponse,
     dependencies=[Depends(_require_admin_key)],
 )
 async def update_feature_flag(
-    flag_key: str,
+    flag_key: Annotated[str, Path(min_length=2, max_length=64)],
     payload: FeatureFlagUpdateRequest,
     db: Annotated[AsyncSession, Depends(get_db)],
     clock: Annotated[ClockPort, Depends(get_clock)],
 ) -> FeatureFlagsResponse:
     """Toggle a feature flag at runtime (RF-91)."""
+    if not _FLAG_KEY_PATTERN.fullmatch(flag_key):
+        raise AppError(ErrorCode.VALIDATION_ERROR, message="Invalid feature flag key format.")
     existing = await db.get(FeatureFlag, flag_key)
     now_utc = clock.now_utc()
     if existing is None:

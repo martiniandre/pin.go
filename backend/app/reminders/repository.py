@@ -15,6 +15,8 @@ from app.reminders.schemas import (
     REMINDER_MAX_PER_DAY,
 )
 
+MAX_PUSH_TOKENS_PER_USER = 10
+
 
 class ReminderRepository:
     """Async SQLAlchemy repository for Reminder settings and PushToken devices."""
@@ -80,6 +82,17 @@ class ReminderRepository:
         )
         self._session.add(push_token)
         await self._session.flush()
+
+        # Cap registered devices per user to prevent push fan-out abuse.
+        user_tokens = sorted(
+            await self.list_push_tokens_for_user(user_id),
+            key=lambda item: item.updated_at,
+            reverse=True,
+        )
+        for stale in user_tokens[MAX_PUSH_TOKENS_PER_USER:]:
+            await self._session.delete(stale)
+        if len(user_tokens) > MAX_PUSH_TOKENS_PER_USER:
+            await self._session.flush()
         return push_token
 
     async def delete_push_token(self, *, user_id: UUID, token: str) -> bool:

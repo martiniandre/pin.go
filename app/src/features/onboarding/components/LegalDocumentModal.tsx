@@ -12,12 +12,25 @@ export interface LegalDocumentModalProps {
   onClose: () => void;
 }
 
+function parseSafeHttpsUrl(raw: string | undefined): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) {
+    return null;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 function getExternalLegalUrl(document: LegalDocumentKind | null): string | null {
   if (document === 'privacy') {
-    return process.env.EXPO_PUBLIC_PRIVACY_URL?.trim() || null;
+    return parseSafeHttpsUrl(process.env.EXPO_PUBLIC_PRIVACY_URL);
   }
   if (document === 'terms') {
-    return process.env.EXPO_PUBLIC_TERMS_URL?.trim() || null;
+    return parseSafeHttpsUrl(process.env.EXPO_PUBLIC_TERMS_URL);
   }
   return null;
 }

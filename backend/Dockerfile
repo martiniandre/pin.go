@@ -15,6 +15,11 @@ COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
 
+RUN adduser --disabled-password --gecos "" --no-create-home appuser \
+    && chown -R appuser:appuser /app
+
+USER appuser
+
 EXPOSE 8000
 
 # Run migrations and start FastAPI; override CMD for ARQ worker:

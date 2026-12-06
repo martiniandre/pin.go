@@ -1,3 +1,4 @@
+import re
 from datetime import date
 
 import httpx
@@ -9,6 +10,8 @@ logger = get_logger("reminders.weather")
 
 OPEN_METEO_GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
 OPEN_METEO_FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+MAX_WEATHER_CACHE_ENTRIES = 512
+_SAFE_CITY_PATTERN = re.compile(r"^[\w\s,.'-]{1,120}$", re.UNICODE)
 
 
 class FakeWeatherProvider(WeatherProviderPort):
@@ -38,9 +41,16 @@ class OpenMeteoWeatherProvider(WeatherProviderPort):
         self._transport = transport
         self._cache: dict[tuple[str, date], float | None] = {}
 
+    def _set_cache(self, cache_key: tuple[str, date], value: float | None) -> None:
+        if len(self._cache) >= MAX_WEATHER_CACHE_ENTRIES:
+            oldest_key = next(iter(self._cache))
+            self._cache.pop(oldest_key, None)
+        self._cache[cache_key] = value
+
     async def get_daily_max_temp_c(self, *, city: str, local_day: date) -> float | None:
-        normalized = city.strip().lower()
-        if not normalized:
+        cleaned_city = city.strip()
+        normalized = cleaned_city.lower()
+        if not normalized or not _SAFE_CITY_PATTERN.fullmatch(cleaned_city):
             return None
 
         cache_key = (normalized, local_day)
@@ -54,23 +64,23 @@ class OpenMeteoWeatherProvider(WeatherProviderPort):
             ) as client:
                 geo_resp = await client.get(
                     OPEN_METEO_GEOCODE_URL,
-                    params={"name": city.strip(), "count": 1, "language": "pt", "format": "json"},
+                    params={"name": cleaned_city, "count": 1, "language": "pt", "format": "json"},
                 )
                 geo_resp.raise_for_status()
                 geo_payload = geo_resp.json()
                 results = geo_payload.get("results") if isinstance(geo_payload, dict) else None
                 if not isinstance(results, list) or not results:
-                    self._cache[cache_key] = None
+                    self._set_cache(cache_key, None)
                     return None
 
                 first = results[0]
                 if not isinstance(first, dict):
-                    self._cache[cache_key] = None
+                    self._set_cache(cache_key, None)
                     return None
                 lat = first.get("latitude")
                 lon = first.get("longitude")
                 if not isinstance(lat, (int, float)) or not isinstance(lon, (int, float)):
-                    self._cache[cache_key] = None
+                    self._set_cache(cache_key, None)
                     return None
 
                 iso_day = local_day.isoformat()
@@ -97,11 +107,11 @@ class OpenMeteoWeatherProvider(WeatherProviderPort):
                     and isinstance(max_list[0], (int, float))
                 ):
                     temp = float(max_list[0])
-                    self._cache[cache_key] = temp
+                    self._set_cache(cache_key, temp)
                     return temp
         except Exception:
             logger.warning("reminders.weather.lookup_failed")
             return None
 
-        self._cache[cache_key] = None
+        self._set_cache(cache_key, None)
         return None

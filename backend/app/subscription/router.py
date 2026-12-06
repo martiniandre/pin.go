@@ -87,6 +87,11 @@ async def handle_payment_webhook(
         provided = (authorization or "").removeprefix("Bearer ").strip()
         if not hmac.compare_digest(provided, expected_secret):
             raise AppError(ErrorCode.UNAUTHORIZED, message="Invalid webhook authorization.")
+    elif settings.app_env not in {"development", "test"}:
+        raise AppError(
+            ErrorCode.UNAUTHORIZED,
+            message="Webhook secret is not configured for this environment.",
+        )
     return await SubscriptionService(db, payment).process_webhook(
         provider, payload, clock.now_utc()
     )

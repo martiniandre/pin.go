@@ -45,6 +45,9 @@ from app.core.security import (
 
 logger = get_logger("auth")
 
+# Pre-computed Argon2id hash used for constant-time rejection of unknown emails.
+_DUMMY_PASSWORD_HASH = hash_password("pingo-constant-time-dummy-password")
+
 
 class AuthService:
     """Authentication and session lifecycle orchestration."""
@@ -112,11 +115,13 @@ class AuthService:
         await self._rate_limiter.check_and_increment(rate_key)
 
         user = await self._account_repo.get_by_email(payload.email)
-        if (
-            user is None
-            or user.password_hash is None
-            or not verify_password(payload.password, user.password_hash)
-        ):
+        if user is None or user.password_hash is None:
+            # Equalize Argon2id timing to prevent email enumeration side-channel.
+            verify_password(payload.password, _DUMMY_PASSWORD_HASH)
+            logger.info("auth.email.login_failed", extra={"reason": "invalid_credentials"})
+            raise AppError(ErrorCode.INVALID_CREDENTIALS)
+
+        if not verify_password(payload.password, user.password_hash):
             logger.info("auth.email.login_failed", extra={"reason": "invalid_credentials"})
             raise AppError(ErrorCode.INVALID_CREDENTIALS)
 
@@ -230,7 +235,20 @@ class AuthService:
         token_row = await self._auth_repo.get_refresh_token_by_hash(
             hash_token(payload.refresh_token)
         )
-        if token_row is None or token_row.revoked_at is not None or token_row.expires_at <= now:
+        if token_row is None:
+            raise AppError(ErrorCode.INVALID_REFRESH_TOKEN)
+
+        if token_row.revoked_at is not None:
+            # Reuse of a revoked refresh token indicates possible theft; revoke all sessions.
+            await self._auth_repo.revoke_all_user_refresh_tokens(token_row.user_id, now)
+            await self._session.commit()
+            logger.warning(
+                "auth.token.replay_detected",
+                extra={"user_id": str(token_row.user_id)},
+            )
+            raise AppError(ErrorCode.INVALID_REFRESH_TOKEN)
+
+        if token_row.expires_at <= now:
             raise AppError(ErrorCode.INVALID_REFRESH_TOKEN)
 
         user = await self._account_repo.get_by_id(token_row.user_id)
@@ -300,6 +318,9 @@ class AuthService:
         payload: EmailLinkRequest,
     ) -> AuthMethodsResponse:
         """Bind email + password credentials to an existing account (RF-05)."""
+        await self._rate_limiter.check_and_increment(
+            self._rate_limit_key("link_email", str(user.id))
+        )
         existing_owner = await self._account_repo.get_by_email(payload.email)
         if existing_owner is not None and existing_owner.id != user.id:
             raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS)
@@ -319,6 +340,9 @@ class AuthService:
         payload: OAuthLoginRequest,
     ) -> AuthMethodsResponse:
         """Link an Apple or Google identity to an existing account (RF-05)."""
+        await self._rate_limiter.check_and_increment(
+            self._rate_limit_key("link_oauth", str(user.id))
+        )
         if provider == AuthProvider.APPLE:
             identity = await self._oauth_verifier.verify_apple_token(payload.id_token)
         else:
@@ -368,7 +392,8 @@ class AuthService:
         user = await self._account_repo.get_by_email(payload.email)
         if user is not None and user.deleted_at is None:
             now = utc_now()
-            raw_token = generate_opaque_token(16)
+            await self._auth_repo.revoke_unused_password_reset_tokens(user.id, now)
+            raw_token = generate_opaque_token(24)
             await self._auth_repo.create_password_reset_token(
                 user_id=user.id,
                 token_hash=hash_token(raw_token),
@@ -388,8 +413,13 @@ class AuthService:
     async def confirm_password_reset(
         self,
         payload: PasswordResetConfirmRequest,
+        *,
+        client_id: str = "global",
     ) -> PasswordResetConfirmResponse:
         """Apply a new password using a valid one-time token and revoke active sessions (RF-05)."""
+        await self._rate_limiter.check_and_increment(
+            self._rate_limit_key("password_reset_confirm_client", client_id)
+        )
         rate_key = self._rate_limit_key("password_reset_confirm", payload.token)
         await self._rate_limiter.check_and_increment(rate_key)
 

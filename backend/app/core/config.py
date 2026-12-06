@@ -1,5 +1,9 @@
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEV_JWT_SECRET = "dev-only-change-in-production-min-32-bytes"
+_DEV_ANALYTICS_SALT = "dev-analytics-salt-change-in-prod"
+_MIN_JWT_SECRET_LENGTH = 32
 
 
 class Settings(BaseSettings):
@@ -27,7 +31,7 @@ class Settings(BaseSettings):
 
     redis_url: str = "redis://localhost:6379/0"
 
-    jwt_secret_key: str = "dev-only-change-in-production-min-32-bytes"
+    jwt_secret_key: str = _DEV_JWT_SECRET
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 30
@@ -50,12 +54,33 @@ class Settings(BaseSettings):
 
     goal_max_ml: int = 4000
     cors_origins: list[str] = ["*"]
+    max_request_body_bytes: int = 262_144
 
     posthog_api_key: str | None = None
     posthog_host: str = "https://us.i.posthog.com"
     sentry_dsn: str | None = None
     admin_api_key: str | None = None
-    analytics_hash_salt: str = "dev-analytics-salt-change-in-prod"
+    analytics_hash_salt: str = _DEV_ANALYTICS_SALT
+
+    @model_validator(mode="after")
+    def _enforce_production_secrets(self) -> "Settings":
+        """Fail fast if non-development environments attempt to boot with weak/default secrets."""
+        if self.app_env not in {"development", "test"}:
+            if (
+                self.jwt_secret_key == _DEV_JWT_SECRET
+                or len(self.jwt_secret_key) < _MIN_JWT_SECRET_LENGTH
+            ):
+                raise ValueError(
+                    "JWT_SECRET_KEY must be overridden with at least 32 characters in production."
+                )
+            if (
+                self.analytics_hash_salt == _DEV_ANALYTICS_SALT
+                or len(self.analytics_hash_salt) < 16
+            ):
+                raise ValueError(
+                    "ANALYTICS_HASH_SALT must be overridden with a strong secret in production."
+                )
+        return self
 
 
 settings = Settings()

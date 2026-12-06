@@ -40,6 +40,8 @@ services:
         value: "4000"
       - key: DEFAULT_TIMEZONE
         value: America/Sao_Paulo
+      - key: CORS_ORIGINS
+        value: '["https://martiniandre.github.io"]'
       - key: APPLE_CLIENT_ID
         value: app.pingo.mobile
       - key: GOOGLE_CLIENT_ID

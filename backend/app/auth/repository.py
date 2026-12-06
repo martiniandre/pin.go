@@ -159,3 +159,19 @@ class AuthRepository:
         stmt = select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash)
         result = await self._session.execute(stmt)
         return result.scalar_one_or_none()
+
+    async def revoke_unused_password_reset_tokens(
+        self,
+        user_id: UUID,
+        revoked_at: datetime,
+    ) -> None:
+        """Invalidate any previously issued unused password reset tokens for a user."""
+        stmt = (
+            update(PasswordResetToken)
+            .where(
+                PasswordResetToken.user_id == user_id,
+                PasswordResetToken.used_at.is_(None),
+            )
+            .values(used_at=revoked_at)
+        )
+        await self._session.execute(stmt)

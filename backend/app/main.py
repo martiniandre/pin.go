@@ -1,8 +1,11 @@
-from fastapi import FastAPI, Request
+from collections.abc import Awaitable, Callable
+
+from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.account.router import router as account_router
 from app.auth.router import router as auth_router
@@ -24,10 +27,71 @@ from app.water.router import containers_router, history_router, water_logs_route
 
 logger = get_logger("api")
 
+_ALLOWED_CORS_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+_ALLOWED_CORS_HEADERS = ["Authorization", "Content-Type", "X-Admin-Key"]
+
 
 class HealthResponse(BaseModel):
     status: str
     service: str
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Attach defensive HTTP security headers and no-store caching on API endpoints."""
+
+    async def dispatch(
+        self,
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault(
+            "Permissions-Policy",
+            "geolocation=(), microphone=(), camera=()",
+        )
+        if settings.app_env not in {"development", "test"} or request.url.scheme == "https":
+            response.headers.setdefault(
+                "Strict-Transport-Security",
+                "max-age=31536000; includeSubDomains",
+            )
+        if request.url.path.startswith(settings.api_prefix):
+            response.headers.setdefault("Cache-Control", "no-store")
+            response.headers.setdefault("Pragma", "no-cache")
+        return response
+
+
+class MaxBodySizeMiddleware(BaseHTTPMiddleware):
+    """Reject oversized HTTP request bodies early to protect API memory."""
+
+    async def dispatch(
+        self,
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        max_bytes = settings.max_request_body_bytes
+        content_length = request.headers.get("content-length")
+        if content_length is not None:
+            try:
+                if int(content_length) > max_bytes:
+                    return JSONResponse(
+                        status_code=413,
+                        content=ErrorResponse(
+                            code=ErrorCode.VALIDATION_ERROR,
+                            message="Request body is too large.",
+                        ).model_dump(mode="json"),
+                    )
+            except ValueError:
+                return JSONResponse(
+                    status_code=400,
+                    content=ErrorResponse(
+                        code=ErrorCode.VALIDATION_ERROR,
+                        message="Invalid Content-Length header.",
+                    ).model_dump(mode="json"),
+                )
+        return await call_next(request)
 
 
 def _format_validation_message(exc: RequestValidationError) -> str:
@@ -42,18 +106,25 @@ def _format_validation_message(exc: RequestValidationError) -> str:
 def create_app() -> FastAPI:
     configure_logging()
 
+    is_prod = settings.app_env == "production"
     application = FastAPI(
         title=settings.app_name,
         version="0.1.0",
+        docs_url=None if is_prod else "/docs",
+        redoc_url=None if is_prod else "/redoc",
+        openapi_url=None if is_prod else "/openapi.json",
     )
 
+    allow_credentials = "*" not in settings.cors_origins
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_credentials=allow_credentials,
+        allow_methods=_ALLOWED_CORS_METHODS,
+        allow_headers=_ALLOWED_CORS_HEADERS,
     )
+    application.add_middleware(MaxBodySizeMiddleware)
+    application.add_middleware(SecurityHeadersMiddleware)
 
     @application.exception_handler(AppError)
     async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
@@ -95,6 +166,27 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=422,
             content=payload.model_dump(mode="json"),
+        )
+
+    @application.exception_handler(Exception)
+    async def unhandled_exception_handler(
+        request: Request,
+        exc: Exception,
+    ) -> JSONResponse:
+        logger.error(
+            "api.unhandled_exception",
+            extra={
+                "error_type": type(exc).__name__,
+                "method": request.method,
+                "path": request.url.path,
+            },
+        )
+        return JSONResponse(
+            status_code=500,
+            content={
+                "code": "INTERNAL_ERROR",
+                "message": "An unexpected error occurred.",
+            },
         )
 
     @application.get("/health", response_model=HealthResponse, tags=["health"])

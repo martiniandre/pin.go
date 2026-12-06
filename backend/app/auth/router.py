@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 
 from app.account.models import User
 from app.account.schemas import AuthProvider
@@ -133,10 +133,25 @@ async def request_password_reset(
     return await service.request_password_reset(payload)
 
 
+def _extract_client_id(request: Request) -> str:
+    forwarded_for = request.headers.get("x-forwarded-for")
+    if forwarded_for:
+        first_hop = forwarded_for.split(",", maxsplit=1)[0].strip()
+        if first_hop:
+            return first_hop
+    if request.client and request.client.host:
+        return request.client.host
+    return "unknown"
+
+
 @router.post("/password/reset-confirm", response_model=PasswordResetConfirmResponse)
 async def confirm_password_reset(
     payload: PasswordResetConfirmRequest,
+    request: Request,
     service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> PasswordResetConfirmResponse:
     """Confirm password recovery with a one-time code and set a new password (RF-05)."""
-    return await service.confirm_password_reset(payload)
+    return await service.confirm_password_reset(
+        payload,
+        client_id=_extract_client_id(request),
+    )

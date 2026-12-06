@@ -1,17 +1,29 @@
 const FORBIDDEN_KEYS = new Set([
   'email',
+  'to_email',
   'display_name',
   'name',
   'password',
+  'new_password',
   'token',
   'access_token',
   'refresh_token',
+  'id_token',
+  'reset_token',
+  'receipt_token',
+  'authorization',
+  'api_key',
+  'secret',
+  'x_admin_key',
   'volume_ml',
   'total_ml',
   'city',
   'latitude',
   'longitude',
 ]);
+
+const EMAIL_VALUE_PATTERN = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+const BEARER_VALUE_PATTERN = /\bBearer\s+[A-Za-z0-9\-._~+/]+=*/i;
 
 export type TelemetryProperties = Record<string, string | number | boolean | null | undefined>;
 
@@ -27,6 +39,12 @@ export function sanitizeTelemetryProperties(
       continue;
     }
     if (FORBIDDEN_KEYS.has(key.toLowerCase())) {
+      continue;
+    }
+    if (
+      typeof value === 'string' &&
+      (EMAIL_VALUE_PATTERN.test(value) || BEARER_VALUE_PATTERN.test(value))
+    ) {
       continue;
     }
     clean[key] = value;

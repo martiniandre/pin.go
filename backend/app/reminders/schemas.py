@@ -86,8 +86,16 @@ class PushTokenRegisterRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    token: NonEmptyStr = Field(min_length=1, max_length=512)
+    token: NonEmptyStr = Field(min_length=1, max_length=256)
     platform: PushPlatform
+
+    @field_validator("token")
+    @classmethod
+    def ensure_safe_token(cls, value: str) -> str:
+        """Reject whitespace or control characters in push notification tokens."""
+        if any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in value):
+            raise ValueError("Push token must not contain whitespace or control characters.")
+        return value
 
 
 class PushTokenResponse(BaseModel):
