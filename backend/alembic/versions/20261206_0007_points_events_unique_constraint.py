@@ -17,12 +17,21 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     # Remove any historical duplicates before enforcing the unique constraint.
+    # Uses ROW_NUMBER() + CAST(id AS TEXT) so it works on both PostgreSQL (uuid) and SQLite.
     op.execute(
         """
         DELETE FROM points_events
-        WHERE id NOT IN (
-            SELECT MIN(id) FROM points_events
-            GROUP BY pet_id, reason, event_day
+        WHERE id IN (
+            SELECT id FROM (
+                SELECT
+                    id,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY pet_id, reason, event_day
+                        ORDER BY created_at ASC, CAST(id AS TEXT) ASC
+                    ) AS rn
+                FROM points_events
+            ) dedup
+            WHERE dedup.rn > 1
         )
         """
     )
