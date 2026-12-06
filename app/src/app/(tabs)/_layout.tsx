@@ -2,7 +2,7 @@ import { Redirect, Tabs } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { usePetQuery } from '@/features/water-log/hooks/useWaterLog';
+import { useContainersQuery, usePetQuery } from '@/features/water-log/hooks/useWaterLog';
 import { useWidgetSync } from '@/features/widget/hooks/useWidgetSync';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { BottomTabBar, RouteLoadingView, type TabKey } from '@/shared/ui';
@@ -46,6 +46,8 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const { status } = useAuth();
   const petQuery = usePetQuery({ enabled: status === 'authenticated' });
+  // Prefetch container presets in parallel with /v1/pet to avoid a cold-start waterfall.
+  useContainersQuery({ enabled: status === 'authenticated' });
   useWidgetSync();
 
   if (status === 'unauthenticated') {

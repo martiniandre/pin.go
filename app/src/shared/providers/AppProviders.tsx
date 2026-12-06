@@ -56,6 +56,7 @@ export function AppProviders({
           queries: {
             retry: 1,
             staleTime: 30_000,
+            refetchOnWindowFocus: false,
             gcTime: process.env.NODE_ENV === 'test' ? 0 : 300_000,
           },
           mutations: {

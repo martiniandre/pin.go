@@ -3,6 +3,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.water.models import ContainerPreset, WaterLog
@@ -111,9 +112,13 @@ class WaterRepository:
                 is_default=False,
             ),
         ]
-        self._session.add_all(defaults)
-        await self._session.flush()
-        return defaults, True
+        try:
+            async with self._session.begin_nested():
+                self._session.add_all(defaults)
+                await self._session.flush()
+            return defaults, True
+        except IntegrityError:
+            return await self.list_container_presets(user_id), False
 
     async def replace_container_presets(
         self,

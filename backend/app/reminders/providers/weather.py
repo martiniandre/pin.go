@@ -1,3 +1,4 @@
+import asyncio
 import re
 from datetime import date
 
@@ -40,6 +41,7 @@ class OpenMeteoWeatherProvider(WeatherProviderPort):
         self._timeout = timeout_seconds
         self._transport = transport
         self._cache: dict[tuple[str, date], float | None] = {}
+        self._in_flight: dict[tuple[str, date], asyncio.Task[float | None]] = {}
 
     def _set_cache(self, cache_key: tuple[str, date], value: float | None) -> None:
         if len(self._cache) >= MAX_WEATHER_CACHE_ENTRIES:
@@ -57,6 +59,26 @@ class OpenMeteoWeatherProvider(WeatherProviderPort):
         if cache_key in self._cache:
             return self._cache[cache_key]
 
+        existing_task = self._in_flight.get(cache_key)
+        if existing_task is not None:
+            return await asyncio.shield(existing_task)
+
+        async def _run_fetch() -> float | None:
+            try:
+                return await self._fetch_from_open_meteo(cleaned_city, local_day, cache_key)
+            finally:
+                self._in_flight.pop(cache_key, None)
+
+        task = asyncio.create_task(_run_fetch())
+        self._in_flight[cache_key] = task
+        return await asyncio.shield(task)
+
+    async def _fetch_from_open_meteo(
+        self,
+        cleaned_city: str,
+        local_day: date,
+        cache_key: tuple[str, date],
+    ) -> float | None:
         try:
             async with httpx.AsyncClient(
                 timeout=self._timeout,

@@ -85,7 +85,9 @@ class WaterService:
             user.timezone,
         )
 
-        pet, _ = await self._pet_service.get_or_provision_pet(user, today, now_utc)
+        pet, _ = await self._pet_service.get_or_provision_pet(
+            user, today, now_utc, for_update=True
+        )
         all_logs = await self._water_repo.list_all_for_user(user.id)
         existing_logged_days = {local_day_for(item.logged_at, user.timezone) for item in all_logs}
         prev_streak = compute_streak(existing_logged_days, today)
@@ -130,7 +132,7 @@ class WaterService:
         pet.last_log_day = max(updated_logged_days)
         pet.streak = compute_streak(updated_logged_days, today)
 
-        events, points_awarded = await self._award_points_and_events(
+        events, points_awarded, resolved_goal_ml = await self._award_points_and_events(
             user=user,
             pet=pet,
             all_logs=all_logs,
@@ -153,7 +155,13 @@ class WaterService:
                 "points_awarded": points_awarded,
             },
         )
-        pet_resp = await self._build_current_pet_response(user, pet, all_logs, today)
+        pet_resp = await self._build_current_pet_response(
+            user,
+            pet,
+            all_logs,
+            today,
+            resolved_today_goal_ml=resolved_goal_ml if log_local_day == today else None,
+        )
         return WaterLogCreateResponse(
             log=WaterLogResponse.model_validate(new_log),
             pet=pet_resp,
@@ -232,7 +240,9 @@ class WaterService:
             log.drink = payload.drink
 
         await self._session.flush()
-        pet, _ = await self._pet_service.get_or_provision_pet(user, today, now_utc)
+        pet, _ = await self._pet_service.get_or_provision_pet(
+            user, today, now_utc, for_update=True
+        )
         all_logs = await self._water_repo.list_all_for_user(user.id)
         await self._reconcile_pet_after_mutation(
             user=user,
@@ -267,7 +277,9 @@ class WaterService:
         deleted_day = local_day_for(log.logged_at, user.timezone)
         await self._water_repo.delete_log(log)
 
-        pet, _ = await self._pet_service.get_or_provision_pet(user, today, now_utc)
+        pet, _ = await self._pet_service.get_or_provision_pet(
+            user, today, now_utc, for_update=True
+        )
         all_logs = await self._water_repo.list_all_for_user(user.id)
         await self._reconcile_pet_after_mutation(
             user=user,
@@ -432,34 +444,36 @@ class WaterService:
         was_fainted: bool,
         prev_streak: int,
         now_utc: datetime,
-    ) -> tuple[list[PetEvent], int]:
+    ) -> tuple[list[PetEvent], int, int]:
         events: list[PetEvent] = []
         points_awarded = 0
 
         if was_fainted:
             pet.lives = 1
-            await self._pet_repo.add_points_event(
+            created_wake = await self._pet_repo.add_points_event(
                 pet_id=pet.id,
                 reason="wake_up",
                 event_day=log_local_day,
                 points=WAKE_UP_POINTS,
                 created_at=now_utc,
             )
-            points_awarded += WAKE_UP_POINTS
+            if created_wake is not None:
+                points_awarded += WAKE_UP_POINTS
             events.append("wake_up")
 
         existing_day_events = await self._pet_repo.list_points_events_for_day(pet.id, log_local_day)
         existing_reasons = {item.reason for item in existing_day_events}
 
         if "daily_log" not in existing_reasons:
-            await self._pet_repo.add_points_event(
+            created_daily = await self._pet_repo.add_points_event(
                 pet_id=pet.id,
                 reason="daily_log",
                 event_day=log_local_day,
                 points=DAILY_LOG_POINTS,
                 created_at=now_utc,
             )
-            points_awarded += DAILY_LOG_POINTS
+            if created_daily is not None:
+                points_awarded += DAILY_LOG_POINTS
 
         day_total_ml = sum(
             item.volume_ml
@@ -468,15 +482,16 @@ class WaterService:
         )
         goal_ml, _ = await self._goal_service.resolve_goal_for_day(user, log_local_day)
         if goal_ml <= day_total_ml <= settings.goal_max_ml and "daily_goal" not in existing_reasons:
-            await self._pet_repo.add_points_event(
+            created_goal = await self._pet_repo.add_points_event(
                 pet_id=pet.id,
                 reason="daily_goal",
                 event_day=log_local_day,
                 points=DAILY_GOAL_POINTS,
                 created_at=now_utc,
             )
-            points_awarded += DAILY_GOAL_POINTS
-            events.append("celebrate")
+            if created_goal is not None:
+                points_awarded += DAILY_GOAL_POINTS
+                events.append("celebrate")
 
         log_day_iso = log_local_day.isoformat()
         if (
@@ -497,7 +512,7 @@ class WaterService:
         ):
             events.append("celebrate")
 
-        return events, points_awarded
+        return events, points_awarded, goal_ml
 
     async def _reconcile_pet_after_mutation(
         self,
@@ -603,8 +618,14 @@ class WaterService:
         pet: Pet,
         all_logs: Sequence[WaterLog],
         today: date,
+        *,
+        resolved_today_goal_ml: int | None = None,
     ) -> PetResponse:
-        goal_ml, _ = await self._goal_service.resolve_goal_for_day(user, today)
+        goal_ml = (
+            resolved_today_goal_ml
+            if resolved_today_goal_ml is not None
+            else (await self._goal_service.resolve_goal_for_day(user, today))[0]
+        )
         return PetService.build_pet_response(
             user=user,
             pet=pet,

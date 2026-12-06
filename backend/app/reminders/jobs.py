@@ -1,4 +1,6 @@
+import asyncio
 from collections import defaultdict
+from datetime import date
 from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -29,6 +31,9 @@ from app.water.models import WaterLog
 logger = get_logger("reminders.jobs")
 
 
+WEATHER_PREFETCH_CONCURRENCY = 10
+
+
 async def dispatch_reminders_for_session(
     session: AsyncSession,
     push_provider: PushProviderPort,
@@ -44,6 +49,8 @@ async def dispatch_reminders_for_session(
         .join(User, Reminder.user_id == User.id)
         .where(User.deleted_at.is_(None), Reminder.enabled.is_(True))
     )
+    if session.bind is not None and session.bind.dialect.name == "postgresql":
+        stmt = stmt.with_for_update(of=Reminder, skip_locked=True)
     rows = (await session.execute(stmt)).all()
     if not rows:
         return {"processed_reminders": 0, "sent_messages": 0, "skipped_count": 0}
@@ -62,6 +69,41 @@ async def dispatch_reminders_for_session(
     logs_by_user: dict[UUID, list[WaterLog]] = defaultdict(list)
     for log in (await session.execute(logs_stmt)).scalars().all():
         logs_by_user[log.user_id].append(log)
+
+    # Pre-fetch unique (city, local_day) temperatures concurrently with bounded parallelism
+    # so smart-reminder users do not trigger an O(N) serial HTTP waterfall.
+    weather_by_key: dict[tuple[str, date], float | None] = {}
+    if weather_provider is not None:
+        unique_lookups: dict[tuple[str, date], str] = {}
+        for reminder, user in rows:
+            if (
+                reminder.kind == "smart"
+                and user.city
+                and user.city.strip()
+                and tokens_by_user.get(user.id)
+            ):
+                local_day = now_utc.astimezone(ZoneInfo(user.timezone)).date()
+                normalized_city = user.city.strip().lower()
+                unique_lookups.setdefault((normalized_city, local_day), user.city.strip())
+
+        if unique_lookups:
+            sem = asyncio.Semaphore(WEATHER_PREFETCH_CONCURRENCY)
+
+            async def _fetch_weather(
+                key: tuple[str, date],
+                raw_city: str,
+            ) -> tuple[tuple[str, date], float | None]:
+                async with sem:
+                    temp = await weather_provider.get_daily_max_temp_c(
+                        city=raw_city,
+                        local_day=key[1],
+                    )
+                    return key, temp
+
+            fetched = await asyncio.gather(
+                *(_fetch_weather(key, raw_city) for key, raw_city in unique_lookups.items())
+            )
+            weather_by_key = dict(fetched)
 
     pet_service = PetService(session)
     messages: list[PushMessage] = []
@@ -116,11 +158,8 @@ async def dispatch_reminders_for_session(
             )
             routine_hours = [log.logged_at.astimezone(tz).hour for log in user_logs]
             max_temp_c: float | None = None
-            if weather_provider is not None and user.city:
-                max_temp_c = await weather_provider.get_daily_max_temp_c(
-                    city=user.city,
-                    local_day=local_day,
-                )
+            if weather_provider is not None and user.city and user.city.strip():
+                max_temp_c = weather_by_key.get((user.city.strip().lower(), local_day))
             due_times = build_smart_reminder_times(
                 base_times=reminder.times,
                 max_temp_c=max_temp_c,
@@ -177,11 +216,13 @@ async def dispatch_reminders_for_session(
         reminder.updated_at = now_utc
         any_db_change = True
 
-    if messages:
-        await push_provider.send_batch(messages)
-
+    # Commit reminder state before dispatching pushes (at-most-once delivery)
+    # so a DB commit failure or overlapping worker never causes duplicate pushes.
     if any_db_change:
         await session.commit()
+
+    if messages:
+        await push_provider.send_batch(messages)
 
     stats = {
         "processed_reminders": processed_reminders,

@@ -99,10 +99,9 @@ function isPermanentRejection(error: unknown): boolean {
   return error.status >= 400 && error.status < 500 && error.status !== 401 && error.status !== 429;
 }
 
-/**
- * Flushes MMKV queued water logs FIFO; keeps entries on network/transient errors and drops permanent 4xx rejections.
- */
-export async function syncPendingLogs(
+let syncInFlight: Promise<SyncPendingLogsResult> | null = null;
+
+async function runSyncPendingLogs(
   apiClient: Pick<AccountApiClient, 'createWaterLog'>,
 ): Promise<SyncPendingLogsResult> {
   const queue = getPendingLogs();
@@ -141,4 +140,22 @@ export async function syncPendingLogs(
     latestResponse,
     lastError,
   };
+}
+
+/**
+ * Flushes MMKV queued water logs FIFO under a single-flight lock so concurrent triggers
+ * (e.g. HomeScreen + useWidgetSync) coalesce instead of sending duplicate POST bursts.
+ */
+export async function syncPendingLogs(
+  apiClient: Pick<AccountApiClient, 'createWaterLog'>,
+): Promise<SyncPendingLogsResult> {
+  if (syncInFlight) {
+    return syncInFlight;
+  }
+
+  const run = runSyncPendingLogs(apiClient).finally(() => {
+    syncInFlight = null;
+  });
+  syncInFlight = run;
+  return run;
 }

@@ -6,6 +6,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.account.models import User
@@ -197,14 +198,19 @@ class SubscriptionService:
         if existing is not None:
             return WebhookAckResponse(processed=True, duplicate=True)
 
-        self._session.add(
-            WebhookEvent(
-                event_id=payload.event_id,
-                provider=provider,
-                event_type=payload.event_type,
-                processed_at=now_utc,
-            )
-        )
+        try:
+            async with self._session.begin_nested():
+                self._session.add(
+                    WebhookEvent(
+                        event_id=payload.event_id,
+                        provider=provider,
+                        event_type=payload.event_type,
+                        processed_at=now_utc,
+                    )
+                )
+                await self._session.flush()
+        except IntegrityError:
+            return WebhookAckResponse(processed=True, duplicate=True)
 
         user_uuid = UUID(payload.user_id)
         user = await self._session.get(User, user_uuid)
@@ -416,23 +422,33 @@ class SubscriptionService:
             await self._session.execute(select(Subscription).where(Subscription.user_id == user_id))
         ).scalar_one_or_none()
         if sub is None:
-            sub = Subscription(
-                user_id=user_id,
-                plan=plan,
-                status="active",
-                provider=provider,
-                external_subscription_id=external_sub_id,
-                expires_at=expires_at,
-                created_at=now_utc,
-                updated_at=now_utc,
-            )
-            self._session.add(sub)
-        else:
-            sub.plan = plan
-            sub.status = "active"
-            sub.provider = provider
-            sub.external_subscription_id = external_sub_id
-            sub.expires_at = expires_at
-            sub.updated_at = now_utc
+            try:
+                async with self._session.begin_nested():
+                    sub = Subscription(
+                        user_id=user_id,
+                        plan=plan,
+                        status="active",
+                        provider=provider,
+                        external_subscription_id=external_sub_id,
+                        expires_at=expires_at,
+                        created_at=now_utc,
+                        updated_at=now_utc,
+                    )
+                    self._session.add(sub)
+                    await self._session.flush()
+                return sub
+            except IntegrityError:
+                sub = (
+                    await self._session.execute(
+                        select(Subscription).where(Subscription.user_id == user_id)
+                    )
+                ).scalar_one()
+
+        sub.plan = plan
+        sub.status = "active"
+        sub.provider = provider
+        sub.external_subscription_id = external_sub_id
+        sub.expires_at = expires_at
+        sub.updated_at = now_utc
         await self._session.flush()
         return sub

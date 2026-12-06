@@ -160,6 +160,25 @@ class AuthRepository:
         result = await self._session.execute(stmt)
         return result.scalar_one_or_none()
 
+    async def consume_password_reset_token_if_unused(
+        self,
+        *,
+        token_id: UUID,
+        used_at: datetime,
+    ) -> bool:
+        """Atomically mark a password reset token as used and report whether 1 row was updated."""
+        stmt = (
+            update(PasswordResetToken)
+            .where(
+                PasswordResetToken.id == token_id,
+                PasswordResetToken.used_at.is_(None),
+            )
+            .values(used_at=used_at)
+            .execution_options(synchronize_session=False)
+        )
+        result = await self._session.execute(stmt)
+        return getattr(result, "rowcount", 0) == 1
+
     async def revoke_unused_password_reset_tokens(
         self,
         user_id: UUID,

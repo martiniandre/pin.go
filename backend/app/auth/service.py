@@ -438,7 +438,14 @@ class AuthService:
         ):
             raise AppError(ErrorCode.ACCOUNT_DELETED)
 
-        record.used_at = now
+        consumed = await self._auth_repo.consume_password_reset_token_if_unused(
+            token_id=record.id,
+            used_at=now,
+        )
+        if not consumed:
+            await self._session.rollback()
+            raise AppError(ErrorCode.INVALID_RESET_TOKEN)
+
         user.password_hash = hash_password(payload.new_password)
         user.email_verified = True
         await self._auth_repo.revoke_all_user_refresh_tokens(user.id, now)

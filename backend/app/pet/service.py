@@ -46,23 +46,25 @@ class PetService:
         user: User,
         today: date,
         now_utc: datetime,
+        *,
+        for_update: bool = False,
     ) -> tuple[Pet, bool]:
         """Return the user's pet, provisioning a default one lazily if needed."""
-        pet = await self._pet_repo.get_by_user_id(user.id)
+        pet = await self._pet_repo.get_by_user_id(user.id, for_update=for_update)
         if pet is not None:
             return pet, False
 
         try:
-            pet = await self._pet_repo.create_default_pet(
-                user_id=user.id,
-                today=today,
-                now_utc=now_utc,
-            )
+            async with self._session.begin_nested():
+                pet = await self._pet_repo.create_default_pet(
+                    user_id=user.id,
+                    today=today,
+                    now_utc=now_utc,
+                )
             logger.info("pet.provisioned", extra={"user_id": str(user.id)})
             return pet, True
         except IntegrityError:
-            await self._session.rollback()
-            existing = await self._pet_repo.get_by_user_id(user.id)
+            existing = await self._pet_repo.get_by_user_id(user.id, for_update=for_update)
             if existing is not None:
                 return existing, False
             raise

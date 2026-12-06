@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.pet.models import Pet, PointsEvent
@@ -15,8 +16,12 @@ class PetRepository:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
 
-    async def get_by_user_id(self, user_id: UUID) -> Pet | None:
+    async def get_by_user_id(self, user_id: UUID, *, for_update: bool = False) -> Pet | None:
         stmt = select(Pet).where(Pet.user_id == user_id)
+        if for_update:
+            bind = self._session.get_bind()
+            if bind is not None and bind.dialect.name == "postgresql":
+                stmt = stmt.with_for_update()
         result = await self._session.execute(stmt)
         return result.scalar_one_or_none()
 
@@ -77,7 +82,8 @@ class PetRepository:
         event_day: date,
         points: int,
         created_at: datetime,
-    ) -> PointsEvent:
+    ) -> PointsEvent | None:
+        """Insert a points event idempotently; returns None on duplicate (pet, reason, day)."""
         event = PointsEvent(
             pet_id=pet_id,
             reason=reason,
@@ -85,9 +91,13 @@ class PetRepository:
             points=points,
             created_at=created_at,
         )
-        self._session.add(event)
-        await self._session.flush()
-        return event
+        try:
+            async with self._session.begin_nested():
+                self._session.add(event)
+                await self._session.flush()
+            return event
+        except IntegrityError:
+            return None
 
     async def delete_day_points_events_by_reasons(
         self,

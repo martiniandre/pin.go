@@ -1,7 +1,17 @@
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import JSON, Boolean, Date, ForeignKey, Index, Integer, String, Uuid
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+    Uuid,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, UTCDateTime, utc_now
@@ -46,7 +56,15 @@ class PointsEvent(Base):
     """Positive points ledger entry tied to a pet and local calendar day."""
 
     __tablename__ = "points_events"
-    __table_args__ = (Index("ix_points_events_pet_day", "pet_id", "event_day"),)
+    __table_args__ = (
+        Index("ix_points_events_pet_day", "pet_id", "event_day"),
+        UniqueConstraint(
+            "pet_id",
+            "reason",
+            "event_day",
+            name="uq_points_events_pet_reason_day",
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     pet_id: Mapped[UUID] = mapped_column(

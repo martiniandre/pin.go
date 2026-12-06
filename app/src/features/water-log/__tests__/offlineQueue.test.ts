@@ -126,4 +126,28 @@ describe('offlineQueue (MMKV + UUID)', () => {
     expect(result.remainingCount).toBe(0);
     expect(getPendingLogs()).toEqual([]);
   });
+
+  it('coalesces concurrent syncPendingLogs calls under a single-flight lock', async () => {
+    const first = makeLogRequest({ id: 'sf-1', volume_ml: 250 });
+    const second = makeLogRequest({ id: 'sf-2', volume_ml: 500, container: 'bottle' });
+    enqueuePendingLog(first);
+    enqueuePendingLog(second);
+
+    const fakeBase = new FakeAccountApiClient();
+    const createWaterLog = jest.fn(async (req: WaterLogCreateRequest) => {
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      return fakeBase.createWaterLog(req);
+    });
+
+    const [resultA, resultB] = await Promise.all([
+      syncPendingLogs({ createWaterLog }),
+      syncPendingLogs({ createWaterLog }),
+    ]);
+
+    expect(createWaterLog).toHaveBeenCalledTimes(2);
+    expect(resultA).toEqual(resultB);
+    expect(resultA.syncedCount).toBe(2);
+    expect(resultA.remainingCount).toBe(0);
+    expect(getPendingLogs()).toEqual([]);
+  });
 });

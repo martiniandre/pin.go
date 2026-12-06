@@ -170,6 +170,7 @@ export function useCreateWaterLogMutation() {
   const { apiClient } = useAuth();
   const queryClient = useQueryClient();
   const previousPetByRequestIdRef = useRef(new Map<string, PetResponse | null>());
+  const inFlightCreatesRef = useRef(0);
   const { data: pendingCount = 0 } = usePendingLogsCount();
 
   const refreshPendingCount = useCallback(() => {
@@ -181,6 +182,7 @@ export function useCreateWaterLogMutation() {
   const mutation = useMutation<CreateWaterLogResult, Error, InternalCreateVariables, CreateContext>(
     {
       onMutate: async ({ request, isToday }) => {
+        inFlightCreatesRef.current += 1;
         await queryClient.cancelQueries({ queryKey: waterLogQueryKeys.pet });
         const previousPet = queryClient.getQueryData<PetResponse>(waterLogQueryKeys.pet) ?? null;
         previousPetByRequestIdRef.current.set(request.id, previousPet);
@@ -233,17 +235,25 @@ export function useCreateWaterLogMutation() {
         }
       },
       onSuccess: (result) => {
+        inFlightCreatesRef.current = Math.max(0, inFlightCreatesRef.current - 1);
         if (!result.offlineQueued && result.serverResponse) {
           removePendingLog(result.request.id);
-          queryClient.setQueryData(waterLogQueryKeys.pet, result.serverResponse.pet);
+          if (inFlightCreatesRef.current === 0) {
+            queryClient.setQueryData(waterLogQueryKeys.pet, result.serverResponse.pet);
+          } else {
+            void queryClient.invalidateQueries({ queryKey: waterLogQueryKeys.pet });
+          }
           refreshPendingCount();
           void queryClient.invalidateQueries({ queryKey: waterLogQueryKeys.history });
         }
       },
       onError: (_error, variables, context) => {
+        inFlightCreatesRef.current = Math.max(0, inFlightCreatesRef.current - 1);
         previousPetByRequestIdRef.current.delete(variables.request.id);
-        if (context?.previousPet) {
+        if (inFlightCreatesRef.current === 0 && context?.previousPet) {
           queryClient.setQueryData(waterLogQueryKeys.pet, context.previousPet);
+        } else {
+          void queryClient.invalidateQueries({ queryKey: waterLogQueryKeys.pet });
         }
       },
     },
