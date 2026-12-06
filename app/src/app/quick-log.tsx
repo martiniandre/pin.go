@@ -2,7 +2,10 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useContainersQuery, useCreateWaterLogMutation } from '@/features/water-log';
+import {
+  useContainersQuery,
+  useCreateWaterLogMutation,
+} from '@/features/water-log/hooks/useWaterLog';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { RouteLoadingView } from '@/shared/ui';
 

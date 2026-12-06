@@ -2,7 +2,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { PetDrop, type PetColor, type PetState } from '@/features/pet';
+import { PetDrop } from '@/features/pet/components/PetDrop';
+import type { PetColor, PetState } from '@/features/pet/types';
 import { theme } from '@/shared/theme/tokens';
 import { Button, NoticeBanner } from '@/shared/ui';
 

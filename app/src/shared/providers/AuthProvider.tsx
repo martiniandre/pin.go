@@ -7,6 +7,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import { Platform } from 'react-native';
 
 import {
   ApiError,
@@ -28,6 +29,7 @@ import type {
 import { createNativeOAuthProvider } from '@/shared/lib/oauth';
 import {
   createSecureSessionTokenStore,
+  hasStoredWebTokensSync,
   secureTokenStorage,
   type SecureTokenStorage,
 } from '@/shared/lib/secureStorage';
@@ -122,6 +124,21 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 /**
  * Manages authenticated session state, SecureStore token persistence, startup hydration, and LGPD consent status.
  */
+function resolveInitialAuthStatus(
+  initialSnapshot: InitialAuthSnapshot | undefined,
+  tokenStorage: SecureTokenStorage,
+): AuthStatus {
+  if (initialSnapshot) {
+    return initialSnapshot.status;
+  }
+  if (Platform.OS === 'web' && tokenStorage === secureTokenStorage) {
+    if (typeof window === 'undefined' || !hasStoredWebTokensSync()) {
+      return 'unauthenticated';
+    }
+  }
+  return 'loading';
+}
+
 export function AuthProvider({
   children,
   apiClient: injectedClient,
@@ -131,7 +148,8 @@ export function AuthProvider({
 }: AuthProviderProps) {
   const queryClient = useQueryClient();
 
-  const [status, setStatus] = useState<AuthStatus>(initialSnapshot?.status ?? 'loading');
+  const initialStatus = resolveInitialAuthStatus(initialSnapshot, tokenStorage);
+  const [status, setStatus] = useState<AuthStatus>(initialStatus);
   const [user, setUser] = useState<AccountProfileResponse | null>(initialSnapshot?.user ?? null);
   const [reactivationCanceled, setReactivationCanceled] = useState<boolean>(
     initialSnapshot?.reactivationCanceled ?? false,
@@ -220,7 +238,10 @@ export function AuthProvider({
   }, [apiClient, queryClient, tokenStore]);
 
   useEffect(() => {
-    if (initialSnapshot) {
+    if (initialSnapshot || initialStatus === 'unauthenticated') {
+      return;
+    }
+    if (Platform.OS === 'web' && typeof window === 'undefined') {
       return;
     }
     let cancelled = false;
@@ -238,7 +259,7 @@ export function AuthProvider({
     return () => {
       cancelled = true;
     };
-  }, [fetchHydrationOutcome, initialSnapshot]);
+  }, [fetchHydrationOutcome, initialSnapshot, initialStatus]);
 
   const retryHydration = useCallback(async () => {
     setStatus('loading');

@@ -2,11 +2,11 @@ import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
-  enqueuePendingLog,
   useContainersQuery,
   usePetQuery,
   useSyncPendingLogs,
-} from '@/features/water-log';
+} from '@/features/water-log/hooks/useWaterLog';
+import { enqueuePendingLog } from '@/features/water-log/lib/offlineQueue';
 
 import type { QuickActionsPort, WidgetBridgePort } from '../ports';
 import { defaultWidgetBridge } from '../providers/nativeWidgetBridge';

@@ -2,7 +2,7 @@ import { Redirect, useRouter } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { LifeLostScreen } from '@/features/pet';
+import { LifeLostScreen } from '@/features/pet/screens/LifeLostScreen';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { RouteLoadingView } from '@/shared/ui';
 

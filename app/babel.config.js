@@ -1,10 +1,6 @@
 module.exports = function (api) {
   api.cache(true);
-  const isTest = process.env.NODE_ENV === 'test';
   return {
-    presets: [
-      ['babel-preset-expo', isTest ? {} : { jsxImportSource: 'nativewind' }],
-      ...(isTest ? [] : ['nativewind/babel']),
-    ],
+    presets: [['babel-preset-expo', { reanimated: false, worklets: false }]],
   };
 };

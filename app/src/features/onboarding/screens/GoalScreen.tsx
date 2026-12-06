@@ -5,12 +5,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import {
-  formatVolumeNumber,
   useContainersQuery,
   useGoalQuery,
   usePetQuery,
   useUpdateGoalMutation,
-} from '@/features/water-log';
+} from '@/features/water-log/hooks/useWaterLog';
+import { formatVolumeNumber } from '@/features/water-log/utils/formatters';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { theme } from '@/shared/theme/tokens';
 import { Button, Card, IconButton, NoticeBanner } from '@/shared/ui';

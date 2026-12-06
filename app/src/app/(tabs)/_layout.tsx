@@ -2,8 +2,8 @@ import { Redirect, Tabs } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { usePetQuery } from '@/features/water-log';
-import { useWidgetSync } from '@/features/widget';
+import { usePetQuery } from '@/features/water-log/hooks/useWaterLog';
+import { useWidgetSync } from '@/features/widget/hooks/useWidgetSync';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { BottomTabBar, RouteLoadingView, type TabKey } from '@/shared/ui';
 

@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { SignInScreen } from '@/features/onboarding';
-import { usePetQuery } from '@/features/water-log';
+import { SignInScreen } from '@/features/onboarding/screens/SignInScreen';
+import { usePetQuery } from '@/features/water-log/hooks/useWaterLog';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { theme } from '@/shared/theme/tokens';

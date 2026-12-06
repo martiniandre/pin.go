@@ -1,12 +1,3 @@
-import '../../global.css';
-
-import {
-  Nunito_400Regular,
-  Nunito_600SemiBold,
-  Nunito_700Bold,
-  Nunito_800ExtraBold,
-  useFonts,
-} from '@expo-google-fonts/nunito';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
@@ -14,14 +5,10 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { AppProviders } from '@/shared/providers/AppProviders';
 import { theme } from '@/shared/theme/tokens';
+import { useAppFonts } from '@/shared/theme/useAppFonts';
 
 export default function RootLayout() {
-  useFonts({
-    Nunito_400Regular,
-    Nunito_600SemiBold,
-    Nunito_700Bold,
-    Nunito_800ExtraBold,
-  });
+  useAppFonts();
 
   const navigator = (
     <>

@@ -461,22 +461,26 @@ export function SignInScreen({ onNavigateToHome }: SignInScreenProps) {
         </ScrollView>
       </KeyboardAvoidingView>
 
-      <LegalDocumentModal document={legalDoc} onClose={() => setLegalDoc(null)} />
+      {legalDoc ? (
+        <LegalDocumentModal document={legalDoc} onClose={() => setLegalDoc(null)} />
+      ) : null}
 
-      <PasswordResetModal
-        visible={resetModalVisible}
-        initialEmail={email}
-        onClose={() => setResetModalVisible(false)}
-        onResetComplete={(targetEmail) => {
-          setEmail(targetEmail);
-          setPassword('');
-          setBanner({
-            variant: 'info',
-            message: t('auth.recovery.resetSuccessNotice'),
-            retryTarget: null,
-          });
-        }}
-      />
+      {resetModalVisible ? (
+        <PasswordResetModal
+          visible={resetModalVisible}
+          initialEmail={email}
+          onClose={() => setResetModalVisible(false)}
+          onResetComplete={(targetEmail) => {
+            setEmail(targetEmail);
+            setPassword('');
+            setBanner({
+              variant: 'info',
+              message: t('auth.recovery.resetSuccessNotice'),
+              retryTarget: null,
+            });
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

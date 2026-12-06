@@ -1,16 +1,12 @@
-import {
-  Nunito_400Regular,
-  Nunito_600SemiBold,
-  Nunito_700Bold,
-  Nunito_800ExtraBold,
-  useFonts,
-} from '@expo-google-fonts/nunito';
+import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
+import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
+import { Nunito_700Bold } from '@expo-google-fonts/nunito/700Bold';
+import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
+import { useFonts } from '@expo-google-fonts/nunito/useFonts';
 import { cleanup, render, screen } from '@testing-library/react-native';
 import React from 'react';
 
 import RootLayout from '../_layout';
-
-jest.mock('../../../global.css', () => ({}));
 
 jest.mock('expo-status-bar', () => ({
   StatusBar: () => null,

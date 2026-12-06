@@ -36,6 +36,23 @@ function getWebSessionStorage(): Storage | null {
   return null;
 }
 
+export function hasStoredWebTokensSync(): boolean {
+  if (Platform.OS !== 'web') {
+    return false;
+  }
+  const storage = getWebSessionStorage();
+  if (storage) {
+    return Boolean(
+      storage.getItem(SECURE_STORAGE_KEYS.accessToken) ||
+        storage.getItem(SECURE_STORAGE_KEYS.refreshToken),
+    );
+  }
+  return Boolean(
+    webMemoryStore.get(SECURE_STORAGE_KEYS.accessToken) ||
+      webMemoryStore.get(SECURE_STORAGE_KEYS.refreshToken),
+  );
+}
+
 export const secureTokenStorage: SecureTokenStorage = {
   getItem: async (key) => {
     if (Platform.OS === 'web') {

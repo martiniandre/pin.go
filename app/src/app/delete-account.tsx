@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
 
-import { DeleteAccountScreen } from '@/features/settings';
+import { DeleteAccountScreen } from '@/features/settings/screens/DeleteAccountScreen';
 import { useAuth } from '@/shared/providers/AuthProvider';
 
 export default function DeleteAccountRoute() {

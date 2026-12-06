@@ -13,7 +13,7 @@ export interface WelcomeMascotProps {
 /**
  * Static welcoming droplet illustration faithful to Main.html and compliant with reduce-motion.
  */
-export function WelcomeMascot({
+export const WelcomeMascot = React.memo(function WelcomeMascot({
   accessibilityLabel,
   size = theme.sizes.mascotHeroSize,
   testID,
@@ -75,7 +75,7 @@ export function WelcomeMascot({
       </Svg>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {

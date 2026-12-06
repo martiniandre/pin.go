@@ -4,9 +4,12 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { PetDrop } from '@/features/pet';
-import { useRegisterPushTokenMutation, useUpdateRemindersMutation } from '@/features/reminders';
-import { usePetQuery } from '@/features/water-log';
+import { PetDrop } from '@/features/pet/components/PetDrop';
+import {
+  useRegisterPushTokenMutation,
+  useUpdateRemindersMutation,
+} from '@/features/reminders/hooks/useReminders';
+import { usePetQuery } from '@/features/water-log/hooks/useWaterLog';
 import { resolvePushPlatform } from '@/shared/lib/notifications';
 import { useNotificationPort } from '@/shared/providers/AppProviders';
 import { theme } from '@/shared/theme/tokens';

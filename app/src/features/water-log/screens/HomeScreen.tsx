@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HeartsBar, PetDrop, SharePetCardModal, type PetVisualEvent } from '@/features/pet';
+import { HeartsBar } from '@/features/pet/components/HeartsBar';
+import { PetDrop } from '@/features/pet/components/PetDrop';
+import { SharePetCardModal } from '@/features/pet/components/SharePetCardModal';
+import type { PetVisualEvent } from '@/features/pet/types';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { SHARED_QUERY_KEYS } from '@/shared/api/queryKeys';
 import type { ContainerKind, DrinkKind, PetResponse } from '@/shared/api/types';

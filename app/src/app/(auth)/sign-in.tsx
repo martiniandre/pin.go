@@ -2,8 +2,8 @@ import { Redirect, useRouter } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { SignInScreen } from '@/features/onboarding';
-import { usePetQuery } from '@/features/water-log';
+import { SignInScreen } from '@/features/onboarding/screens/SignInScreen';
+import { usePetQuery } from '@/features/water-log/hooks/useWaterLog';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { RouteLoadingView } from '@/shared/ui';
 

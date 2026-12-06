@@ -12,8 +12,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { PET_COLORS, PetDrop, type PetColor } from '@/features/pet';
-import { usePetQuery, useUpdatePetMutation } from '@/features/water-log';
+import { PetDrop } from '@/features/pet/components/PetDrop';
+import { PET_COLORS, type PetColor } from '@/features/pet/types';
+import { usePetQuery, useUpdatePetMutation } from '@/features/water-log/hooks/useWaterLog';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { theme } from '@/shared/theme/tokens';
 import { Button, Chip, NoticeBanner, TextField } from '@/shared/ui';

@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import React from 'react';
 
-import { ProfileScreen } from '@/features/settings';
+import { ProfileScreen } from '@/features/settings/screens/ProfileScreen';
 
 export default function ProfileTabRoute() {
   const router = useRouter();

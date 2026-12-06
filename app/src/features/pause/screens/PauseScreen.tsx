@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { PetDrop } from '@/features/pet';
+import { PetDrop } from '@/features/pet/components/PetDrop';
 import {
   usePausePetMutation,
   useSubscriptionQuery,
   useUnpausePetMutation,
-} from '@/features/subscription';
-import { usePetQuery } from '@/features/water-log';
+} from '@/features/subscription/hooks/usePremium';
+import { usePetQuery } from '@/features/water-log/hooks/useWaterLog';
 import { ApiError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { theme } from '@/shared/theme/tokens';
 import { Button, Chip, NoticeBanner, ScreenHeader } from '@/shared/ui';

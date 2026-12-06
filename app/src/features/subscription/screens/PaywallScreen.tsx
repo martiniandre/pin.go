@@ -4,8 +4,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { PetDrop } from '@/features/pet';
-import { usePetQuery } from '@/features/water-log';
+import { PetDrop } from '@/features/pet/components/PetDrop';
+import { usePetQuery } from '@/features/water-log/hooks/useWaterLog';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import type { CheckoutPlan } from '@/shared/api/types';
 import { useAuth } from '@/shared/providers/AuthProvider';

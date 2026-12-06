@@ -2,7 +2,7 @@ import { Redirect, useRouter } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { CosmeticsScreen } from '@/features/subscription';
+import { CosmeticsScreen } from '@/features/subscription/screens/CosmeticsScreen';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { RouteLoadingView } from '@/shared/ui';
 

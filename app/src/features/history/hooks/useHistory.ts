@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import { enqueuePendingLog, usePetQuery } from '@/features/water-log';
+import { usePetQuery } from '@/features/water-log/hooks/useWaterLog';
+import { enqueuePendingLog } from '@/features/water-log/lib/offlineQueue';
 import { isNetworkError } from '@/shared/api/client';
 import { SHARED_QUERY_KEYS } from '@/shared/api/queryKeys';
 import type {

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useDashboardQuery } from '@/features/subscription';
+import { useDashboardQuery } from '@/features/subscription/hooks/usePremium';
 import { ApiError, isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { theme } from '@/shared/theme/tokens';
 import {

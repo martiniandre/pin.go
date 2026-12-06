@@ -1,4 +1,4 @@
-import type { PetColor, PetState } from '@/features/pet';
+import type { PetColor, PetState } from '@/features/pet/types';
 
 export const WIDGET_APP_GROUP_ID = 'group.app.pingo.mobile';
 export const WIDGET_SNAPSHOT_STORAGE_KEY = 'pingo.widget.snapshot';

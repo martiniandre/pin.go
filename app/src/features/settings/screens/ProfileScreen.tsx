@@ -3,14 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { SharePetCardModal } from '@/features/pet';
-import { useRemindersQuery } from '@/features/reminders';
+import { SharePetCardModal } from '@/features/pet/components/SharePetCardModal';
+import { useRemindersQuery } from '@/features/reminders/hooks/useReminders';
 import {
-  formatVolumeNumber,
   useContainersQuery,
   useGoalQuery,
   usePetQuery,
-} from '@/features/water-log';
+} from '@/features/water-log/hooks/useWaterLog';
+import { formatVolumeNumber } from '@/features/water-log/utils/formatters';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { theme } from '@/shared/theme/tokens';

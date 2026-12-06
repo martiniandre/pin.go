@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { PetDrop } from '@/features/pet';
-import { usePetQuery } from '@/features/water-log';
+import { PetDrop } from '@/features/pet/components/PetDrop';
+import { usePetQuery } from '@/features/water-log/hooks/useWaterLog';
 import { ApiError, mapErrorToTranslationKey } from '@/shared/api/client';
 import type { PetAccessory, PetScene } from '@/shared/api/types';
 import { theme } from '@/shared/theme/tokens';

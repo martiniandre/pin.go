@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Line } from 'react-native-svg';
 
-import { formatTimeHHmm, formatVolumeNumber } from '@/features/water-log';
+import { formatTimeHHmm, formatVolumeNumber } from '@/features/water-log/utils/formatters';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import type { HistoryDayItem, WaterLogItem } from '@/shared/api/types';
 import { theme } from '@/shared/theme/tokens';

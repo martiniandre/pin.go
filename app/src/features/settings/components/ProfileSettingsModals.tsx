@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
-  formatVolumeNumber,
   useUpdateContainersMutation,
   useUpdateGoalMutation,
-} from '@/features/water-log';
+} from '@/features/water-log/hooks/useWaterLog';
+import { formatVolumeNumber } from '@/features/water-log/utils/formatters';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { theme } from '@/shared/theme/tokens';
 import { AppModal, Button, Chip, NoticeBanner, TextField } from '@/shared/ui';

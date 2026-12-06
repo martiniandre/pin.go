@@ -491,7 +491,7 @@ function FaintedIllustration({ fillColor }: { fillColor: string }) {
 /**
  * Pure visual pet illustration driven by API state/color/events, respecting reduce-motion preferences.
  */
-export function PetDrop({
+export const PetDrop = React.memo(function PetDrop({
   state,
   color,
   name,
@@ -685,7 +685,7 @@ export function PetDrop({
       )}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {
