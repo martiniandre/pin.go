@@ -185,15 +185,13 @@ export function SignInScreen({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={[styles.hero, isEmailMode && styles.heroCompact]}>
+          <View style={[styles.hero, !isEmailMode && styles.heroExpanded]}>
             <WelcomeMascot
               accessibilityLabel={t('auth.signIn.mascotAlt')}
               size={
-                isSignup
-                  ? theme.sizes.petPreviewSize
-                  : isEmailMode
-                    ? theme.sizes.mascotHeroSize - theme.spacing.safeTop
-                    : theme.sizes.mascotHeroSize
+                isEmailMode
+                  ? theme.sizes.skeletonCardHeight
+                  : theme.sizes.mascotHeroSize
               }
               testID="signin-mascot"
             />
@@ -207,7 +205,7 @@ export function SignInScreen({
               {t('app.brandPrefix')}
               <Text style={styles.brandSuffix}>{t('app.brandSuffix')}</Text>
             </Text>
-            {!isSignup ? (
+            {!isEmailMode ? (
               <Text style={styles.subtitle}>{t('auth.signIn.subtitle')}</Text>
             ) : null}
           </View>
@@ -454,14 +452,13 @@ const styles = StyleSheet.create({
     gap: theme.spacing.md,
   },
   hero: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
   },
-  heroCompact: {
-    flex: 0,
-    paddingVertical: theme.spacing.xxs,
+  heroExpanded: {
+    flexGrow: 1,
+    paddingVertical: theme.spacing.md,
   },
   brandWordmark: {
     ...theme.typography.brandTitle,
