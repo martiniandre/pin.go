@@ -52,10 +52,6 @@ export default function TabsLayout() {
     return <Redirect href="/(auth)/sign-in" />;
   }
 
-  if (status === 'needs_consent') {
-    return <Redirect href="/(auth)/terms" />;
-  }
-
   if (status === 'loading' || (status === 'authenticated' && petQuery.isLoading && !petQuery.data)) {
     return <RouteLoadingView testID="tabs-loading" label={t('common.loading')} />;
   }

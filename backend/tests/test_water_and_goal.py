@@ -2,7 +2,10 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from httpx import AsyncClient
+from sqlalchemy import delete
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.consent.models import Consent
 from app.core.clock import FakeClock
 
 
@@ -10,31 +13,22 @@ async def _signup_user(
     client: AsyncClient,
     *,
     email: str,
-    accept_consents: bool = True,
 ) -> dict[str, str]:
     signup = await client.post(
         "/v1/auth/email/signup",
         json={"email": email, "password": "password-1234", "timezone": "America/Sao_Paulo"},
     )
     assert signup.status_code == 201
-    headers = {"Authorization": f"Bearer {signup.json()['access_token']}"}
-    if accept_consents:
-        consent = await client.post(
-            "/v1/consents",
-            headers=headers,
-            json={
-                "consents": [
-                    {"document": "terms_privacy", "version": "1.0"},
-                    {"document": "hydration_data", "version": "1.0"},
-                ]
-            },
-        )
-        assert consent.status_code == 200
-    return headers
+    return {"Authorization": f"Bearer {signup.json()['access_token']}"}
 
 
-async def test_phase2_routes_require_consents(client: AsyncClient) -> None:
-    headers = await _signup_user(client, email="noconsent@example.com", accept_consents=False)
+async def test_phase2_routes_require_consents(
+    client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    headers = await _signup_user(client, email="noconsent@example.com")
+    await db_session.execute(delete(Consent))
+    await db_session.commit()
 
     for method, url, body in (
         ("GET", "/v1/pet", None),

@@ -4,8 +4,8 @@ A numeração é a mesma do protótipo (`design/prototype/index.html`) e dos PNG
 
 | # | Tela | Arquivo do protótipo | Requisitos | Plano e fase |
 | --- | --- | --- | --- | --- |
-| 1 | Entrar | `Main.html` | RF-01 | Grátis, MVP |
-| 2 | Termos e privacidade | `Age.html` | RF-03 | Grátis, MVP |
+| 1 | Entrar (inclui aceite de Termos na criação de conta) | `Main.html` | RF-01, RF-03 | Grátis, MVP |
+| 2 | ~~Termos e privacidade~~ *(removida em 06/12/2026)* | `Age.html` | RF-03 | — |
 | 3 | Dê um nome (e cor) | `PetName.html` | RF-10 | Grátis, MVP |
 | 4 | Meta do dia | `Goal.html` | RF-21, RF-30 a RF-32 | Grátis, MVP |
 | 5 | Permitir avisos | `NotifPermission.html` | RF-40 a RF-43 | Grátis, MVP |
@@ -27,7 +27,7 @@ A numeração é a mesma do protótipo (`design/prototype/index.html`) e dos PNG
 
 ## Fluxos
 
-1. **Primeiro acesso:** 1 Entrar → 2 Termos e privacidade (Continuar só com as duas caixas) → 3 Dê um nome → 4 Meta do dia → 5 Permitir avisos → 6 Início.
+1. **Primeiro acesso:** 1 Entrar (aceite dos Termos na criação de conta) → 3 Dê um nome → 4 Meta do dia → 5 Permitir avisos → 6 Início.
 2. **Registrar água:** 6 Início (ou 9 Widget) → Copo ou Garrafa → 7 Início depois de registrar (Desfazer por 5 s). "Outra quantidade" abre 8. Acima do teto do dia, abre 11.
 3. **Vidas (ao abrir o app):** dia anterior sem registro → 12 Perdeu uma vida; zero vidas → 13 Pet desmaiado; um registro acorda o pet com 1 vida.
 4. **Perfil e conta:** 14 Perfil → 15 Lembretes · 4 Meta · Exportar dados · 16 Excluir conta → 1 Entrar.

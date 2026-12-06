@@ -17,10 +17,6 @@ export default function SignInRoute() {
     return <RouteLoadingView testID="sign-in-loading" label={t('common.loading')} />;
   }
 
-  if (status === 'needs_consent') {
-    return <Redirect href="/(auth)/terms" />;
-  }
-
   if (status === 'authenticated') {
     if (petQuery.isLoading && !petQuery.data) {
       return <RouteLoadingView testID="sign-in-loading" label={t('common.loading')} />;
@@ -35,9 +31,6 @@ export default function SignInRoute() {
 
   return (
     <SignInScreen
-      onNavigateToTerms={() => {
-        router.replace('/(auth)/terms');
-      }}
       onNavigateToHome={() => {
         router.replace('/');
       }}

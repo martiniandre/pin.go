@@ -18,6 +18,15 @@ class OAuthLoginRequest(BaseModel):
 
     id_token: NonEmptyStr = Field(min_length=1, max_length=8192)
     timezone: TimezoneStr | None = None
+    terms_accepted: bool = True
+
+    @field_validator("terms_accepted")
+    @classmethod
+    def ensure_terms_accepted(cls, value: bool) -> bool:
+        """Require acceptance of Terms of Use and Privacy Policy."""
+        if not value:
+            raise ValueError("Terms of Use and Privacy Policy must be accepted.")
+        return value
 
 
 class EmailSignupRequest(BaseModel):
@@ -29,6 +38,7 @@ class EmailSignupRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     display_name: OptionalDisplayName = None
     timezone: TimezoneStr | None = None
+    terms_accepted: bool = True
 
     @field_validator("password")
     @classmethod
@@ -36,6 +46,14 @@ class EmailSignupRequest(BaseModel):
         """Reject whitespace-only passwords while preserving spaces inside passphrases."""
         if not value.strip():
             raise ValueError("Password must not be blank.")
+        return value
+
+    @field_validator("terms_accepted")
+    @classmethod
+    def ensure_terms_accepted(cls, value: bool) -> bool:
+        """Require acceptance of Terms of Use and Privacy Policy during signup."""
+        if not value:
+            raise ValueError("Terms of Use and Privacy Policy must be accepted.")
         return value
 
 

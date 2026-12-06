@@ -1,10 +1,10 @@
-import { Redirect, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import { Redirect } from 'expo-router';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { SignInScreen, TermsScreen } from '@/features/onboarding';
+import { SignInScreen } from '@/features/onboarding';
 import { usePetQuery } from '@/features/water-log';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { useAuth } from '@/shared/providers/AuthProvider';
@@ -56,18 +56,12 @@ function IndexRecoveryView({
 
 export default function IndexScreen() {
   const { t } = useTranslation();
-  const router = useRouter();
   const { status, hydrationError, retryHydration, signOut } = useAuth();
-  const [routeToPetSetup, setRouteToPetSetup] = useState(false);
   const petQuery = usePetQuery({
-    enabled: status === 'authenticated' && !routeToPetSetup,
+    enabled: status === 'authenticated',
   });
 
   if (status === 'authenticated') {
-    if (routeToPetSetup) {
-      return <Redirect href="/(auth)/pet-name" />;
-    }
-
     if (petQuery.data) {
       return <Redirect href={petQuery.data.needs_setup ? '/(auth)/pet-name' : '/(tabs)/home'} />;
     }
@@ -89,23 +83,9 @@ export default function IndexScreen() {
     }
   }
 
-  if (status === 'needs_consent') {
-    return (
-      <TermsScreen
-        onNavigateToNext={() => {
-          setRouteToPetSetup(true);
-          router.replace('/(auth)/pet-name');
-        }}
-      />
-    );
-  }
-
   if (status === 'unauthenticated') {
     return (
       <SignInScreen
-        onNavigateToTerms={() => {
-          router.replace('/(auth)/terms');
-        }}
         onNavigateToHome={() => {
           // Status transitions to 'authenticated', letting IndexScreen inspect pet.needs_setup.
         }}

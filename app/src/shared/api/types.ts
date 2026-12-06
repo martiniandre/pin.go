@@ -43,6 +43,7 @@ export interface AuthSessionResponse extends TokenPairResponse {
 export interface OAuthLoginRequest {
   id_token: string;
   timezone?: string;
+  terms_accepted?: boolean;
 }
 
 export interface EmailSignupRequest {
@@ -50,6 +51,7 @@ export interface EmailSignupRequest {
   password: string;
   display_name?: string | null;
   timezone?: string;
+  terms_accepted?: boolean;
 }
 
 export interface EmailLoginRequest {

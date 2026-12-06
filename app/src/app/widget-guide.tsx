@@ -15,10 +15,6 @@ export default function WidgetGuideRoute() {
     return <Redirect href="/(auth)/sign-in" />;
   }
 
-  if (status === 'needs_consent') {
-    return <Redirect href="/(auth)/terms" />;
-  }
-
   if (status === 'loading') {
     return <RouteLoadingView testID="widget-guide-loading" label={t('common.loading')} />;
   }

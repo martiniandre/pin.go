@@ -61,7 +61,7 @@ describe('PetNameScreen (Tela 3 Dê um nome)', () => {
       </AppProviders>,
     );
 
-    expect(screen.getByText('PASSO 2 DE 4')).toBeOnTheScreen();
+    expect(screen.getByText('PASSO 1 DE 3')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Conheça sua gota' })).toBeOnTheScreen();
 
     const continueButton = screen.getByTestId('pet-name-continue');

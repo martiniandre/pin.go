@@ -32,7 +32,7 @@ import {
   type SecureTokenStorage,
 } from '@/shared/lib/secureStorage';
 
-export type AuthStatus = 'loading' | 'unauthenticated' | 'needs_consent' | 'authenticated';
+export type AuthStatus = 'loading' | 'unauthenticated' | 'authenticated';
 
 export interface OAuthProviderPort {
   getAppleIdToken(): Promise<string>;
@@ -60,6 +60,7 @@ export interface AuthContextValue {
     email: string;
     password: string;
     displayName?: string;
+    termsAccepted?: boolean;
   }) => Promise<AuthSessionResponse>;
   submitRequiredConsents: () => Promise<ConsentListResponse>;
   refreshProfile: () => Promise<AccountProfileResponse>;
@@ -177,9 +178,19 @@ export function AuthProvider({
         };
       }
 
-      const profile = await apiClient.getMe();
+      let profile = await apiClient.getMe();
+      if (!profile.has_required_consents) {
+        const consentResp = await apiClient.submitConsents({
+          consents: [{ document: 'terms_privacy', version: CONSENT_VERSION }],
+        });
+        profile = {
+          ...profile,
+          has_required_consents: consentResp.has_required_consents,
+          consents: consentResp.consents,
+        };
+      }
       return {
-        status: profile.has_required_consents ? 'authenticated' : 'needs_consent',
+        status: 'authenticated',
         user: profile,
         hydrationError: null,
         resetReactivation: false,
@@ -251,7 +262,7 @@ export function AuthProvider({
       setUser(session.user);
       setReactivationCanceled(Boolean(session.reactivation_canceled));
       setHydrationError(null);
-      setStatus(session.user.has_required_consents ? 'authenticated' : 'needs_consent');
+      setStatus('authenticated');
 
       return session;
     },
@@ -263,6 +274,7 @@ export function AuthProvider({
     const session = await apiClient.loginWithApple({
       id_token: idToken,
       timezone: resolveDeviceTimezone(),
+      terms_accepted: true,
     });
     return applySession(session);
   }, [apiClient, applySession, oauthProvider]);
@@ -272,6 +284,7 @@ export function AuthProvider({
     const session = await apiClient.loginWithGoogle({
       id_token: idToken,
       timezone: resolveDeviceTimezone(),
+      terms_accepted: true,
     });
     return applySession(session);
   }, [apiClient, applySession, oauthProvider]);
@@ -292,10 +305,12 @@ export function AuthProvider({
       email,
       password,
       displayName,
+      termsAccepted = true,
     }: {
       email: string;
       password: string;
       displayName?: string;
+      termsAccepted?: boolean;
     }) => {
       const trimmedName = displayName?.trim();
       const session = await apiClient.signUpWithEmail({
@@ -303,6 +318,7 @@ export function AuthProvider({
         password,
         display_name: trimmedName ? trimmedName : undefined,
         timezone: resolveDeviceTimezone(),
+        terms_accepted: termsAccepted,
       });
       return applySession(session);
     },
@@ -311,10 +327,7 @@ export function AuthProvider({
 
   const submitRequiredConsents = useCallback(async () => {
     const response = await apiClient.submitConsents({
-      consents: [
-        { document: 'terms_privacy', version: CONSENT_VERSION },
-        { document: 'hydration_data', version: CONSENT_VERSION },
-      ],
+      consents: [{ document: 'terms_privacy', version: CONSENT_VERSION }],
     });
 
     setUser((prev) =>
@@ -326,7 +339,7 @@ export function AuthProvider({
           }
         : prev,
     );
-    setStatus(response.has_required_consents ? 'authenticated' : 'needs_consent');
+    setStatus('authenticated');
 
     return response;
   }, [apiClient]);
@@ -334,7 +347,7 @@ export function AuthProvider({
   const refreshProfile = useCallback(async () => {
     const profile = await apiClient.getMe();
     setUser(profile);
-    setStatus(profile.has_required_consents ? 'authenticated' : 'needs_consent');
+    setStatus('authenticated');
     return profile;
   }, [apiClient]);
 

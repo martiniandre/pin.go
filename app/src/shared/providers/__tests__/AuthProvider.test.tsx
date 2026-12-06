@@ -78,7 +78,7 @@ describe('AuthProvider', () => {
     expect(result.current.user).toBeNull();
   });
 
-  it('hydrates as needs_consent when GET /v1/me returns has_required_consents: false', async () => {
+  it('backfills terms_privacy consent and hydrates as authenticated when a legacy session lacks it', async () => {
     const tokenStorage = createMemorySecureStorage({
       [SECURE_STORAGE_KEYS.accessToken]: 'stored-access',
       [SECURE_STORAGE_KEYS.refreshToken]: 'stored-refresh',
@@ -91,8 +91,9 @@ describe('AuthProvider', () => {
       wrapper: createWrapper({ apiClient, tokenStorage }),
     });
 
-    await waitFor(() => expect(result.current.status).toBe('needs_consent'));
-    expect(result.current.user?.has_required_consents).toBe(false);
+    await waitFor(() => expect(result.current.status).toBe('authenticated'));
+    expect(result.current.user?.has_required_consents).toBe(true);
+    expect(apiClient.calls.some((call) => call.method === 'submitConsents')).toBe(true);
   });
 
   it('stores tokens exclusively in SecureStore on login, handles reactivationCanceled, and clears SecureStore on signOut', async () => {

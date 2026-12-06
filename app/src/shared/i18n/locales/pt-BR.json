@@ -68,7 +68,7 @@
     "PROVIDER_ALREADY_LINKED": "Esse método de login já está vinculado a outra conta.",
     "RATE_LIMITED": "Muitas tentativas seguidas. Aguarde um instante e tente de novo.",
     "ACCOUNT_DELETED": "Esta conta foi excluída após o prazo de 30 dias. Você pode criar uma nova conta quando quiser.",
-    "MISSING_REQUIRED_CONSENTS": "Precisamos que você aceite os termos e o uso dos dados antes de continuar.",
+    "MISSING_REQUIRED_CONSENTS": "Precisamos que você aceite os Termos de Uso e a Política de Privacidade antes de continuar.",
     "PREMIUM_REQUIRED": "Esse recurso faz parte do plano Premium.",
     "UNAUTHORIZED": "Sua sessão não está mais ativa. Entre de novo para continuar.",
     "VALIDATION_ERROR": "Algum dado não parece válido. Confira os campos e tente de novo.",
@@ -114,9 +114,11 @@
       "passwordHelper": "Use pelo menos 8 caracteres.",
       "submitLogin": "Entrar",
       "submitSignup": "Criar conta",
+      "acceptTerms": "Aceito os Termos de Uso e a Política de Privacidade",
       "backToProviders": "Outras formas de entrar",
       "validationEmail": "Digite um e-mail válido.",
       "validationPassword": "A senha precisa ter pelo menos 8 caracteres.",
+      "validationTerms": "Aceite os Termos de Uso e a Política de Privacidade para criar sua conta.",
       "sessionRecoveryTitle": "Não foi possível abrir sua sessão",
       "signOutFallback": "Sair desta conta"
     },
@@ -138,22 +140,8 @@
     }
   },
   "onboarding": {
-    "terms": {
-      "step": "PASSO 1 DE 4",
-      "title": "Antes de começar",
-      "subtitle": "Seus registros de água ficam só com você. Para o app funcionar, pedimos duas permissões.",
-      "acceptTermsPrefix": "Aceito os ",
-      "termsLink": "Termos de Uso",
-      "acceptTermsMiddle": " e a ",
-      "privacyLink": "Política de Privacidade",
-      "acceptTermsAccessibility": "Aceito os Termos de Uso e a Política de Privacidade",
-      "acceptHydration": "Autorizo o uso dos meus registros de água e da minha meta para o app funcionar",
-      "whatWeKeepTitle": "O que guardamos",
-      "whatWeKeepBody": "Registros de água, meta, horários de lembrete e o seu pet. Nunca vendemos dados. Exporte ou exclua tudo no Perfil.",
-      "helper": "Marque as duas caixas para continuar"
-    },
     "petName": {
-      "step": "PASSO 2 DE 4",
+      "step": "PASSO 1 DE 3",
       "title": "Conheça sua gota",
       "nameLabel": "Nome",
       "namePlaceholder": "Ex: Pingo",
@@ -165,7 +153,7 @@
       "emptyHelper": "Escolha ou digite um nome para continuar"
     },
     "goal": {
-      "step": "PASSO 3 DE 4",
+      "step": "PASSO 2 DE 3",
       "title": "Sua meta do dia",
       "subtitle": "A meta é só sua. Para {{name}}, um copo registrado já conta o dia.",
       "decreaseLabel": "Diminuir 250 ml",
@@ -391,7 +379,7 @@
     }
   },
   "notifications": {
-    "step": "PASSO 4 DE 4",
+    "step": "PASSO 3 DE 3",
     "title": "Quer que o {{name}} te lembre?",
     "subtitle": "Avisos curtos e gentis, no máximo 6 por dia, nunca de madrugada.",
     "exampleNow": "agora",

@@ -48,9 +48,5 @@ export default function QuickLogRoute() {
     return <Redirect href="/(auth)/sign-in" />;
   }
 
-  if (status === 'needs_consent') {
-    return <Redirect href="/(auth)/terms" />;
-  }
-
   return <RouteLoadingView testID="quick-log-loading" label={t('common.loading')} />;
 }

@@ -15,10 +15,6 @@ export default function LifeLostRoute() {
     return <Redirect href="/(auth)/sign-in" />;
   }
 
-  if (status === 'needs_consent') {
-    return <Redirect href="/(auth)/terms" />;
-  }
-
   if (status === 'loading') {
     return <RouteLoadingView testID="life-lost-route-loading" label={t('common.loading')} />;
   }

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,10 +16,9 @@ import {
   isNetworkError,
   mapErrorToTranslationKey,
 } from '@/shared/api/client';
-import type { AuthSessionResponse } from '@/shared/api/types';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { theme } from '@/shared/theme/tokens';
-import { Button, Card, Chip, NoticeBanner, TextField } from '@/shared/ui';
+import { Button, Card, CheckboxRow, Chip, NoticeBanner, TextField } from '@/shared/ui';
 
 import { LegalDocumentModal, type LegalDocumentKind } from '../components/LegalDocumentModal';
 import { PasswordResetModal } from '../components/PasswordResetModal';
@@ -26,7 +26,6 @@ import { AppleIcon, GoogleIcon, MailIcon } from '../components/ProviderIcons';
 import { WelcomeMascot } from '../components/WelcomeMascot';
 
 export interface SignInScreenProps {
-  onNavigateToTerms?: () => void;
   onNavigateToHome?: () => void;
 }
 
@@ -45,10 +44,7 @@ const MIN_PASSWORD_LENGTH = 8;
 /**
  * Screen 1 (Entrar): faithful to Main.html with Apple, Google, and integrated email login/signup flows.
  */
-export function SignInScreen({
-  onNavigateToTerms,
-  onNavigateToHome,
-}: SignInScreenProps) {
+export function SignInScreen({ onNavigateToHome }: SignInScreenProps) {
   const { t } = useTranslation();
   const { signInWithApple, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
 
@@ -56,21 +52,18 @@ export function SignInScreen({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{
+    email?: string;
+    password?: string;
+    terms?: string;
+  }>({});
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [banner, setBanner] = useState<ErrorBannerState | null>(null);
   const [legalDoc, setLegalDoc] = useState<LegalDocumentKind | null>(null);
   const [resetModalVisible, setResetModalVisible] = useState(false);
 
   const isBusy = pendingAction !== null;
-
-  const routeAfterAuth = (session: AuthSessionResponse) => {
-    if (session.is_new_user || !session.user.has_required_consents) {
-      onNavigateToTerms?.();
-    } else {
-      onNavigateToHome?.();
-    }
-  };
 
   const handleAuthFailure = (error: unknown, target: 'apple' | 'google' | 'email') => {
     if (error instanceof OAuthClientError && error.code === 'OAUTH_CANCELLED') {
@@ -93,8 +86,8 @@ export function SignInScreen({
     setBanner(null);
     setPendingAction('apple');
     try {
-      const session = await signInWithApple();
-      routeAfterAuth(session);
+      await signInWithApple();
+      onNavigateToHome?.();
     } catch (error) {
       handleAuthFailure(error, 'apple');
     } finally {
@@ -106,8 +99,8 @@ export function SignInScreen({
     setBanner(null);
     setPendingAction('google');
     try {
-      const session = await signInWithGoogle();
-      routeAfterAuth(session);
+      await signInWithGoogle();
+      onNavigateToHome?.();
     } catch (error) {
       handleAuthFailure(error, 'google');
     } finally {
@@ -122,15 +115,18 @@ export function SignInScreen({
   };
 
   const validateEmailForm = (): boolean => {
-    const nextErrors: { email?: string; password?: string } = {};
+    const nextErrors: { email?: string; password?: string; terms?: string } = {};
     if (!EMAIL_PATTERN.test(email.trim())) {
       nextErrors.email = t('auth.signIn.validationEmail');
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
       nextErrors.password = t('auth.signIn.validationPassword');
     }
+    if (mode === 'email-signup' && !termsAccepted) {
+      nextErrors.terms = t('auth.signIn.validationTerms');
+    }
     setFieldErrors(nextErrors);
-    return !nextErrors.email && !nextErrors.password;
+    return !nextErrors.email && !nextErrors.password && !nextErrors.terms;
   };
 
   const handleEmailSubmit = async () => {
@@ -141,11 +137,12 @@ export function SignInScreen({
 
     setPendingAction('email');
     try {
-      const session =
-        mode === 'email-signup'
-          ? await signUpWithEmail({ email, password, displayName })
-          : await signInWithEmail({ email, password });
-      routeAfterAuth(session);
+      if (mode === 'email-signup') {
+        await signUpWithEmail({ email, password, displayName, termsAccepted });
+      } else {
+        await signInWithEmail({ email, password });
+      }
+      onNavigateToHome?.();
     } catch (error) {
       handleAuthFailure(error, 'email');
     } finally {
@@ -350,6 +347,59 @@ export function SignInScreen({
                   testID="signin-password-input"
                 />
 
+                {isSignup ? (
+                  <View style={styles.termsSection}>
+                    <CheckboxRow
+                      checked={termsAccepted}
+                      onValueChange={(nextValue) => {
+                        setTermsAccepted(nextValue);
+                        if (nextValue && fieldErrors.terms) {
+                          setFieldErrors((prev) => ({ ...prev, terms: undefined }));
+                        }
+                      }}
+                      disabled={isBusy}
+                      label={t('auth.signIn.acceptTerms')}
+                      style={styles.termsCheckboxRow}
+                      testID="signin-terms-checkbox"
+                    />
+                    <View style={styles.termsLinksRow}>
+                      <Pressable
+                        accessibilityRole="link"
+                        accessibilityLabel={t('auth.signIn.termsLink')}
+                        onPress={() => setLegalDoc('terms')}
+                        testID="signin-terms-link"
+                        style={({ pressed }) => [
+                          styles.legalLinkButton,
+                          pressed && { backgroundColor: theme.colors.secondaryHover },
+                        ]}
+                      >
+                        <Text style={styles.termsLinkText}>{t('auth.signIn.termsLink')}</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="link"
+                        accessibilityLabel={t('auth.signIn.privacyLink')}
+                        onPress={() => setLegalDoc('privacy')}
+                        testID="signin-privacy-link"
+                        style={({ pressed }) => [
+                          styles.legalLinkButton,
+                          pressed && { backgroundColor: theme.colors.secondaryHover },
+                        ]}
+                      >
+                        <Text style={styles.termsLinkText}>{t('auth.signIn.privacyLink')}</Text>
+                      </Pressable>
+                    </View>
+                    {fieldErrors.terms ? (
+                      <Text
+                        accessibilityRole="alert"
+                        style={styles.termsError}
+                        testID="signin-terms-error"
+                      >
+                        {fieldErrors.terms}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null}
+
                 <Button
                   label={
                     isSignup ? t('auth.signIn.submitSignup') : t('auth.signIn.submitLogin')
@@ -386,25 +436,27 @@ export function SignInScreen({
               </Card>
             )}
 
-            <Text style={styles.footerText}>
-              {t('auth.signIn.footerPrefix')}
-              <Text
-                accessibilityRole="link"
-                onPress={() => setLegalDoc('terms')}
-                style={styles.footerLink}
-              >
-                {t('auth.signIn.termsLink')}
+            {!isSignup ? (
+              <Text style={styles.footerText}>
+                {t('auth.signIn.footerPrefix')}
+                <Text
+                  accessibilityRole="link"
+                  onPress={() => setLegalDoc('terms')}
+                  style={styles.footerLink}
+                >
+                  {t('auth.signIn.termsLink')}
+                </Text>
+                {t('auth.signIn.footerMiddle')}
+                <Text
+                  accessibilityRole="link"
+                  onPress={() => setLegalDoc('privacy')}
+                  style={styles.footerLink}
+                >
+                  {t('auth.signIn.privacyLink')}
+                </Text>
+                {t('auth.signIn.footerSuffix')}
               </Text>
-              {t('auth.signIn.footerMiddle')}
-              <Text
-                accessibilityRole="link"
-                onPress={() => setLegalDoc('privacy')}
-                style={styles.footerLink}
-              >
-                {t('auth.signIn.privacyLink')}
-              </Text>
-              {t('auth.signIn.footerSuffix')}
-            </Text>
+            ) : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -496,6 +548,35 @@ const styles = StyleSheet.create({
     flex: 1,
     flexBasis: 0,
     alignSelf: 'stretch',
+  },
+  termsSection: {
+    gap: theme.spacing.xxs,
+  },
+  termsCheckboxRow: {
+    paddingVertical: theme.spacing.xs,
+  },
+  termsLinksRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.md,
+    paddingLeft: theme.sizes.checkboxSize + theme.spacing.md,
+  },
+  legalLinkButton: {
+    minHeight: theme.sizes.minTouchTarget,
+    paddingHorizontal: theme.spacing.xs,
+    borderRadius: theme.radii.checkbox,
+    justifyContent: 'center',
+  },
+  termsLinkText: {
+    ...theme.typography.caption,
+    color: theme.colors.link,
+    fontWeight: theme.typography.label.fontWeight,
+    textDecorationLine: 'underline',
+  },
+  termsError: {
+    ...theme.typography.caption,
+    color: theme.colors.destructive,
+    paddingLeft: theme.sizes.checkboxSize + theme.spacing.md,
   },
   footerText: {
     ...theme.typography.caption,

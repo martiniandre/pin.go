@@ -63,7 +63,7 @@ describe('GoalScreen (Tela 4 Meta do dia)', () => {
       </AppProviders>,
     );
 
-    expect(screen.getByText('PASSO 3 DE 4')).toBeOnTheScreen();
+    expect(screen.getByText('PASSO 2 DE 3')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Sua meta do dia' })).toBeOnTheScreen();
     expect(screen.getByTestId('goal-health-banner')).toBeOnTheScreen();
     expect(screen.getByText('Copo')).toBeOnTheScreen();

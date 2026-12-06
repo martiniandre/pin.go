@@ -49,7 +49,7 @@ describe('Auth onboarding route guards', () => {
     await cleanup();
   });
 
-  it('guards PetNameRoute for unauthenticated, needs_consent, loading, and authenticated states', async () => {
+  it('guards PetNameRoute for unauthenticated, loading, and authenticated states', async () => {
     await render(
       <AppProviders
         apiClient={new FakeAccountApiClient()}
@@ -60,19 +60,6 @@ describe('Auth onboarding route guards', () => {
       </AppProviders>,
     );
     expect(screen.getByTestId('auth-guard-redirect')).toHaveTextContent('/(auth)/sign-in');
-    await cleanup();
-
-    const needsConsentUser = buildFakeUser({ has_required_consents: false, consents: [] });
-    await render(
-      <AppProviders
-        apiClient={new FakeAccountApiClient({ initialUser: needsConsentUser })}
-        tokenStorage={createStorage()}
-        initialAuthSnapshot={{ status: 'needs_consent', user: needsConsentUser }}
-      >
-        <PetNameRoute />
-      </AppProviders>,
-    );
-    expect(screen.getByTestId('auth-guard-redirect')).toHaveTextContent('/(auth)/terms');
     await cleanup();
 
     await render(
@@ -105,7 +92,7 @@ describe('Auth onboarding route guards', () => {
     expect(screen.getByTestId('pet-name-input')).toBeOnTheScreen();
   });
 
-  it('guards GoalRoute for unauthenticated, needs_consent, loading, and authenticated states', async () => {
+  it('guards GoalRoute for unauthenticated, loading, and authenticated states', async () => {
     await render(
       <AppProviders
         apiClient={new FakeAccountApiClient()}
@@ -116,19 +103,6 @@ describe('Auth onboarding route guards', () => {
       </AppProviders>,
     );
     expect(screen.getByTestId('auth-guard-redirect')).toHaveTextContent('/(auth)/sign-in');
-    await cleanup();
-
-    const needsConsentUser = buildFakeUser({ has_required_consents: false, consents: [] });
-    await render(
-      <AppProviders
-        apiClient={new FakeAccountApiClient({ initialUser: needsConsentUser })}
-        tokenStorage={createStorage()}
-        initialAuthSnapshot={{ status: 'needs_consent', user: needsConsentUser }}
-      >
-        <GoalRoute />
-      </AppProviders>,
-    );
-    expect(screen.getByTestId('auth-guard-redirect')).toHaveTextContent('/(auth)/terms');
     await cleanup();
 
     await render(

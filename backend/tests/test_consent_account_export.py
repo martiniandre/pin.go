@@ -23,47 +23,28 @@ async def test_lgpd_consents_lifecycle_and_export(client: AsyncClient) -> None:
 
     me_initial = await client.get("/v1/me", headers=headers)
     assert me_initial.status_code == 200
-    assert me_initial.json()["has_required_consents"] is False
-    assert me_initial.json()["consents"] == []
+    assert me_initial.json()["has_required_consents"] is True
+    assert len(me_initial.json()["consents"]) == 1
+    assert me_initial.json()["consents"][0]["document"] == "terms_privacy"
 
-    # Accept only terms_privacy first
-    partial_consent = await client.post(
+    # Re-submitting terms_privacy is idempotent and does not duplicate rows
+    resubmit = await client.post(
         "/v1/consents",
         headers=headers,
         json={"consents": [{"document": "terms_privacy", "version": "1.0"}]},
     )
-    assert partial_consent.status_code == 200
-    assert partial_consent.json()["has_required_consents"] is False
-    assert len(partial_consent.json()["consents"]) == 1
-
-    # Accept hydration_data separately (RF-03)
-    full_consent = await client.post(
-        "/v1/consents",
-        headers=headers,
-        json={"consents": [{"document": "hydration_data", "version": "1.0"}]},
-    )
-    assert full_consent.status_code == 200
-    assert full_consent.json()["has_required_consents"] is True
-    assert len(full_consent.json()["consents"]) == 2
-    docs = {item["document"]: item for item in full_consent.json()["consents"]}
+    assert resubmit.status_code == 200
+    assert resubmit.json()["has_required_consents"] is True
+    assert len(resubmit.json()["consents"]) == 1
+    docs = {item["document"]: item for item in resubmit.json()["consents"]}
     assert docs["terms_privacy"]["version"] == "1.0"
-    assert docs["hydration_data"]["version"] == "1.0"
     assert docs["terms_privacy"]["accepted_at"] is not None
-
-    # Idempotent re-submit does not duplicate rows
-    idempotent = await client.post(
-        "/v1/consents",
-        headers=headers,
-        json={"consents": [{"document": "terms_privacy", "version": "1.0"}]},
-    )
-    assert idempotent.status_code == 200
-    assert len(idempotent.json()["consents"]) == 2
 
     # /v1/me reflects consents
     me_after = await client.get("/v1/me", headers=headers)
     assert me_after.status_code == 200
     assert me_after.json()["has_required_consents"] is True
-    assert len(me_after.json()["consents"]) == 2
+    assert len(me_after.json()["consents"]) == 1
 
     # /v1/me/export (RF-04, RNF-10)
     export_resp = await client.get("/v1/me/export", headers=headers)
@@ -74,7 +55,7 @@ async def test_lgpd_consents_lifecycle_and_export(client: AsyncClient) -> None:
     assert export_data["account"]["display_name"] == "Marina"
     assert "password_hash" not in export_data["account"]
     assert "provider_subject" not in export_data["account"]
-    assert len(export_data["consents"]) == 2
+    assert len(export_data["consents"]) == 1
     assert export_data["pet"] is None
     assert export_data["water_logs"] == []
     assert export_data["daily_goals"] == []

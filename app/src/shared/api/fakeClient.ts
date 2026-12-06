@@ -97,8 +97,7 @@ export function buildFakeUser(
   const consents = overrides.consents ?? [];
   const hasRequired =
     overrides.has_required_consents ??
-    (consents.some((item) => item.document === 'terms_privacy') &&
-      consents.some((item) => item.document === 'hydration_data'));
+    consents.some((item) => item.document === 'terms_privacy');
 
   return {
     id: '2f4a7c8b-9e12-4c3d-a1b2-3c4d5e6f7a8b',
@@ -122,12 +121,6 @@ export function buildDefaultConsents(acceptedAt = '2026-11-30T02:15:10Z'): Conse
     {
       id: '8a91c0d1-4f5a-4b6c-9d8e-1f2a3b4c5d6e',
       document: 'terms_privacy',
-      version: '1.0',
-      accepted_at: acceptedAt,
-    },
-    {
-      id: '9b02d1e2-5a6b-4c7d-8e9f-2a3b4c5d6e7f',
-      document: 'hydration_data',
       version: '1.0',
       accepted_at: acceptedAt,
     },
@@ -302,7 +295,7 @@ export class FakeAccountApiClient implements AccountApiClient {
     await this.maybeDelayOrThrow();
 
     const isNewUser = this.isNewUserOnOAuth;
-    const consents = isNewUser ? [] : buildDefaultConsents();
+    const consents = buildDefaultConsents();
     this.user = buildFakeUser({
       auth_provider: 'apple',
       email: 'pessoa@privaterelay.appleid.com',
@@ -310,7 +303,7 @@ export class FakeAccountApiClient implements AccountApiClient {
       email_verified: true,
       timezone: request.timezone ?? 'America/Sao_Paulo',
       consents,
-      has_required_consents: !isNewUser,
+      has_required_consents: true,
     });
 
     return {
@@ -326,7 +319,7 @@ export class FakeAccountApiClient implements AccountApiClient {
     await this.maybeDelayOrThrow();
 
     const isNewUser = this.isNewUserOnOAuth;
-    const consents = isNewUser ? [] : buildDefaultConsents();
+    const consents = buildDefaultConsents();
     this.user = buildFakeUser({
       auth_provider: 'google',
       email: 'pessoa@gmail.com',
@@ -334,7 +327,7 @@ export class FakeAccountApiClient implements AccountApiClient {
       email_verified: true,
       timezone: request.timezone ?? 'America/Sao_Paulo',
       consents,
-      has_required_consents: !isNewUser,
+      has_required_consents: true,
     });
 
     return {
@@ -355,8 +348,8 @@ export class FakeAccountApiClient implements AccountApiClient {
       display_name: request.display_name ?? null,
       email_verified: true,
       timezone: request.timezone ?? 'America/Sao_Paulo',
-      consents: [],
-      has_required_consents: false,
+      consents: buildDefaultConsents(),
+      has_required_consents: true,
     });
 
     return {
@@ -506,9 +499,7 @@ export class FakeAccountApiClient implements AccountApiClient {
       accepted_at: acceptedAt,
     }));
 
-    const hasRequired =
-      records.some((item) => item.document === 'terms_privacy') &&
-      records.some((item) => item.document === 'hydration_data');
+    const hasRequired = records.some((item) => item.document === 'terms_privacy');
 
     if (this.user) {
       this.user = {

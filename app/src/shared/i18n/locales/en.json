@@ -68,7 +68,7 @@
     "PROVIDER_ALREADY_LINKED": "This login method is already linked to another account.",
     "RATE_LIMITED": "Too many attempts in a row. Please wait a moment and try again.",
     "ACCOUNT_DELETED": "This account was permanently deleted after the 30-day window. You can create a new account anytime.",
-    "MISSING_REQUIRED_CONSENTS": "Please accept the terms and data notice before continuing.",
+    "MISSING_REQUIRED_CONSENTS": "Please accept the Terms of Use and Privacy Policy before continuing.",
     "PREMIUM_REQUIRED": "This feature requires an active Premium plan.",
     "UNAUTHORIZED": "Your session is no longer active. Please sign in again to continue.",
     "VALIDATION_ERROR": "Some details do not look right. Please check the fields and try again.",
@@ -114,9 +114,11 @@
       "passwordHelper": "Use at least 8 characters.",
       "submitLogin": "Sign in",
       "submitSignup": "Create account",
+      "acceptTerms": "I accept the Terms of Use and the Privacy Policy",
       "backToProviders": "Other sign-in options",
       "validationEmail": "Enter a valid email address.",
       "validationPassword": "Password must be at least 8 characters.",
+      "validationTerms": "Accept the Terms of Use and Privacy Policy to create your account.",
       "sessionRecoveryTitle": "Could not open your session",
       "signOutFallback": "Sign out of this account"
     },
@@ -138,22 +140,8 @@
     }
   },
   "onboarding": {
-    "terms": {
-      "step": "STEP 1 OF 4",
-      "title": "Before we start",
-      "subtitle": "Your water logs stay with you. For the app to work, we ask for two permissions.",
-      "acceptTermsPrefix": "I accept the ",
-      "termsLink": "Terms of Use",
-      "acceptTermsMiddle": " and the ",
-      "privacyLink": "Privacy Policy",
-      "acceptTermsAccessibility": "I accept the Terms of Use and the Privacy Policy",
-      "acceptHydration": "I authorize using my water logs and daily goal so the app can work",
-      "whatWeKeepTitle": "What we keep",
-      "whatWeKeepBody": "Water logs, daily goal, reminder times, and your pet. We never sell data. Export or delete everything in Profile.",
-      "helper": "Check both boxes to continue"
-    },
     "petName": {
-      "step": "STEP 2 OF 4",
+      "step": "STEP 1 OF 3",
       "title": "Meet your drop",
       "nameLabel": "Name",
       "namePlaceholder": "e.g. Pingo",
@@ -165,7 +153,7 @@
       "emptyHelper": "Choose or type a name to continue"
     },
     "goal": {
-      "step": "STEP 3 OF 4",
+      "step": "STEP 2 OF 3",
       "title": "Your daily goal",
       "subtitle": "Your goal is just for you. For {{name}}, one logged glass already counts the day.",
       "decreaseLabel": "Decrease 250 ml",
@@ -391,7 +379,7 @@
     }
   },
   "notifications": {
-    "step": "STEP 4 OF 4",
+    "step": "STEP 3 OF 3",
     "title": "Want {{name}} to remind you?",
     "subtitle": "Short, gentle reminders, at most 6 per day, never overnight.",
     "exampleNow": "now",

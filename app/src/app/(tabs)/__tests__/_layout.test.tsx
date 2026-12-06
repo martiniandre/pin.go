@@ -76,21 +76,6 @@ describe('TabsLayout session guard', () => {
     expect(screen.getByTestId('tabs-redirect')).toHaveTextContent('/(auth)/sign-in');
   });
 
-  it('redirects to /(auth)/terms when needs_consent', async () => {
-    const user = buildFakeUser({ has_required_consents: false, consents: [] });
-    await render(
-      <AppProviders
-        apiClient={new FakeAccountApiClient({ initialUser: user })}
-        tokenStorage={createStorage()}
-        initialAuthSnapshot={{ status: 'needs_consent', user }}
-      >
-        <TabsLayout />
-      </AppProviders>,
-    );
-
-    expect(screen.getByTestId('tabs-redirect')).toHaveTextContent('/(auth)/terms');
-  });
-
   it('renders accessible loading indicator when session status is loading', async () => {
     await render(
       <AppProviders

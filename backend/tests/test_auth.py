@@ -49,7 +49,19 @@ async def test_email_signup_verify_login_and_argon2_storage(
     assert signup_data["user"]["display_name"] == "Ana"
     assert signup_data["user"]["email_verified"] is True
     assert signup_data["user"]["timezone"] == "America/Sao_Paulo"
-    assert signup_data["user"]["has_required_consents"] is False
+    assert signup_data["user"]["has_required_consents"] is True
+    assert [item["document"] for item in signup_data["user"]["consents"]] == ["terms_privacy"]
+
+    # Rejects signup if terms_accepted is explicitly False
+    rejected_terms = await client.post(
+        "/v1/auth/email/signup",
+        json={
+            "email": "noterms@example.com",
+            "password": "strong-password-123",
+            "terms_accepted": False,
+        },
+    )
+    assert rejected_terms.status_code == 422
 
     # Verify Argon2 hash & SHA-256 token storage (no plaintext secrets, no verification email)
     user = (

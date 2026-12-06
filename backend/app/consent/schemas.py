@@ -7,10 +7,9 @@ from app.core.schemas import NonEmptyStr, UTCDateTimeField
 
 ConsentDocument = Literal["terms_privacy", "hydration_data"]
 
-REQUIRED_CONSENT_DOCUMENTS: tuple[ConsentDocument, ...] = (
-    "terms_privacy",
-    "hydration_data",
-)
+TERMS_PRIVACY_VERSION = "1.0"
+
+REQUIRED_CONSENT_DOCUMENTS: tuple[ConsentDocument, ...] = ("terms_privacy",)
 
 
 class ConsentSubmitItem(BaseModel):

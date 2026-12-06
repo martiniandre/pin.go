@@ -28,6 +28,8 @@ from app.auth.schemas import (
     RefreshTokenRequest,
     TokenPairResponse,
 )
+from app.consent.repository import ConsentRepository
+from app.consent.schemas import TERMS_PRIVACY_VERSION, ConsentSubmitItem
 from app.core.config import settings
 from app.core.database import utc_now
 from app.core.errors import AppError, ErrorCode
@@ -58,12 +60,13 @@ class AuthService:
         self._session = session
         self._account_repo = AccountRepository(session)
         self._auth_repo = AuthRepository(session)
+        self._consent_repo = ConsentRepository(session)
         self._oauth_verifier = oauth_verifier
         self._email_sender = email_sender
         self._rate_limiter = rate_limiter
 
     async def signup_with_email(self, payload: EmailSignupRequest) -> AuthSessionResponse:
-        """Register a new email/password account."""
+        """Register a new email/password account and record Terms acceptance (RF-01, RF-03)."""
         rate_key = self._rate_limit_key("email_signup", payload.email)
         await self._rate_limiter.check_and_increment(rate_key)
 
@@ -85,6 +88,12 @@ class AuthService:
         except IntegrityError as exc:
             await self._session.rollback()
             raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS) from exc
+
+        user.consents = await self._consent_repo.upsert_consents(
+            user_id=user.id,
+            items=[ConsentSubmitItem(document="terms_privacy", version=TERMS_PRIVACY_VERSION)],
+            accepted_at=now,
+        )
 
         token_pair = await self._issue_token_pair(user.id, now)
         await self._session.commit()
@@ -183,6 +192,12 @@ class AuthService:
             except IntegrityError as exc:
                 await self._session.rollback()
                 raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS) from exc
+
+            user.consents = await self._consent_repo.upsert_consents(
+                user_id=user.id,
+                items=[ConsentSubmitItem(document="terms_privacy", version=TERMS_PRIVACY_VERSION)],
+                accepted_at=now,
+            )
 
             is_new_user = True
             reactivation_canceled = False

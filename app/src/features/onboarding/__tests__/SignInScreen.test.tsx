@@ -61,7 +61,7 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
     await fireEvent.press(screen.getByTestId('legal-document-modal-close'));
   });
 
-  it('disables other buttons while Apple sign-in is in progress and routes new user to Terms', async () => {
+  it('disables other buttons while Apple sign-in is in progress and routes new user to Home/setup', async () => {
     let resolveToken!: (value: string) => void;
     const oauthProvider: OAuthProviderPort = {
       getAppleIdToken: jest.fn(
@@ -73,7 +73,6 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
       getGoogleIdToken: jest.fn(async () => 'google-id-token'),
     };
     const apiClient = new FakeAccountApiClient({ isNewUserOnOAuth: true });
-    const onNavigateToTerms = jest.fn();
     const onNavigateToHome = jest.fn();
 
     await render(
@@ -83,10 +82,7 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
         oauthProvider={oauthProvider}
         initialAuthSnapshot={{ status: 'unauthenticated', user: null }}
       >
-        <SignInScreen
-          onNavigateToTerms={onNavigateToTerms}
-          onNavigateToHome={onNavigateToHome}
-        />
+        <SignInScreen onNavigateToHome={onNavigateToHome} />
       </AppProviders>,
     );
 
@@ -99,17 +95,15 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
 
     resolveToken('apple-id-token');
 
-    await waitFor(() => expect(onNavigateToTerms).toHaveBeenCalledTimes(1));
-    expect(onNavigateToHome).not.toHaveBeenCalled();
+    await waitFor(() => expect(onNavigateToHome).toHaveBeenCalledTimes(1));
   });
 
-  it('routes existing user with consents directly to Home on Google sign-in', async () => {
+  it('routes existing user directly to Home on Google sign-in', async () => {
     const oauthProvider: OAuthProviderPort = {
       getAppleIdToken: jest.fn(async () => 'apple-id-token'),
       getGoogleIdToken: jest.fn(async () => 'google-id-token'),
     };
     const apiClient = new FakeAccountApiClient({ isNewUserOnOAuth: false });
-    const onNavigateToTerms = jest.fn();
     const onNavigateToHome = jest.fn();
 
     await render(
@@ -119,22 +113,17 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
         oauthProvider={oauthProvider}
         initialAuthSnapshot={{ status: 'unauthenticated', user: null }}
       >
-        <SignInScreen
-          onNavigateToTerms={onNavigateToTerms}
-          onNavigateToHome={onNavigateToHome}
-        />
+        <SignInScreen onNavigateToHome={onNavigateToHome} />
       </AppProviders>,
     );
 
     await fireEvent.press(screen.getByTestId('signin-google-button'));
 
     await waitFor(() => expect(onNavigateToHome).toHaveBeenCalledTimes(1));
-    expect(onNavigateToTerms).not.toHaveBeenCalled();
   });
 
-  it('handles integrated email signup validation, email confirmation notice, and login', async () => {
+  it('requires accepting Terms of Use during email signup and submits terms_accepted', async () => {
     const apiClient = new FakeAccountApiClient();
-    const onNavigateToTerms = jest.fn();
     const onNavigateToHome = jest.fn();
 
     await render(
@@ -143,10 +132,7 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
         tokenStorage={createMemoryStorage()}
         initialAuthSnapshot={{ status: 'unauthenticated', user: null }}
       >
-        <SignInScreen
-          onNavigateToTerms={onNavigateToTerms}
-          onNavigateToHome={onNavigateToHome}
-        />
+        <SignInScreen onNavigateToHome={onNavigateToHome} />
       </AppProviders>,
     );
 
@@ -154,28 +140,38 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
     expect(screen.getByTestId('signin-email-form')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByTestId('signin-mode-signup'));
-    expect(screen.queryByTestId('signin-verification-notice')).toBeNull();
+    expect(screen.getByTestId('signin-terms-checkbox')).toBeOnTheScreen();
 
-    // Validation prevents invalid submission
+    // Validation prevents invalid submission and missing Terms acceptance
     await fireEvent.changeText(screen.getByTestId('signin-email-input'), 'invalid');
     await fireEvent.changeText(screen.getByTestId('signin-password-input'), '123');
     await fireEvent.press(screen.getByTestId('signin-email-submit'));
 
     expect(screen.getByText('Digite um e-mail válido.')).toBeOnTheScreen();
     expect(screen.getByText('A senha precisa ter pelo menos 8 caracteres.')).toBeOnTheScreen();
+    expect(screen.getByTestId('signin-terms-error')).toHaveTextContent(
+      'Aceite os Termos de Uso e a Política de Privacidade para criar sua conta.',
+    );
     expect(apiClient.calls).toHaveLength(0);
+
+    // Legal document links open from inside signup form
+    await fireEvent.press(screen.getByTestId('signin-terms-link'));
+    expect(screen.getByTestId('legal-document-modal')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('legal-document-modal-close'));
 
     await fireEvent.changeText(screen.getByTestId('signin-displayname-input'), 'Ana');
     await fireEvent.changeText(screen.getByTestId('signin-email-input'), 'ana@example.com');
     await fireEvent.changeText(screen.getByTestId('signin-password-input'), 'strong-pass-123');
+    await fireEvent.press(screen.getByTestId('signin-terms-checkbox'));
     await fireEvent.press(screen.getByTestId('signin-email-submit'));
 
-    await waitFor(() => expect(onNavigateToTerms).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onNavigateToHome).toHaveBeenCalledTimes(1));
     expect(apiClient.calls[0]).toEqual({
       method: 'signUpWithEmail',
       payload: expect.objectContaining({
         email: 'ana@example.com',
         display_name: 'Ana',
+        terms_accepted: true,
       }),
     });
   });

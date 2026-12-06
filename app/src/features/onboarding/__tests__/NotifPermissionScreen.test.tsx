@@ -34,7 +34,7 @@ describe('NotifPermissionScreen (Screen 5)', () => {
       </AppProviders>,
     );
 
-    expect(screen.getByText('PASSO 4 DE 4')).toBeTruthy();
+    expect(screen.getByText('PASSO 3 DE 3')).toBeTruthy();
     expect(screen.getByTestId('notif-example-card')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('notif-allow-button'));

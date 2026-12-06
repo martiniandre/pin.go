@@ -79,21 +79,6 @@ describe('IndexScreen', () => {
     expect(screen.getByText('Carregando…')).toBeOnTheScreen();
   });
 
-  it('renders TermsScreen when authenticated user is missing required consents', async () => {
-    const userWithoutConsents = buildFakeUser({ has_required_consents: false, consents: [] });
-    await render(
-      <AppProviders
-        apiClient={new FakeAccountApiClient({ initialUser: userWithoutConsents })}
-        tokenStorage={createStorage()}
-        initialAuthSnapshot={{ status: 'needs_consent', user: userWithoutConsents }}
-      >
-        <IndexScreen />
-      </AppProviders>,
-    );
-
-    expect(screen.getByRole('header', { name: 'Antes de começar' })).toBeOnTheScreen();
-  });
-
   it('redirects to /(tabs)/home when authenticated with required consents', async () => {
     const fullUser = buildFakeUser({
       has_required_consents: true,
@@ -199,24 +184,5 @@ describe('IndexScreen', () => {
     await fireEvent.press(retryButton);
 
     expect(await screen.findByTestId('mock-redirect')).toHaveTextContent('/(tabs)/home');
-  });
-
-  it('routes from TermsScreen to /(auth)/pet-name after accepting consents', async () => {
-    const userWithoutConsents = buildFakeUser({ has_required_consents: false, consents: [] });
-    await render(
-      <AppProviders
-        apiClient={new FakeAccountApiClient({ initialUser: userWithoutConsents })}
-        tokenStorage={createStorage()}
-        initialAuthSnapshot={{ status: 'needs_consent', user: userWithoutConsents }}
-      >
-        <IndexScreen />
-      </AppProviders>,
-    );
-
-    await fireEvent.press(screen.getByTestId('terms-checkbox-privacy'));
-    await fireEvent.press(screen.getByTestId('terms-checkbox-hydration'));
-    await fireEvent.press(screen.getByTestId('terms-continue-button'));
-
-    expect(await screen.findByTestId('mock-redirect')).toHaveTextContent('/(auth)/pet-name');
   });
 });
