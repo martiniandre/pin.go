@@ -42,8 +42,6 @@ export type {
   DrinkKind,
   EmailLoginRequest,
   EmailSignupRequest,
-  EmailVerifyRequest,
-  EmailVerifyResponse,
   ExportAccountSummary,
   GoalResponse,
   GoalUpdateRequest,

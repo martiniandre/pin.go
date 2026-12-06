@@ -33,7 +33,6 @@ import {
   TrashIcon,
   WidgetIcon,
 } from '../components/SettingsIcons';
-import { VerifyEmailModal } from '../components/VerifyEmailModal';
 import { formatTimezoneLabel, getUserInitial } from '../utils/formatters';
 
 export interface ProfileScreenProps {
@@ -82,7 +81,6 @@ export function ProfileScreen({
   const remindersQuery = useRemindersQuery();
 
   const [healthNoticeVisible, setHealthNoticeVisible] = useState(false);
-  const [verifyModalVisible, setVerifyModalVisible] = useState(false);
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [containersModalVisible, setContainersModalVisible] = useState(false);
   const [timezoneModalVisible, setTimezoneModalVisible] = useState(false);
@@ -230,17 +228,6 @@ export function ProfileScreen({
             dismissLabel={t('common.understood')}
             onDismiss={dismissReactivationNotice}
             testID="profile-reactivation-banner"
-          />
-        ) : null}
-
-        {user && !user.email_verified && user.auth_provider === 'email' ? (
-          <NoticeBanner
-            variant="info"
-            title={t('profile.emailUnverifiedTitle')}
-            message={t('profile.emailUnverifiedBody')}
-            actionLabel={t('profile.emailVerifyAction')}
-            onAction={() => setVerifyModalVisible(true)}
-            testID="profile-email-unverified-banner"
           />
         ) : null}
 
@@ -460,18 +447,6 @@ export function ProfileScreen({
           setTopFeedback({ variant: 'success', message: t('profile.savedSuccess') });
         }}
         onClose={() => setTimezoneModalVisible(false)}
-      />
-
-      <VerifyEmailModal
-        visible={verifyModalVisible}
-        onClose={() => setVerifyModalVisible(false)}
-        onVerified={() => {
-          setVerifyModalVisible(false);
-          setTopFeedback({
-            variant: 'success',
-            message: t('profile.verifySuccess'),
-          });
-        }}
       />
     </SafeAreaView>
   );

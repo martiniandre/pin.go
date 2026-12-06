@@ -65,10 +65,6 @@ describe('HttpAccountApiClient', () => {
     // Public auth login must NOT trigger token refresh on 401.
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.pingo.test/v1/auth/email/login');
-
-    const verified = await client.verifyEmail({ token: 'verif_123' });
-    expect(verified).toEqual({ email_verified: true });
-    expect(fetchMock.mock.calls[1]?.[0]).toBe('https://api.pingo.test/v1/auth/email/verify');
   });
 
   it('automatically refreshes tokens once on 401 across concurrent requests and updates SecureStore', async () => {
@@ -276,7 +272,6 @@ describe('HttpAccountApiClient', () => {
       'INVALID_CREDENTIALS',
       'EMAIL_ALREADY_EXISTS',
       'INVALID_OAUTH_TOKEN',
-      'INVALID_VERIFICATION_TOKEN',
       'INVALID_REFRESH_TOKEN',
       'RATE_LIMITED',
       'ACCOUNT_DELETED',

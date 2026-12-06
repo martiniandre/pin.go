@@ -47,11 +47,11 @@ async def test_email_signup_verify_login_and_argon2_storage(
     assert signup_data["user"]["auth_provider"] == "email"
     assert signup_data["user"]["email"] == "pessoa@example.com"
     assert signup_data["user"]["display_name"] == "Ana"
-    assert signup_data["user"]["email_verified"] is False
+    assert signup_data["user"]["email_verified"] is True
     assert signup_data["user"]["timezone"] == "America/Sao_Paulo"
     assert signup_data["user"]["has_required_consents"] is False
 
-    # Verify Argon2 hash & SHA-256 token storage (no plaintext secrets)
+    # Verify Argon2 hash & SHA-256 token storage (no plaintext secrets, no verification email)
     user = (
         await db_session.execute(select(User).where(User.email == "pessoa@example.com"))
     ).scalar_one()
@@ -59,41 +59,25 @@ async def test_email_signup_verify_login_and_argon2_storage(
     assert user.password_hash.startswith("$argon2")
     assert user.password_hash != "strong-password-123"
 
-    assert len(fake_email_sender.sent_emails) == 1
-    sent = fake_email_sender.sent_emails[0]
-    assert sent.to_email == "pessoa@example.com"
-    assert sent.display_name == "Ana"
+    assert len(fake_email_sender.sent_emails) == 0
 
-    verif_row = (
-        await db_session.execute(
-            select(EmailVerificationToken).where(EmailVerificationToken.user_id == user.id)
+    verif_rows = (
+        (
+            await db_session.execute(
+                select(EmailVerificationToken).where(EmailVerificationToken.user_id == user.id)
+            )
         )
-    ).scalar_one()
-    assert verif_row.token_hash == hash_token(sent.token)
-    assert verif_row.used_at is None
+        .scalars()
+        .all()
+    )
+    assert verif_rows == []
 
     refresh_row = (
         await db_session.execute(select(RefreshToken).where(RefreshToken.user_id == user.id))
     ).scalar_one()
     assert refresh_row.token_hash == hash_token(signup_data["refresh_token"])
 
-    # Verify email
-    verify_resp = await client.post(
-        "/v1/auth/email/verify",
-        json={"token": sent.token},
-    )
-    assert verify_resp.status_code == 200
-    assert verify_resp.json() == {"email_verified": True}
-
-    # Reusing already-used verification token fails
-    reused_verify = await client.post(
-        "/v1/auth/email/verify",
-        json={"token": sent.token},
-    )
-    assert reused_verify.status_code == 400
-    assert reused_verify.json()["code"] == "INVALID_VERIFICATION_TOKEN"
-
-    # Login succeeds and reflects email_verified=True
+    # Login succeeds immediately without email verification
     login_resp = await client.post(
         "/v1/auth/email/login",
         json={
@@ -122,35 +106,6 @@ async def test_duplicate_email_signup_returns_conflict(client: AsyncClient) -> N
     )
     assert second.status_code == 409
     assert second.json()["code"] == "EMAIL_ALREADY_EXISTS"
-
-
-async def test_email_verify_rejects_invalid_and_expired_tokens(
-    client: AsyncClient,
-    db_session: AsyncSession,
-    fake_email_sender: FakeEmailSender,
-) -> None:
-    bad_resp = await client.post("/v1/auth/email/verify", json={"token": "nonexistent"})
-    assert bad_resp.status_code == 400
-    assert bad_resp.json()["code"] == "INVALID_VERIFICATION_TOKEN"
-
-    await client.post(
-        "/v1/auth/email/signup",
-        json={"email": "exp@example.com", "password": "password-1234"},
-    )
-    token = fake_email_sender.sent_emails[0].token
-    verif_row = (
-        await db_session.execute(
-            select(EmailVerificationToken).where(
-                EmailVerificationToken.token_hash == hash_token(token)
-            )
-        )
-    ).scalar_one()
-    verif_row.expires_at = utc_now() - timedelta(minutes=1)
-    await db_session.commit()
-
-    expired_resp = await client.post("/v1/auth/email/verify", json={"token": token})
-    assert expired_resp.status_code == 400
-    assert expired_resp.json()["code"] == "INVALID_VERIFICATION_TOKEN"
 
 
 async def test_email_login_invalid_credentials_and_rate_limiting(
@@ -446,15 +401,7 @@ async def test_rate_limiting_across_all_auth_endpoints(
     )
     assert login_still_allowed.status_code == 200
 
-    # 4. POST /v1/auth/email/verify
-    for _ in range(5):
-        verify_resp = await client.post("/v1/auth/email/verify", json={"token": "bad-verif-tok"})
-        assert verify_resp.status_code == 400
-    verify_limited = await client.post("/v1/auth/email/verify", json={"token": "bad-verif-tok"})
-    assert verify_limited.status_code == 429
-    assert verify_limited.json()["code"] == "RATE_LIMITED"
-
-    # 5. POST /v1/auth/refresh
+    # 4. POST /v1/auth/refresh
     refreshed = await client.post("/v1/auth/refresh", json={"refresh_token": refresh_token})
     assert refreshed.status_code == 200
     for _ in range(4):
@@ -468,7 +415,6 @@ async def test_rate_limiting_across_all_auth_endpoints(
     stored_keys = "\n".join(rate_limiter._attempts.keys())
     assert "scoped@example.com" not in stored_keys
     assert "bad-shared-token" not in stored_keys
-    assert "bad-verif-tok" not in stored_keys
     assert refresh_token not in stored_keys
 
 

@@ -52,14 +52,6 @@ export interface EmailSignupRequest {
   timezone?: string;
 }
 
-export interface EmailVerifyRequest {
-  token: string;
-}
-
-export interface EmailVerifyResponse {
-  email_verified: boolean;
-}
-
 export interface EmailLoginRequest {
   email: string;
   password: string;
@@ -368,7 +360,6 @@ export type ApiErrorCode =
   | 'INVALID_CREDENTIALS'
   | 'EMAIL_ALREADY_EXISTS'
   | 'INVALID_OAUTH_TOKEN'
-  | 'INVALID_VERIFICATION_TOKEN'
   | 'INVALID_REFRESH_TOKEN'
   | 'RATE_LIMITED'
   | 'ACCOUNT_DELETED'

@@ -22,7 +22,6 @@ import type {
   AccountProfileUpdateRequest,
   AuthSessionResponse,
   ConsentListResponse,
-  EmailVerifyResponse,
 } from '@/shared/api/types';
 import {
   createSecureSessionTokenStore,
@@ -59,7 +58,6 @@ export interface AuthContextValue {
     password: string;
     displayName?: string;
   }) => Promise<AuthSessionResponse>;
-  verifyEmail: (token: string) => Promise<EmailVerifyResponse>;
   submitRequiredConsents: () => Promise<ConsentListResponse>;
   refreshProfile: () => Promise<AccountProfileResponse>;
   updateAccountProfile: (input: AccountProfileUpdateRequest) => Promise<AccountProfileResponse>;
@@ -312,17 +310,6 @@ export function AuthProvider({
     [apiClient, applySession],
   );
 
-  const verifyEmail = useCallback(
-    async (token: string) => {
-      const response = await apiClient.verifyEmail({ token: token.trim() });
-      if (response.email_verified) {
-        setUser((prev) => (prev ? { ...prev, email_verified: true } : prev));
-      }
-      return response;
-    },
-    [apiClient],
-  );
-
   const submitRequiredConsents = useCallback(async () => {
     const response = await apiClient.submitConsents({
       consents: [
@@ -411,7 +398,6 @@ export function AuthProvider({
       signInWithGoogle,
       signInWithEmail,
       signUpWithEmail,
-      verifyEmail,
       submitRequiredConsents,
       refreshProfile,
       updateAccountProfile,
@@ -431,7 +417,6 @@ export function AuthProvider({
       signInWithGoogle,
       signInWithEmail,
       signUpWithEmail,
-      verifyEmail,
       submitRequiredConsents,
       refreshProfile,
       updateAccountProfile,

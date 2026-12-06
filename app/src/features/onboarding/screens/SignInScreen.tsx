@@ -350,14 +350,6 @@ export function SignInScreen({
                   testID="signin-password-input"
                 />
 
-                {isSignup ? (
-                  <NoticeBanner
-                    variant="info"
-                    message={t('auth.signIn.signupVerificationNotice')}
-                    testID="signin-verification-notice"
-                  />
-                ) : null}
-
                 <Button
                   label={
                     isSignup ? t('auth.signIn.submitSignup') : t('auth.signIn.submitLogin')

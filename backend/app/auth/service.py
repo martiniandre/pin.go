@@ -15,8 +15,6 @@ from app.auth.schemas import (
     AuthSessionResponse,
     EmailLoginRequest,
     EmailSignupRequest,
-    EmailVerifyRequest,
-    EmailVerifyResponse,
     LogoutRequest,
     LogoutResponse,
     OAuthLoginRequest,
@@ -58,7 +56,7 @@ class AuthService:
         self._rate_limiter = rate_limiter
 
     async def signup_with_email(self, payload: EmailSignupRequest) -> AuthSessionResponse:
-        """Register a new email/password account and emit verification token."""
+        """Register a new email/password account."""
         rate_key = self._rate_limit_key("email_signup", payload.email)
         await self._rate_limiter.check_and_increment(rate_key)
 
@@ -74,28 +72,16 @@ class AuthService:
                 email=payload.email,
                 display_name=payload.display_name,
                 password_hash=hash_password(payload.password),
-                email_verified=False,
+                email_verified=True,
                 timezone=payload.timezone or settings.default_timezone,
             )
         except IntegrityError as exc:
             await self._session.rollback()
             raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS) from exc
 
-        raw_verification_token = generate_opaque_token(32)
-        await self._auth_repo.create_email_verification_token(
-            user_id=user.id,
-            token_hash=hash_token(raw_verification_token),
-            expires_at=now + timedelta(hours=settings.email_verification_token_expire_hours),
-            created_at=now,
-        )
         token_pair = await self._issue_token_pair(user.id, now)
         await self._session.commit()
 
-        await self._email_sender.send_verification_email(
-            to_email=payload.email,
-            token=raw_verification_token,
-            display_name=payload.display_name,
-        )
         logger.info("auth.email.signup", extra={"user_id": str(user.id)})
         return self._build_session_response(
             user,
@@ -103,33 +89,6 @@ class AuthService:
             is_new_user=True,
             reactivation_canceled=False,
         )
-
-    async def verify_email(self, payload: EmailVerifyRequest) -> EmailVerifyResponse:
-        """Confirm user's email address from an unused, non-expired token."""
-        rate_key = self._rate_limit_key("email_verify", payload.token)
-        await self._rate_limiter.check_and_increment(rate_key)
-
-        now = utc_now()
-        record = await self._auth_repo.get_verification_token_by_hash(hash_token(payload.token))
-        if record is None or record.used_at is not None or record.expires_at <= now:
-            raise AppError(ErrorCode.INVALID_VERIFICATION_TOKEN)
-
-        user = await self._account_repo.get_by_id(record.user_id)
-        if user is None:
-            raise AppError(ErrorCode.INVALID_VERIFICATION_TOKEN)
-        if (
-            user.deleted_at is not None
-            and user.deletion_scheduled_for is not None
-            and now > user.deletion_scheduled_for
-        ):
-            raise AppError(ErrorCode.ACCOUNT_DELETED)
-
-        record.used_at = now
-        user.email_verified = True
-        await self._session.commit()
-
-        logger.info("auth.email.verified", extra={"user_id": str(user.id)})
-        return EmailVerifyResponse(email_verified=True)
 
     async def login_with_email(self, payload: EmailLoginRequest) -> AuthSessionResponse:
         """Authenticate with email/password under rate limiting and 30-day reactivation."""

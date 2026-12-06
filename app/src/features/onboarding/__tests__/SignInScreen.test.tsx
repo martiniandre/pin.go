@@ -154,7 +154,7 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
     expect(screen.getByTestId('signin-email-form')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByTestId('signin-mode-signup'));
-    expect(screen.getByTestId('signin-verification-notice')).toBeOnTheScreen();
+    expect(screen.queryByTestId('signin-verification-notice')).toBeNull();
 
     // Validation prevents invalid submission
     await fireEvent.changeText(screen.getByTestId('signin-email-input'), 'invalid');

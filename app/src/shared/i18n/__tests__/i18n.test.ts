@@ -79,7 +79,6 @@ describe('i18n configuration and bilingual locales', () => {
       'errors.INVALID_CREDENTIALS',
       'errors.EMAIL_ALREADY_EXISTS',
       'errors.INVALID_OAUTH_TOKEN',
-      'errors.INVALID_VERIFICATION_TOKEN',
       'errors.INVALID_REFRESH_TOKEN',
       'errors.RATE_LIMITED',
       'errors.ACCOUNT_DELETED',

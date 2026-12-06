@@ -20,8 +20,6 @@ import type {
   DashboardResponse,
   EmailLoginRequest,
   EmailSignupRequest,
-  EmailVerifyRequest,
-  EmailVerifyResponse,
   GoalResponse,
   GoalUpdateRequest,
   HistoryResponse,
@@ -59,7 +57,6 @@ const KNOWN_API_ERROR_CODES: readonly ApiErrorCode[] = [
   'INVALID_CREDENTIALS',
   'EMAIL_ALREADY_EXISTS',
   'INVALID_OAUTH_TOKEN',
-  'INVALID_VERIFICATION_TOKEN',
   'INVALID_REFRESH_TOKEN',
   'RATE_LIMITED',
   'ACCOUNT_DELETED',
@@ -123,7 +120,6 @@ export interface AccountApiClient {
   loginWithApple(request: OAuthLoginRequest): Promise<AuthSessionResponse>;
   loginWithGoogle(request: OAuthLoginRequest): Promise<AuthSessionResponse>;
   signUpWithEmail(request: EmailSignupRequest): Promise<AuthSessionResponse>;
-  verifyEmail(request: EmailVerifyRequest): Promise<EmailVerifyResponse>;
   loginWithEmail(request: EmailLoginRequest): Promise<AuthSessionResponse>;
   refresh(request: RefreshTokenRequest): Promise<TokenPairResponse>;
   logout(request: LogoutRequest): Promise<LogoutResponse>;
@@ -238,14 +234,6 @@ export class HttpAccountApiClient implements AccountApiClient {
     return this.request<AuthSessionResponse>({
       method: 'POST',
       path: '/v1/auth/email/signup',
-      body: request,
-    });
-  }
-
-  verifyEmail(request: EmailVerifyRequest): Promise<EmailVerifyResponse> {
-    return this.request<EmailVerifyResponse>({
-      method: 'POST',
-      path: '/v1/auth/email/verify',
       body: request,
     });
   }

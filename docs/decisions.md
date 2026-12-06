@@ -14,6 +14,7 @@ Registro das decisões de produto. Não reabrir sem o humano.
 | 26/11/2026 | Nome do app: pin.go | Curto e liga com o Pingo; falta checar INPI e domínios |
 | 26/11/2026 | Chá, café e suco por toque são grátis | Não têm custo |
 | 05/12/2026 | Ganho de vida: +1 vida por dia com registro (1x por dia, máximo 4), em vez de +1 a cada 7 dias seguidos | Recompensa diária mais clara e justa, mantendo o princípio de 1x por dia sem premiar volume |
+| 05/12/2026 | Removida a etapa de confirmação de e-mail no cadastro | Reduz atrito no cadastro por e-mail e elimina dependência de envio de código de verificação |
 
 ## Em aberto
 

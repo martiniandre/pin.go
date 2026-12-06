@@ -39,22 +39,6 @@ class EmailSignupRequest(BaseModel):
         return value
 
 
-class EmailVerifyRequest(BaseModel):
-    """Request body for POST /v1/auth/email/verify."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    token: NonEmptyStr = Field(min_length=1, max_length=512)
-
-
-class EmailVerifyResponse(BaseModel):
-    """Response body for POST /v1/auth/email/verify."""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    email_verified: bool = True
-
-
 class EmailLoginRequest(BaseModel):
     """Request body for POST /v1/auth/email/login."""
 

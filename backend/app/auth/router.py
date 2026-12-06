@@ -8,8 +8,6 @@ from app.auth.schemas import (
     AuthSessionResponse,
     EmailLoginRequest,
     EmailSignupRequest,
-    EmailVerifyRequest,
-    EmailVerifyResponse,
     LogoutRequest,
     LogoutResponse,
     OAuthLoginRequest,
@@ -48,17 +46,8 @@ async def email_signup(
     payload: EmailSignupRequest,
     service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> AuthSessionResponse:
-    """Create a new email/password account and emit verification email."""
+    """Create a new email/password account."""
     return await service.signup_with_email(payload)
-
-
-@router.post("/email/verify", response_model=EmailVerifyResponse)
-async def email_verify(
-    payload: EmailVerifyRequest,
-    service: Annotated[AuthService, Depends(get_auth_service)],
-) -> EmailVerifyResponse:
-    """Verify a user's email address from a one-time verification token."""
-    return await service.verify_email(payload)
 
 
 @router.post("/email/login", response_model=AuthSessionResponse)

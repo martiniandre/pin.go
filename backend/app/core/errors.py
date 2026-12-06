@@ -10,7 +10,6 @@ class ErrorCode(StrEnum):
     INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
     EMAIL_ALREADY_EXISTS = "EMAIL_ALREADY_EXISTS"
     INVALID_OAUTH_TOKEN = "INVALID_OAUTH_TOKEN"
-    INVALID_VERIFICATION_TOKEN = "INVALID_VERIFICATION_TOKEN"
     INVALID_REFRESH_TOKEN = "INVALID_REFRESH_TOKEN"
     RATE_LIMITED = "RATE_LIMITED"
     ACCOUNT_DELETED = "ACCOUNT_DELETED"
@@ -37,7 +36,6 @@ DEFAULT_ERROR_STATUS_CODES: dict[ErrorCode, int] = {
     ErrorCode.INVALID_CREDENTIALS: 401,
     ErrorCode.EMAIL_ALREADY_EXISTS: 409,
     ErrorCode.INVALID_OAUTH_TOKEN: 401,
-    ErrorCode.INVALID_VERIFICATION_TOKEN: 400,
     ErrorCode.INVALID_REFRESH_TOKEN: 401,
     ErrorCode.RATE_LIMITED: 429,
     ErrorCode.ACCOUNT_DELETED: 403,
@@ -58,7 +56,6 @@ DEFAULT_ERROR_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.INVALID_CREDENTIALS: "Invalid email or password.",
     ErrorCode.EMAIL_ALREADY_EXISTS: "An account with this email already exists.",
     ErrorCode.INVALID_OAUTH_TOKEN: "Invalid or expired OAuth token.",
-    ErrorCode.INVALID_VERIFICATION_TOKEN: "Invalid or expired email verification token.",
     ErrorCode.INVALID_REFRESH_TOKEN: "Invalid, expired, or revoked refresh token.",
     ErrorCode.RATE_LIMITED: "Too many requests. Please try again later.",
     ErrorCode.ACCOUNT_DELETED: "This account has been permanently deleted.",

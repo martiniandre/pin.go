@@ -16,8 +16,6 @@ import type {
   DashboardResponse,
   EmailLoginRequest,
   EmailSignupRequest,
-  EmailVerifyRequest,
-  EmailVerifyResponse,
   GoalResponse,
   GoalUpdateRequest,
   HistoryDayItem,
@@ -348,7 +346,7 @@ export class FakeAccountApiClient implements AccountApiClient {
       auth_provider: 'email',
       email: request.email,
       display_name: request.display_name ?? null,
-      email_verified: false,
+      email_verified: true,
       timezone: request.timezone ?? 'America/Sao_Paulo',
       consents: [],
       has_required_consents: false,
@@ -360,16 +358,6 @@ export class FakeAccountApiClient implements AccountApiClient {
       reactivation_canceled: false,
       user: this.user,
     };
-  }
-
-  async verifyEmail(request: EmailVerifyRequest): Promise<EmailVerifyResponse> {
-    this.calls.push({ method: 'verifyEmail', payload: request });
-    await this.maybeDelayOrThrow();
-
-    if (this.user) {
-      this.user = { ...this.user, email_verified: true };
-    }
-    return { email_verified: true };
   }
 
   async loginWithEmail(request: EmailLoginRequest): Promise<AuthSessionResponse> {

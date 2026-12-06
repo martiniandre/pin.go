@@ -159,10 +159,10 @@ describe('ProfileScreen (Tela 14 Perfil)', () => {
     expect(storage.store.get(SECURE_STORAGE_KEYS.refreshToken)).toBeUndefined();
   });
 
-  it('displays reactivation notice and email verification flow when applicable', async () => {
+  it('displays reactivation notice when applicable without email verification banner', async () => {
     const user = buildFakeUser({
       auth_provider: 'email',
-      email_verified: false,
+      email_verified: true,
       consents: buildDefaultConsents(),
       has_required_consents: true,
     });
@@ -183,15 +183,6 @@ describe('ProfileScreen (Tela 14 Perfil)', () => {
     );
 
     expect(screen.getByTestId('profile-reactivation-banner')).toBeOnTheScreen();
-    expect(screen.getByTestId('profile-email-unverified-banner')).toBeOnTheScreen();
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar código' }));
-    await fireEvent.changeText(screen.getByTestId('verify-email-input'), 'verif_token_123');
-    await fireEvent.press(screen.getByTestId('verify-email-submit'));
-
-    expect(
-      await screen.findByText('Seu e-mail foi confirmado com sucesso.'),
-    ).toBeOnTheScreen();
     expect(screen.queryByTestId('profile-email-unverified-banner')).toBeNull();
   });
 

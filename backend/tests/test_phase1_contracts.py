@@ -14,8 +14,6 @@ from app.auth.schemas import (
     AuthSessionResponse,
     EmailLoginRequest,
     EmailSignupRequest,
-    EmailVerifyRequest,
-    EmailVerifyResponse,
     LogoutRequest,
     LogoutResponse,
     OAuthLoginRequest,
@@ -77,7 +75,6 @@ def test_error_codes_and_app_error_serialization() -> None:
         "INVALID_CREDENTIALS",
         "EMAIL_ALREADY_EXISTS",
         "INVALID_OAUTH_TOKEN",
-        "INVALID_VERIFICATION_TOKEN",
         "INVALID_REFRESH_TOKEN",
         "RATE_LIMITED",
         "ACCOUNT_DELETED",
@@ -199,11 +196,7 @@ def test_email_signup_and_login_request_validation() -> None:
         EmailLoginRequest(email="ana@example.com", password="")
 
 
-def test_verify_refresh_logout_and_session_schemas() -> None:
-    verify_req = EmailVerifyRequest(token="  verify-123  ")
-    assert verify_req.token == "verify-123"
-    assert EmailVerifyResponse().email_verified is True
-
+def test_refresh_logout_and_session_schemas() -> None:
     refresh_req = RefreshTokenRequest(refresh_token="  refresh-abc  ")
     assert refresh_req.refresh_token == "refresh-abc"
 
@@ -367,8 +360,6 @@ def test_account_deletion_and_export_schemas() -> None:
         ErrorResponse,
         OAuthLoginRequest,
         EmailSignupRequest,
-        EmailVerifyRequest,
-        EmailVerifyResponse,
         EmailLoginRequest,
         RefreshTokenRequest,
         LogoutRequest,
