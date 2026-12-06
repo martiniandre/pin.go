@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
@@ -14,6 +14,9 @@ import { Button, Card, IconButton, NoticeBanner } from '@/shared/ui';
 
 import { useCheckoutMutation, useRestoreSubscriptionMutation } from '../hooks/usePremium';
 import { defaultStoreBillingPort, type StoreBillingPort } from '../lib/billing';
+
+const LEGAL_TERMS_URL = 'https://martiniandre.github.io/pin.go/terms.html';
+const LEGAL_PRIVACY_URL = 'https://martiniandre.github.io/pin.go/privacy.html';
 
 export interface PaywallScreenProps {
   onClose: () => void;
@@ -175,6 +178,32 @@ export function PaywallScreen({
         />
 
         <Text style={styles.guarantee}>{t('premium.paywall.guarantee')}</Text>
+        <Text style={styles.autoRenewNotice} testID="paywall-autorenew-notice">
+          {t('premium.paywall.autoRenewNotice')}
+        </Text>
+
+        <View style={styles.footerLinks}>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => {
+              void Linking.openURL(LEGAL_TERMS_URL);
+            }}
+            style={styles.footerLinkBtn}
+            testID="paywall-terms-link"
+          >
+            <Text style={styles.footerLinkText}>{t('premium.paywall.termsLink')}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => {
+              void Linking.openURL(LEGAL_PRIVACY_URL);
+            }}
+            style={styles.footerLinkBtn}
+            testID="paywall-privacy-link"
+          >
+            <Text style={styles.footerLinkText}>{t('premium.paywall.privacyLink')}</Text>
+          </Pressable>
+        </View>
 
         <View style={styles.footerLinks}>
           <Pressable
@@ -284,6 +313,11 @@ const styles = StyleSheet.create({
     color: theme.colors.foreground,
   },
   guarantee: {
+    ...theme.typography.caption,
+    color: theme.colors.mutedForeground,
+    textAlign: 'center',
+  },
+  autoRenewNotice: {
     ...theme.typography.caption,
     color: theme.colors.mutedForeground,
     textAlign: 'center',

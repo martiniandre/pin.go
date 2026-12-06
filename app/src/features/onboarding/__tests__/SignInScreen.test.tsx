@@ -52,7 +52,7 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
     expect(
       screen.getByText('Um pet que vive da sua água. Um copo registrado e ele já fica feliz.'),
     ).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Continuar com Apple' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Continuar com Apple' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Continuar com Google' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Entrar com e-mail' })).toBeOnTheScreen();
 
@@ -61,16 +61,31 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
     await fireEvent.press(screen.getByTestId('legal-document-modal-close'));
   });
 
-  it('disables other buttons while Apple sign-in is in progress and routes new user to Home/setup', async () => {
+  it('hides Google sign-in when unconfigured and disables buttons while Google sign-in is in progress', async () => {
+    const first = await render(
+      <AppProviders
+        apiClient={new FakeAccountApiClient()}
+        tokenStorage={createMemoryStorage()}
+        initialAuthSnapshot={{ status: 'unauthenticated', user: null }}
+      >
+        <SignInScreen googleSignInEnabled={false} />
+      </AppProviders>,
+    );
+
+    expect(screen.queryByTestId('signin-apple-button')).toBeNull();
+    expect(screen.queryByTestId('signin-google-button')).toBeNull();
+    expect(screen.getByTestId('signin-email-button')).toBeOnTheScreen();
+    await first.unmount();
+
     let resolveToken!: (value: string) => void;
     const oauthProvider: OAuthProviderPort = {
-      getAppleIdToken: jest.fn(
+      getAppleIdToken: jest.fn(async () => 'apple-id-token'),
+      getGoogleIdToken: jest.fn(
         () =>
           new Promise<string>((resolve) => {
             resolveToken = resolve;
           }),
       ),
-      getGoogleIdToken: jest.fn(async () => 'google-id-token'),
     };
     const apiClient = new FakeAccountApiClient({ isNewUserOnOAuth: true });
     const onNavigateToHome = jest.fn();
@@ -86,14 +101,13 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
       </AppProviders>,
     );
 
-    await fireEvent.press(screen.getByTestId('signin-apple-button'));
+    await fireEvent.press(screen.getByTestId('signin-google-button'));
 
-    expect(screen.getByTestId('signin-apple-button')).toBeBusy();
-    expect(screen.getByTestId('signin-apple-button')).toBeDisabled();
+    expect(screen.getByTestId('signin-google-button')).toBeBusy();
     expect(screen.getByTestId('signin-google-button')).toBeDisabled();
     expect(screen.getByTestId('signin-email-button')).toBeDisabled();
 
-    resolveToken('apple-id-token');
+    resolveToken('google-id-token');
 
     await waitFor(() => expect(onNavigateToHome).toHaveBeenCalledTimes(1));
   });

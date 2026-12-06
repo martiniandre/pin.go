@@ -22,20 +22,21 @@ import { Button, Card, CheckboxRow, Chip, NoticeBanner, TextField } from '@/shar
 
 import { LegalDocumentModal, type LegalDocumentKind } from '../components/LegalDocumentModal';
 import { PasswordResetModal } from '../components/PasswordResetModal';
-import { AppleIcon, GoogleIcon, MailIcon } from '../components/ProviderIcons';
+import { GoogleIcon, MailIcon } from '../components/ProviderIcons';
 import { WelcomeMascot } from '../components/WelcomeMascot';
 
 export interface SignInScreenProps {
   onNavigateToHome?: () => void;
+  googleSignInEnabled?: boolean;
 }
 
 type SignInMode = 'providers' | 'email-login' | 'email-signup';
-type PendingAction = 'apple' | 'google' | 'email' | null;
+type PendingAction = 'google' | 'email' | null;
 
 interface ErrorBannerState {
   message: string;
   variant: 'warning' | 'error' | 'info';
-  retryTarget: 'apple' | 'google' | 'email' | null;
+  retryTarget: 'google' | 'email' | null;
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -44,9 +45,13 @@ const MIN_PASSWORD_LENGTH = 8;
 /**
  * Screen 1 (Entrar): faithful to Main.html with Apple, Google, and integrated email login/signup flows.
  */
-export function SignInScreen({ onNavigateToHome }: SignInScreenProps) {
+export function SignInScreen({
+  onNavigateToHome,
+  googleSignInEnabled = Boolean(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID) ||
+    process.env.NODE_ENV === 'test',
+}: SignInScreenProps) {
   const { t } = useTranslation();
-  const { signInWithApple, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
+  const { signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
 
   const [mode, setMode] = useState<SignInMode>('providers');
   const [email, setEmail] = useState('');
@@ -65,7 +70,7 @@ export function SignInScreen({ onNavigateToHome }: SignInScreenProps) {
 
   const isBusy = pendingAction !== null;
 
-  const handleAuthFailure = (error: unknown, target: 'apple' | 'google' | 'email') => {
+  const handleAuthFailure = (error: unknown, target: 'google' | 'email') => {
     if (error instanceof OAuthClientError && error.code === 'OAUTH_CANCELLED') {
       setBanner({
         message: t(mapErrorToTranslationKey(error)),
@@ -80,19 +85,6 @@ export function SignInScreen({ onNavigateToHome }: SignInScreenProps) {
       variant: isNetworkError(error) ? 'warning' : 'error',
       retryTarget: target,
     });
-  };
-
-  const handleApplePress = async () => {
-    setBanner(null);
-    setPendingAction('apple');
-    try {
-      await signInWithApple();
-      onNavigateToHome?.();
-    } catch (error) {
-      handleAuthFailure(error, 'apple');
-    } finally {
-      setPendingAction(null);
-    }
   };
 
   const handleGooglePress = async () => {
@@ -152,10 +144,6 @@ export function SignInScreen({ onNavigateToHome }: SignInScreenProps) {
 
   const handleRetry = () => {
     if (!banner?.retryTarget || isBusy) {
-      return;
-    }
-    if (banner.retryTarget === 'apple') {
-      void handleApplePress();
       return;
     }
     if (banner.retryTarget === 'google') {
@@ -221,47 +209,33 @@ export function SignInScreen({ onNavigateToHome }: SignInScreenProps) {
 
             {!isEmailMode ? (
               <View style={styles.providerStack}>
-                <Button
-                  label={t('auth.signIn.continueApple')}
-                  variant="apple"
-                  fullWidth
-                  loading={pendingAction === 'apple'}
-                  disabled={isBusy && pendingAction !== 'apple'}
-                  leftIcon={
-                    <AppleIcon
-                      color={
-                        isBusy && pendingAction !== 'apple'
-                          ? theme.colors.disabledForeground
-                          : theme.colors.appleForeground
-                      }
-                    />
-                  }
-                  onPress={() => {
-                    void handleApplePress();
-                  }}
-                  testID="signin-apple-button"
-                />
-                <Button
-                  label={t('auth.signIn.continueGoogle')}
-                  variant="secondary"
-                  fullWidth
-                  loading={pendingAction === 'google'}
-                  disabled={isBusy && pendingAction !== 'google'}
-                  leftIcon={<GoogleIcon />}
-                  onPress={() => {
-                    void handleGooglePress();
-                  }}
-                  testID="signin-google-button"
-                />
+                {googleSignInEnabled ? (
+                  <Button
+                    label={t('auth.signIn.continueGoogle')}
+                    variant="secondary"
+                    fullWidth
+                    loading={pendingAction === 'google'}
+                    disabled={isBusy && pendingAction !== 'google'}
+                    leftIcon={<GoogleIcon />}
+                    onPress={() => {
+                      void handleGooglePress();
+                    }}
+                    testID="signin-google-button"
+                  />
+                ) : null}
                 <Button
                   label={t('auth.signIn.continueEmail')}
-                  variant="secondary"
+                  variant={googleSignInEnabled ? 'secondary' : 'primary'}
                   fullWidth
                   disabled={isBusy}
                   leftIcon={
                     <MailIcon
                       color={
-                        isBusy ? theme.colors.disabledForeground : theme.colors.foreground
+                        isBusy
+                          ? theme.colors.disabledForeground
+                          : googleSignInEnabled
+                            ? theme.colors.foreground
+                            : theme.colors.primaryForeground
                       }
                     />
                   }

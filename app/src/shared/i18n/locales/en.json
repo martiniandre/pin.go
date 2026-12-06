@@ -460,6 +460,9 @@
       "monthlyPrice": "R$ 12,90/month",
       "subscribeButton": "Subscribe to Premium",
       "guarantee": "Keeping your pet alive is always free. If you cancel, you keep your pet, points, and history.",
+      "autoRenewNotice": "Subscriptions renew automatically unless canceled in Google Play or App Store settings at least 24 hours before the end of the current period.",
+      "termsLink": "Terms of Use",
+      "privacyLink": "Privacy Policy",
       "restoreButton": "Restore purchase",
       "notNowButton": "Not now"
     },
@@ -468,6 +471,7 @@
       "subtitle": "You are all set to care for {{name}} with your extra tools.",
       "item1": "Smart reminders unlocked",
       "item2": "1, 3, or 7-day pause available",
+      "manageStoreButton": "Manage store subscription",
       "item3": "Consistency dashboard and looks unlocked",
       "chooseCityButton": "Choose city for weather",
       "goHomeButton": "Go to Home",

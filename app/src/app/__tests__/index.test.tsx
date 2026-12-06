@@ -61,7 +61,7 @@ describe('IndexScreen', () => {
     );
 
     expect(screen.getByText('pin.go')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Continuar com Apple' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Entrar com e-mail' })).toBeOnTheScreen();
   });
 
   it('renders accessible loading state while hydrating session', async () => {

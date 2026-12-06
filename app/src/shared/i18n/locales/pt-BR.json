@@ -460,6 +460,9 @@
       "monthlyPrice": "R$ 12,90/mês",
       "subscribeButton": "Assinar Premium",
       "guarantee": "Manter seu pet vivo é sempre grátis. Se cancelar, você mantém o pet, pontos e histórico.",
+      "autoRenewNotice": "A assinatura renova automaticamente até ser cancelada nas configurações da Google Play ou App Store com pelo menos 24h de antecedência.",
+      "termsLink": "Termos de Uso",
+      "privacyLink": "Política de Privacidade",
       "restoreButton": "Restaurar compra",
       "notNowButton": "Agora não"
     },
@@ -468,6 +471,7 @@
       "subtitle": "Tudo pronto para cuidar do {{name}} com os recursos extras.",
       "item1": "Lembretes inteligentes liberados",
       "item2": "Pausa de 1, 3 ou 7 dias disponível",
+      "manageStoreButton": "Gerenciar assinatura na loja",
       "item3": "Painel de constância e visuais liberados",
       "chooseCityButton": "Escolher cidade para o clima",
       "goHomeButton": "Ir para o Início",

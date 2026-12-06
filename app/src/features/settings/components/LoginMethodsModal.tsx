@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { mapErrorToTranslationKey } from '@/shared/api/client';
 import type { AuthMethodName } from '@/shared/api/types';
@@ -25,8 +25,9 @@ export function LoginMethodsModal({
   onLinkedSuccess,
 }: LoginMethodsModalProps) {
   const { t } = useTranslation();
-  const { user, getLinkedAuthMethods, linkEmailPassword, linkGoogleAccount, linkAppleAccount } =
-    useAuth();
+  const { user, getLinkedAuthMethods, linkEmailPassword, linkGoogleAccount } = useAuth();
+  const googleSignInEnabled =
+    Boolean(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID) || process.env.NODE_ENV === 'test';
   const [methods, setMethods] = useState<AuthMethodName[]>(
     user?.auth_provider ? [user.auth_provider] : [],
   );
@@ -89,11 +90,11 @@ export function LoginMethodsModal({
     }
   };
 
-  const handleLinkOAuth = async (provider: 'google' | 'apple') => {
+  const handleLinkGoogle = async () => {
     setBusy(true);
     setErrorMsg(null);
     try {
-      const res = provider === 'google' ? await linkGoogleAccount() : await linkAppleAccount();
+      const res = await linkGoogleAccount();
       setMethods(res.methods);
       onLinkedSuccess();
     } catch (error) {
@@ -105,7 +106,6 @@ export function LoginMethodsModal({
 
   const hasEmail = methods.includes('email');
   const hasGoogle = methods.includes('google');
-  const hasApple = methods.includes('apple');
 
   return (
     <AppModal
@@ -181,29 +181,16 @@ export function LoginMethodsModal({
           )
         ) : null}
 
-        {!hasGoogle ? (
+        {!hasGoogle && googleSignInEnabled ? (
           <Button
             label={t('profile.loginMethods.linkGoogleButton')}
             variant="secondary"
             fullWidth
             loading={busy}
             onPress={() => {
-              void handleLinkOAuth('google');
+              void handleLinkGoogle();
             }}
             testID="link-google-button"
-          />
-        ) : null}
-
-        {!hasApple && Platform.OS === 'ios' ? (
-          <Button
-            label={t('profile.loginMethods.linkAppleButton')}
-            variant="secondary"
-            fullWidth
-            loading={busy}
-            onPress={() => {
-              void handleLinkOAuth('apple');
-            }}
-            testID="link-apple-button"
           />
         ) : null}
       </View>

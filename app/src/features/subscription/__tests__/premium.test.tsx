@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Share } from 'react-native';
+import { Linking, Share } from 'react-native';
 
 import { DashboardScreen } from '@/features/dashboard';
 import { PauseScreen } from '@/features/pause';
@@ -26,6 +26,10 @@ describe('Post-MVP Premium screens (Screens 17-20)', () => {
         <PaywallScreen onClose={jest.fn()} onSubscribed={onSubscribed} />
       </AppProviders>,
     );
+
+    expect(screen.getByTestId('paywall-autorenew-notice')).toBeTruthy();
+    expect(screen.getByTestId('paywall-terms-link')).toBeTruthy();
+    expect(screen.getByTestId('paywall-privacy-link')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('paywall-plan-monthly'));
     await fireEvent.press(screen.getByTestId('paywall-subscribe-button'));
@@ -73,6 +77,11 @@ describe('Post-MVP Premium screens (Screens 17-20)', () => {
         <PremiumActiveScreen onGoHome={onGoHome} />
       </AppProviders>,
     );
+
+    const openUrlSpy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await fireEvent.press(screen.getByTestId('premium-active-manage-store-button'));
+    expect(openUrlSpy).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\//));
+    openUrlSpy.mockRestore();
 
     await fireEvent.press(screen.getByTestId('premium-active-city-button'));
     await fireEvent.changeText(screen.getByTestId('premium-city-input'), 'Curitiba');

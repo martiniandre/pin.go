@@ -15,10 +15,25 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "app.pingo.mobile"
+      "bundleIdentifier": "app.pingo.mobile",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]
+          }
+        ]
+      }
     },
     "android": {
       "package": "app.pingo.mobile",
+      "versionCode": 1,
       "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -35,7 +50,6 @@
       "expo-localization",
       "expo-font",
       "expo-notifications",
-      "expo-apple-authentication",
       "@react-native-google-signin/google-signin",
       "./plugins/withPingoWidgets"
     ],

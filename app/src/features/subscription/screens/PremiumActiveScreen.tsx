@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PetDrop } from '@/features/pet/components/PetDrop';
@@ -10,6 +10,9 @@ import { theme } from '@/shared/theme/tokens';
 import { AppModal, Button, Card, NoticeBanner, TextField } from '@/shared/ui';
 
 import { useUpdateCityMutation } from '../hooks/usePremium';
+
+const IOS_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions';
+const ANDROID_SUBSCRIPTIONS_URL = 'https://play.google.com/store/account/subscriptions';
 
 export interface PremiumActiveScreenProps {
   onGoHome: () => void;
@@ -41,6 +44,11 @@ export function PremiumActiveScreen({ onGoHome }: PremiumActiveScreenProps) {
     }
   };
 
+  const handleManageStoreSubscription = () => {
+    const url = Platform.OS === 'ios' ? IOS_SUBSCRIPTIONS_URL : ANDROID_SUBSCRIPTIONS_URL;
+    void Linking.openURL(url);
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -70,6 +78,12 @@ export function PremiumActiveScreen({ onGoHome }: PremiumActiveScreenProps) {
             variant="secondary"
             onPress={onGoHome}
             testID="premium-active-home-button"
+          />
+          <Button
+            label={t('premium.active.manageStoreButton')}
+            variant="ghost"
+            onPress={handleManageStoreSubscription}
+            testID="premium-active-manage-store-button"
           />
         </View>
       </ScrollView>
