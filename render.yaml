@@ -64,7 +64,7 @@ services:
     runtime: docker
     rootDir: backend
     dockerfilePath: ./Dockerfile
-    dockerCommand: uv run arq app.worker.WorkerSettings
+    dockerCommand: arq app.core.worker.WorkerSettings
     plan: starter
     envVars:
       - key: APP_ENV

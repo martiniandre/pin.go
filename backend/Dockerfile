@@ -25,5 +25,5 @@ USER appuser
 EXPOSE 8000
 
 # Run migrations and start FastAPI directly from the synced venv; override CMD for ARQ worker:
-# arq app.worker.WorkerSettings (or uv run arq app.worker.WorkerSettings)
+# arq app.core.worker.WorkerSettings
 CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
