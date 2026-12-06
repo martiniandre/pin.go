@@ -59,10 +59,11 @@ def compute_days_to_next_life(
     lives: int,
     max_lives: int = PET_MAX_LIVES,
 ) -> int:
-    """Compute consecutive log days remaining until earning +1 life (0 when maxed)."""
+    """Compute logged days remaining until earning +1 life (1 per logged day, 0 when maxed)."""
+    _ = streak
     if lives >= max_lives:
         return 0
-    return 7 - (streak % 7)
+    return 1
 
 
 def consecutive_streak_ending_on(logged_days: set[date], target_day: date) -> int:

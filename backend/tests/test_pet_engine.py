@@ -56,9 +56,9 @@ def test_pure_pet_state_streak_days_and_rollover_rules() -> None:
     assert compute_pet_state(date(2026, 11, 20), date(2026, 11, 30), 0, today, created) == "paused"
     assert compute_pet_state(date(2026, 11, 29), date(2026, 11, 29), 2, today, created) == "tired"
 
-    assert compute_days_to_next_life(0, 2) == 7
-    assert compute_days_to_next_life(4, 2) == 3
-    assert compute_days_to_next_life(7, 3) == 7
+    assert compute_days_to_next_life(0, 2) == 1
+    assert compute_days_to_next_life(4, 2) == 1
+    assert compute_days_to_next_life(7, 3) == 1
     assert compute_days_to_next_life(3, 4) == 0
 
     assert compute_streak(set(), today) == 0
@@ -163,6 +163,8 @@ async def test_api_midnight_rollover_life_loss_faint_and_wakeup(
     )
     assert log_2359.status_code == 201
     assert log_2359.json()["pet"]["state"] == "happy"
+    assert log_2359.json()["pet"]["lives"] == 3
+    assert log_2359.json()["events"] == ["life_gained"]
     assert log_2359.json()["pet"]["points"] == 10
     assert log_2359.json()["pet"]["today"]["date"] == "2026-11-30"
 
@@ -170,28 +172,28 @@ async def test_api_midnight_rollover_life_loss_faint_and_wakeup(
     fake_clock.set_now(datetime(2026, 12, 1, 3, 1, tzinfo=UTC))
     pet_day2 = (await client.get("/v1/pet", headers=headers)).json()
     assert pet_day2["state"] == "tired"
-    assert pet_day2["lives"] == 2
+    assert pet_day2["lives"] == 3
     assert pet_day2["streak"] == 1
     assert pet_day2["today"]["date"] == "2026-12-01"
     assert pet_day2["today"]["total_ml"] == 0
     assert pet_day2["today"]["logs"] == 0
     assert pet_day2["pending_events"] == []
 
-    # Skip Dec 1 completely -> check on Dec 2: lost 1 life (2 -> 1), sleepy
+    # Skip Dec 1 completely -> check on Dec 2: lost 1 life (3 -> 2), sleepy
     fake_clock.set_now(datetime(2026, 12, 2, 15, 0, tzinfo=UTC))
     pet_day3 = (await client.get("/v1/pet", headers=headers)).json()
-    assert pet_day3["lives"] == 1
+    assert pet_day3["lives"] == 2
     assert pet_day3["state"] == "sleepy"
     assert pet_day3["streak"] == 0
     assert pet_day3["pending_events"] == ["life_lost"]
 
-    # Skip Dec 2 completely -> check on Dec 3: lost last life (1 -> 0), fainted
-    fake_clock.set_now(datetime(2026, 12, 3, 15, 0, tzinfo=UTC))
-    pet_day4 = (await client.get("/v1/pet", headers=headers)).json()
-    assert pet_day4["lives"] == 0
-    assert pet_day4["state"] == "fainted"
-    assert pet_day4["points"] == 10
-    assert pet_day4["pending_events"] == ["life_lost"]
+    # Skip Dec 2 and Dec 3 completely -> check on Dec 4: lost remaining 2 lives (2 -> 0), fainted
+    fake_clock.set_now(datetime(2026, 12, 4, 15, 0, tzinfo=UTC))
+    pet_day5 = (await client.get("/v1/pet", headers=headers)).json()
+    assert pet_day5["lives"] == 0
+    assert pet_day5["state"] == "fainted"
+    assert pet_day5["points"] == 10
+    assert pet_day5["pending_events"] == ["life_lost"]
 
     # A single water log wakes pet up with 1 life, +5 wake_up +10 daily_log = 15 pts
     wake_resp = await client.post(
@@ -212,8 +214,22 @@ async def test_api_midnight_rollover_life_loss_faint_and_wakeup(
     assert wake_data["pet"]["points"] == 25
     assert wake_data["pet"]["pending_events"] == []
 
+    # A second log on the same wake-up day does NOT award an extra life (stays 1 life)
+    same_day_second = await client.post(
+        "/v1/water-logs",
+        headers=headers,
+        json={
+            "id": str(uuid4()),
+            "logged_at": fake_clock.now_utc().isoformat(),
+            "volume_ml": 250,
+        },
+    )
+    assert same_day_second.status_code == 201
+    assert same_day_second.json()["pet"]["lives"] == 1
+    assert same_day_second.json()["events"] == []
 
-async def test_api_seven_day_streak_life_gain_cap_and_safety_cap(
+
+async def test_api_daily_life_gain_cap_undo_and_safety_cap(
     client: AsyncClient,
     fake_clock: FakeClock,
 ) -> None:
@@ -221,8 +237,64 @@ async def test_api_seven_day_streak_life_gain_cap_and_safety_cap(
     fake_clock.set_now(start)
     headers = await _create_consented_user(client, email="streak@example.com")
 
-    # Days 1..14 consecutively: lives start at 2, gain +1 at day 7 (3), +1 at day 14 (4 max)
-    for day_idx in range(15):
+    # Day 1: lives start at 2 -> first log gives +1 life (3)
+    day1_log1 = await client.post(
+        "/v1/water-logs",
+        headers=headers,
+        json={"id": str(uuid4()), "logged_at": start.isoformat(), "volume_ml": 250},
+    )
+    assert day1_log1.status_code == 201
+    assert day1_log1.json()["pet"]["lives"] == 3
+    assert day1_log1.json()["pet"]["days_to_next_life"] == 1
+    assert day1_log1.json()["events"] == ["life_gained"]
+
+    # Day 1 second log: strictly 1x per day -> NO extra life regardless of volume
+    day1_log2_id = str(uuid4())
+    day1_log2 = await client.post(
+        "/v1/water-logs",
+        headers=headers,
+        json={"id": day1_log2_id, "logged_at": start.isoformat(), "volume_ml": 500},
+    )
+    assert day1_log2.status_code == 201
+    assert day1_log2.json()["pet"]["lives"] == 3
+    assert day1_log2.json()["events"] == []
+
+    # Deleting second log keeps the +1 life since Day 1 still has log 1
+    del_second = await client.delete(f"/v1/water-logs/{day1_log2_id}", headers=headers)
+    assert del_second.status_code == 200
+    assert del_second.json()["pet"]["lives"] == 3
+
+    # Day 2: first log brings lives 3 -> 4 (max cap reached!)
+    day2 = start + timedelta(days=1)
+    fake_clock.set_now(day2)
+    day2_log_id = str(uuid4())
+    day2_log = await client.post(
+        "/v1/water-logs",
+        headers=headers,
+        json={"id": day2_log_id, "logged_at": day2.isoformat(), "volume_ml": 250},
+    )
+    assert day2_log.status_code == 201
+    assert day2_log.json()["pet"]["lives"] == 4
+    assert day2_log.json()["pet"]["days_to_next_life"] == 0
+    assert day2_log.json()["events"] == ["life_gained"]
+
+    # Undoing Day 2's only log reverts the +1 life (4 -> 3), then logging again restores 3 -> 4
+    undo_day2 = await client.delete(f"/v1/water-logs/{day2_log_id}", headers=headers)
+    assert undo_day2.status_code == 200
+    assert undo_day2.json()["pet"]["lives"] == 3
+    assert undo_day2.json()["pet"]["days_to_next_life"] == 1
+
+    day2_relog = await client.post(
+        "/v1/water-logs",
+        headers=headers,
+        json={"id": str(uuid4()), "logged_at": day2.isoformat(), "volume_ml": 250},
+    )
+    assert day2_relog.status_code == 201
+    assert day2_relog.json()["pet"]["lives"] == 4
+    assert day2_relog.json()["events"] == ["life_gained"]
+
+    # Days 3..7 consecutively: lives remain capped at 4; day 7 still emits streak celebrate
+    for day_idx in range(2, 7):
         fake_clock.set_now(start + timedelta(days=day_idx))
         resp = await client.post(
             "/v1/water-logs",
@@ -235,17 +307,15 @@ async def test_api_seven_day_streak_life_gain_cap_and_safety_cap(
         )
         assert resp.status_code == 201
         data = resp.json()
+        assert data["pet"]["lives"] == 4
+        assert data["pet"]["days_to_next_life"] == 0
         if day_idx == 6:
             assert data["pet"]["streak"] == 7
-            assert data["pet"]["lives"] == 3
-            assert data["events"] == ["life_gained", "celebrate"]
-        elif day_idx == 13:
-            assert data["pet"]["streak"] == 14
-            assert data["pet"]["lives"] == 4
-            assert data["pet"]["days_to_next_life"] == 0
-            assert data["events"] == ["life_gained", "celebrate"]
+            assert data["events"] == ["celebrate"]
+        else:
+            assert data["events"] == []
 
-    # Day 15 second log: hitting goal (2000) gives +5, then exceeding safety cap (>4000) gives 0
+    # Day 7 second log: hitting goal (2000) gives +5, then exceeding safety cap (>4000) gives 0
     hit_goal = await client.post(
         "/v1/water-logs",
         headers=headers,
@@ -260,7 +330,7 @@ async def test_api_seven_day_streak_life_gain_cap_and_safety_cap(
     assert hit_goal.json()["pet"]["today"]["safety_cap_reached"] is False
 
     # Next day, single massive sequence exceeding 4000 ml gives no daily_goal bonus (+0 extra)
-    fake_clock.set_now(start + timedelta(days=15))
+    fake_clock.set_now(start + timedelta(days=7))
     over_cap_1 = await client.post(
         "/v1/water-logs",
         headers=headers,
@@ -274,7 +344,7 @@ async def test_api_seven_day_streak_life_gain_cap_and_safety_cap(
     assert over_cap_1.json()["points_awarded"] == 15
 
     # Exceeding cap on a day where goal was higher (3000) via 2500 -> cap exceeded
-    fake_clock.set_now(start + timedelta(days=16))
+    fake_clock.set_now(start + timedelta(days=8))
     await client.put("/v1/goal", headers=headers, json={"goal_ml": 3000})
     part1 = await client.post(
         "/v1/water-logs",
@@ -359,32 +429,32 @@ async def test_api_retroactive_yesterday_log_restores_lost_life(
     fake_clock.set_now(day1)
     headers = await _create_consented_user(client, email="retro-restore@example.com")
 
-    # Log on Day 1
+    # Log on Day 1 -> gains +1 daily life (2 -> 3)
     first = await client.post(
         "/v1/water-logs",
         headers=headers,
         json={"id": str(uuid4()), "logged_at": day1.isoformat(), "volume_ml": 250},
     )
     assert first.status_code == 201
-    assert first.json()["pet"]["lives"] == 2
+    assert first.json()["pet"]["lives"] == 3
 
-    # Skip Day 2, open app on Day 3 -> rollover deducts 1 life for Day 2
+    # Skip Day 2, open app on Day 3 -> rollover deducts 1 life for Day 2 (3 -> 2)
     day2 = day1 + timedelta(days=1)
     day3 = day1 + timedelta(days=2)
     fake_clock.set_now(day3)
     pet_day3 = (await client.get("/v1/pet", headers=headers)).json()
-    assert pet_day3["lives"] == 1
+    assert pet_day3["lives"] == 2
     assert pet_day3["state"] == "sleepy"
     assert pet_day3["pending_events"] == ["life_lost"]
 
-    # Log retroactively for Day 2 (yesterday) on Day 3 -> restores life (1 -> 2) & streak=2
+    # Retroactive log for Day 2 on Day 3: refunds penalty (2 -> 3) and adds Day 2 life (3 -> 4)
     retro = await client.post(
         "/v1/water-logs",
         headers=headers,
         json={"id": str(uuid4()), "logged_at": day2.isoformat(), "volume_ml": 250},
     )
     assert retro.status_code == 201
-    assert retro.json()["pet"]["lives"] == 2
+    assert retro.json()["pet"]["lives"] == 4
     assert retro.json()["pet"]["streak"] == 2
     assert retro.json()["pet"]["state"] == "tired"
     assert retro.json()["pet"]["pending_events"] == []

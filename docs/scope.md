@@ -98,7 +98,7 @@ Sem verificação de idade: a classificação da loja e os termos indicam o púb
 | --- | --- | --- | --- |
 | RF-10 | O usuário dá um nome de até 20 letras à gota e escolhe uma cor básica | M | Grátis |
 | RF-11 | O pet tem os estados animado, cansado, sonolento e desmaiado, cada um com animação própria e alternativa sem movimento | M | Grátis |
-| RF-12 | O pet tem vidas (2 ao começar, máximo 4): perde uma quando o dia termina sem registro e ganha uma a cada 7 dias seguidos com registro | M | Grátis |
+| RF-12 | O pet tem vidas (2 ao começar, máximo 4): perde uma quando o dia termina sem registro e ganha +1 por dia com registro (1x por dia, até o máximo de 4) | M | Grátis |
 | RF-13 | Um registro acorda o pet desmaiado com 1 vida e mostra uma mensagem acolhedora de retorno, sem perder pontos, visuais ou histórico | M | Grátis |
 | RF-14 | O pet ganha pontos e sequência pelo dia com registro, nunca pela quantidade bebida | M | Grátis |
 | RF-15 | O usuário pausa o pet por 1, 3 ou 7 dias (viagem, doença), sem perder vidas e com a sequência guardada | S | Premium |
@@ -208,7 +208,7 @@ O pet vive do dia com registro, não do volume. Um copo basta para o dia contar;
 | --- | --- |
 | Vidas ao começar | 2 |
 | Máximo de vidas | 4 |
-| Como ganhar uma vida | +1 a cada 7 dias seguidos com registro (valor inicial, a testar) |
+| Como ganhar uma vida | +1 por dia com registro (1x por dia, até o máximo de 4) |
 | Como perder uma vida | Terminar o dia sem nenhum registro, no fuso do usuário |
 | Pausa (Premium) | O pet não perde vidas e a sequência fica guardada |
 | Sem vidas | O pet desmaia; um registro acorda ele com 1 vida |
@@ -231,10 +231,9 @@ O servidor devolve o estado (`happy`, `tired`, `sleepy`, `fainted`, `paused`) e 
 
 | Evento | Pontos | Regra |
 | --- | --- | --- |
-| Dia com registro | 10 | Uma vez por dia, seja um copo ou dez |
+| Dia com registro | 10 + 1 vida | Uma vez por dia, seja um copo ou dez (vida até o máximo de 4) |
 | Meta do dia cumprida | +5 | A meta é a da própria pessoa; acima do teto não soma nada |
-| 7 dias seguidos | +1 vida | Até o máximo de 4 |
-| Retorno depois do desmaio | +5 | Uma vez por retorno |
+| Retorno depois do desmaio | +5 | Uma vez por retorno (acorda com 1 vida) |
 | Pausa | 0 | Não perde pontos nem sequência |
 
 ### Cuidados

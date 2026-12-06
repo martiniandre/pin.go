@@ -149,7 +149,7 @@ export function buildFakePet(overrides: Partial<PetResponse> = {}): PetResponse 
     lives: 3,
     max_lives: 4,
     streak: 4,
-    days_to_next_life: 3,
+    days_to_next_life: 1,
     points: 420,
     pause_until: null,
     needs_setup: false,
@@ -696,7 +696,19 @@ export class FakeAccountApiClient implements AccountApiClient {
     const nextLogs = isTodayLog ? prevLogsCount + 1 : prevLogsCount;
     const capReached = nextTotal > this.pet.today.safety_cap_ml;
 
-    const events: PetEvent[] = prevWasFainted ? ['wake_up'] : ['celebrate'];
+    const earnedDailyLife =
+      !prevWasFainted && isTodayLog && prevLogsCount === 0 && this.pet.lives < this.pet.max_lives;
+    const nextLives = prevWasFainted
+      ? 1
+      : earnedDailyLife
+        ? Math.min(this.pet.max_lives, this.pet.lives + 1)
+        : this.pet.lives;
+
+    const events: PetEvent[] = prevWasFainted
+      ? ['wake_up']
+      : earnedDailyLife
+        ? ['life_gained', 'celebrate']
+        : ['celebrate'];
     const firstLogBonus = isTodayLog && prevLogsCount === 0 ? 10 : 0;
     const goalReachedNow =
       isTodayLog &&
@@ -709,7 +721,8 @@ export class FakeAccountApiClient implements AccountApiClient {
     this.pet = {
       ...this.pet,
       state: this.pet.state === 'paused' ? 'paused' : 'happy',
-      lives: prevWasFainted ? 1 : this.pet.lives,
+      lives: nextLives,
+      days_to_next_life: nextLives >= this.pet.max_lives ? 0 : 1,
       streak: Math.max(1, this.pet.streak),
       points: this.pet.points + pointsAwarded,
       today: {

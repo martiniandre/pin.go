@@ -368,13 +368,9 @@ export function HomeScreen({
   const livesCaption =
     pet.lives >= pet.max_lives
       ? t('home.livesCaptionMax', { lives: pet.lives, maxLives: pet.max_lives })
-      : pet.days_to_next_life === 1
-        ? t('home.livesCaptionSingleDay', { lives: pet.lives, maxLives: pet.max_lives })
-        : t('home.livesCaption', {
-            lives: pet.lives,
-            maxLives: pet.max_lives,
-            days: pet.days_to_next_life,
-          });
+      : pet.today.logs === 0
+        ? t('home.livesCaptionToday', { lives: pet.lives, maxLives: pet.max_lives })
+        : t('home.livesCaptionTomorrow', { lives: pet.lives, maxLives: pet.max_lives });
 
   const stateChipVariant =
     pet.state === 'happy' ? 'success' : pet.state === 'paused' ? 'primary' : 'warning';

@@ -17,7 +17,6 @@ from app.goal.schemas import DEFAULT_GOAL_ML
 from app.goal.service import GoalService
 from app.pet.engine import (
     compute_streak,
-    consecutive_streak_ending_on,
     local_day_bounds_utc,
     local_day_for,
 )
@@ -479,16 +478,24 @@ class WaterService:
             points_awarded += DAILY_GOAL_POINTS
             events.append("celebrate")
 
-        if pet.streak > prev_streak and pet.streak > 0 and pet.streak % 7 == 0:
-            milestone_iso = max(
-                local_day_for(item.logged_at, user.timezone) for item in all_logs
-            ).isoformat()
-            if pet.lives < PET_MAX_LIVES and milestone_iso not in pet.life_gain_days:
-                pet.lives += 1
-                pet.life_gain_days = [*pet.life_gain_days, milestone_iso]
-                events.append("life_gained")
-            if "celebrate" not in events:
-                events.append("celebrate")
+        log_day_iso = log_local_day.isoformat()
+        if (
+            not was_fainted
+            and "wake_up" not in existing_reasons
+            and pet.lives < PET_MAX_LIVES
+            and log_day_iso not in pet.life_gain_days
+        ):
+            pet.lives += 1
+            pet.life_gain_days = [*pet.life_gain_days, log_day_iso]
+            events.append("life_gained")
+
+        if (
+            pet.streak > prev_streak
+            and pet.streak > 0
+            and pet.streak % 7 == 0
+            and "celebrate" not in events
+        ):
+            events.append("celebrate")
 
         return events, points_awarded
 
@@ -566,12 +573,24 @@ class WaterService:
         retained_gain_days: list[str] = []
         for gain_iso in pet.life_gain_days:
             gain_day = date.fromisoformat(gain_iso)
-            streak_at_gain = consecutive_streak_ending_on(logged_days, gain_day)
-            if streak_at_gain > 0 and streak_at_gain % 7 == 0:
+            if gain_day in logged_days:
                 retained_gain_days.append(gain_iso)
             else:
                 pet.lives = max(0, pet.lives - 1)
         pet.life_gain_days = retained_gain_days
+
+        for affected_day in sorted(affected_days):
+            day_iso = affected_day.isoformat()
+            if (
+                affected_day in logged_days
+                and day_iso not in pet.life_gain_days
+                and pet.lives < PET_MAX_LIVES
+            ):
+                day_events = await self._pet_repo.list_points_events_for_day(pet.id, affected_day)
+                day_reasons = {item.reason for item in day_events}
+                if "wake_up" not in day_reasons:
+                    pet.lives += 1
+                    pet.life_gain_days = [*pet.life_gain_days, day_iso]
 
         pet.last_log_day = max(logged_days) if logged_days else None
         pet.streak = compute_streak(logged_days, today)

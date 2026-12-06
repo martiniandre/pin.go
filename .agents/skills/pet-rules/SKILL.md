@@ -17,7 +17,7 @@ O pet vive do **dia com registro**, não do volume. Um registro (qualquer bebida
 | --- | --- |
 | Vidas ao começar | 2 |
 | Máximo | 4 |
-| Ganhar | +1 a cada 7 dias seguidos com registro (até 4) |
+| Ganhar | +1 por dia com registro (1x por dia, até 4; não acumula no mesmo dia do `wake_up`) |
 | Perder | -1 quando um dia termina sem registro, no fuso do usuário |
 | Pausa ativa (Premium) | não perde vidas, sequência guardada |
 | Zero vidas | estado `fainted`; um registro acorda com 1 vida e evento `wake_up` |

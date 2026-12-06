@@ -404,61 +404,46 @@ async def test_undo_wake_up_reverts_lives_to_zero_and_removes_wakeup_points(
     assert exported["points_events"] == []
 
 
-async def test_seventh_day_undo_and_relog_cannot_farm_lives(
+async def test_daily_undo_and_relog_cannot_farm_lives(
     client: AsyncClient,
     fake_clock: FakeClock,
 ) -> None:
-    start = datetime(2026, 11, 1, 15, 0, tzinfo=UTC)
-    fake_clock.set_now(start)
+    day1 = datetime(2026, 11, 1, 15, 0, tzinfo=UTC)
+    fake_clock.set_now(day1)
     headers = await _signup_user(client, email="no-farm@example.com")
 
-    for day_idx in range(6):
-        fake_clock.set_now(start + timedelta(days=day_idx))
-        resp = await client.post(
-            "/v1/water-logs",
-            headers=headers,
-            json={
-                "id": str(uuid4()),
-                "logged_at": fake_clock.now_utc().isoformat(),
-                "volume_ml": 250,
-            },
-        )
-        assert resp.status_code == 201
-
-    day7 = start + timedelta(days=6)
-    fake_clock.set_now(day7)
-    log7_id = str(uuid4())
-    hit7 = await client.post(
+    log1_id = str(uuid4())
+    hit1 = await client.post(
         "/v1/water-logs",
         headers=headers,
-        json={"id": log7_id, "logged_at": day7.isoformat(), "volume_ml": 250},
+        json={"id": log1_id, "logged_at": day1.isoformat(), "volume_ml": 250},
     )
-    assert hit7.status_code == 201
-    assert hit7.json()["pet"]["streak"] == 7
-    assert hit7.json()["pet"]["lives"] == 3
+    assert hit1.status_code == 201
+    assert hit1.json()["pet"]["streak"] == 1
+    assert hit1.json()["pet"]["lives"] == 3
 
-    # Delete Day 7 -> revokes the +1 life gain (3 -> 2)
-    deleted7 = await client.delete(f"/v1/water-logs/{log7_id}", headers=headers)
-    assert deleted7.status_code == 200
-    assert deleted7.json()["pet"]["streak"] == 6
-    assert deleted7.json()["pet"]["lives"] == 2
+    # Delete Day 1 -> revokes the +1 daily life gain (3 -> 2)
+    deleted1 = await client.delete(f"/v1/water-logs/{log1_id}", headers=headers)
+    assert deleted1.status_code == 200
+    assert deleted1.json()["pet"]["streak"] == 0
+    assert deleted1.json()["pet"]["lives"] == 2
 
-    # Re-log Day 7 -> restores 3 lives (never farms to 4)
-    relog7_id = str(uuid4())
-    relog7 = await client.post(
+    # Re-log Day 1 -> restores 3 lives (never farms to 4)
+    relog1_id = str(uuid4())
+    relog1 = await client.post(
         "/v1/water-logs",
         headers=headers,
-        json={"id": relog7_id, "logged_at": day7.isoformat(), "volume_ml": 250},
+        json={"id": relog1_id, "logged_at": day1.isoformat(), "volume_ml": 250},
     )
-    assert relog7.status_code == 201
-    assert relog7.json()["pet"]["streak"] == 7
-    assert relog7.json()["pet"]["lives"] == 3
+    assert relog1.status_code == 201
+    assert relog1.json()["pet"]["streak"] == 1
+    assert relog1.json()["pet"]["lives"] == 3
 
-    # Second log on same Day 7 does not farm another life
+    # Second log on same Day 1 does not farm another life (strictly 1x per day)
     second_same_day = await client.post(
         "/v1/water-logs",
         headers=headers,
-        json={"id": str(uuid4()), "logged_at": day7.isoformat(), "volume_ml": 250},
+        json={"id": str(uuid4()), "logged_at": day1.isoformat(), "volume_ml": 500},
     )
     assert second_same_day.status_code == 201
     assert second_same_day.json()["pet"]["lives"] == 3
@@ -479,7 +464,7 @@ async def test_retroactive_yesterday_life_restore_and_undo_symmetry(
     pet_after_missed = (await client.get("/v1/pet", headers=headers)).json()
     assert pet_after_missed["lives"] == 1
 
-    # Retroactive log for Day 1 restores life (1 -> 2)
+    # Retroactive log for Day 1 refunds missed-day penalty (1 -> 2) and awards Day 1 life (2 -> 3)
     retro_id = str(uuid4())
     retro = await client.post(
         "/v1/water-logs",
@@ -487,9 +472,9 @@ async def test_retroactive_yesterday_life_restore_and_undo_symmetry(
         json={"id": retro_id, "logged_at": day1.isoformat(), "volume_ml": 250},
     )
     assert retro.status_code == 201
-    assert retro.json()["pet"]["lives"] == 2
+    assert retro.json()["pet"]["lives"] == 3
 
-    # Deleting that retroactive log deducts the Day 1 life again (2 -> 1)
+    # Deleting that retroactive log revokes Day 1 life (3 -> 2) and re-applies penalty (2 -> 1)
     undo_retro = await client.delete(f"/v1/water-logs/{retro_id}", headers=headers)
     assert undo_retro.status_code == 200
     assert undo_retro.json()["pet"]["lives"] == 1
