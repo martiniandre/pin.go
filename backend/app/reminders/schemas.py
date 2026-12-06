@@ -1,10 +1,9 @@
 import re
-from datetime import datetime
 from typing import Annotated, Final, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.core.schemas import NonEmptyStr, UUIDStr
+from app.core.schemas import NonEmptyStr, UTCDateTimeField, UUIDStr
 
 REMINDER_MAX_PER_DAY: Final[int] = 6
 DEFAULT_REMINDER_TIMES: Final[tuple[str, ...]] = ("09:00", "11:30", "14:00", "16:30", "19:00")
@@ -99,7 +98,7 @@ class PushTokenResponse(BaseModel):
     id: UUIDStr
     token: str
     platform: PushPlatform
-    created_at: datetime
+    created_at: UTCDateTimeField
 
 
 class PushTokenDeleteResponse(BaseModel):

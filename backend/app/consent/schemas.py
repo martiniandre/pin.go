@@ -1,10 +1,9 @@
-from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.core.schemas import NonEmptyStr
+from app.core.schemas import NonEmptyStr, UTCDateTimeField
 
 ConsentDocument = Literal["terms_privacy", "hydration_data"]
 
@@ -50,7 +49,7 @@ class ConsentRecord(BaseModel):
     id: UUID
     document: ConsentDocument
     version: str
-    accepted_at: datetime
+    accepted_at: UTCDateTimeField
 
 
 class ConsentListResponse(BaseModel):

@@ -29,9 +29,14 @@ export function formatTimezoneLabel(timezone?: string | null): string {
   return city.replace(/_/g, ' ');
 }
 
+const HAS_EXPLICIT_TZ_RE = /(?:Z|[+-]\d{2}:?\d{2})$/i;
+
 export function formatScheduledDate(isoDate: string, language: string): string {
   try {
-    const parsed = new Date(isoDate);
+    const trimmed = isoDate.trim();
+    const normalized =
+      trimmed.includes('T') && !HAS_EXPLICIT_TZ_RE.test(trimmed) ? `${trimmed}Z` : trimmed;
+    const parsed = new Date(normalized);
     if (Number.isNaN(parsed.getTime())) {
       return isoDate.slice(0, 10);
     }

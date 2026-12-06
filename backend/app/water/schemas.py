@@ -1,11 +1,10 @@
 from datetime import date as CalendarDate
-from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
-from app.core.schemas import UUIDStr
+from app.core.schemas import UTCDateTimeField, UUIDStr
 from app.pet.schemas import PetEvent, PetResponse
 
 ContainerKind = Literal["cup", "bottle", "custom"]
@@ -44,12 +43,12 @@ class WaterLogResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUIDStr
-    logged_at: datetime
+    logged_at: UTCDateTimeField
     volume_ml: int = Field(ge=1, le=2000)
     container: ContainerKind
     drink: DrinkKind
     source: LogSource
-    created_at: datetime
+    created_at: UTCDateTimeField
 
 
 class WaterLogCreateResponse(BaseModel):

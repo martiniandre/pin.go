@@ -601,9 +601,15 @@ class WaterService:
         timezone_name: str,
     ) -> tuple[datetime, date, date]:
         logged_utc = logged_at.astimezone(UTC)
+        max_clock_skew = timedelta(minutes=2)
+        if logged_utc > now_utc:
+            if logged_utc - now_utc <= max_clock_skew:
+                logged_utc = now_utc
+            else:
+                raise AppError(ErrorCode.FUTURE_DATE)
         today = local_day_for(now_utc, timezone_name)
         log_local_day = local_day_for(logged_utc, timezone_name)
-        if logged_utc > now_utc or log_local_day > today:
+        if log_local_day > today:
             raise AppError(ErrorCode.FUTURE_DATE)
         if log_local_day < today - timedelta(days=1):
             raise AppError(ErrorCode.RETRO_LIMIT)

@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.account.schemas import AuthProvider
 from app.consent.schemas import ConsentRecord
+from app.core.schemas import UTCDateTimeField
 
 
 class ExportAccountData(BaseModel):
@@ -19,9 +20,9 @@ class ExportAccountData(BaseModel):
     email_verified: bool
     timezone: str
     city: str | None = None
-    created_at: datetime
-    deleted_at: datetime | None = None
-    deletion_scheduled_for: datetime | None = None
+    created_at: UTCDateTimeField
+    deleted_at: UTCDateTimeField | None = None
+    deletion_scheduled_for: UTCDateTimeField | None = None
 
 
 class ExportPetData(BaseModel):
@@ -45,7 +46,7 @@ class ExportWaterLogItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    logged_at: datetime
+    logged_at: UTCDateTimeField
     volume_ml: int
     container: str
     drink: str
@@ -94,7 +95,7 @@ class ExportPointsEventItem(BaseModel):
     id: UUID
     reason: str
     points: int
-    created_at: datetime
+    created_at: UTCDateTimeField
 
 
 class AccountExportResponse(BaseModel):
@@ -102,7 +103,7 @@ class AccountExportResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-    exported_at: datetime
+    exported_at: UTCDateTimeField
     account: ExportAccountData
     consents: list[ConsentRecord] = Field(default_factory=list)
     pet: ExportPetData | None = None

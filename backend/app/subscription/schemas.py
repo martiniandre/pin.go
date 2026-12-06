@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.schemas import UTCDateTimeField
+
 SubscriptionPlan = Literal["free", "monthly", "annual"]
 CheckoutPlan = Literal["monthly", "annual"]
 SubscriptionStatus = Literal["active", "canceled", "expired"]
@@ -14,7 +16,7 @@ class SubscriptionResponse(BaseModel):
     status: SubscriptionStatus
     is_premium: bool
     provider: PaymentProviderName
-    expires_at: datetime | None = None
+    expires_at: UTCDateTimeField | None = None
 
 
 class CheckoutRequest(BaseModel):

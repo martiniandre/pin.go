@@ -1,9 +1,10 @@
 import re
+from datetime import UTC, datetime
 from typing import Annotated, Any
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import AfterValidator, BeforeValidator, Field, WithJsonSchema
+from pydantic import AfterValidator, BeforeValidator, Field, PlainSerializer, WithJsonSchema
 
 _TIMEZONE_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_+-]*(?:/[A-Za-z0-9_+-]+)*$")
 
@@ -100,4 +101,23 @@ UUIDStr = Annotated[str, BeforeValidator(coerce_uuid_to_str)]
 OptionalDisplayName = Annotated[
     Annotated[str, Field(min_length=1, max_length=80)] | None,
     BeforeValidator(normalize_optional_text),
+]
+
+
+def ensure_utc_datetime(value: datetime) -> datetime:
+    """Normalize any naive or offset-aware datetime to timezone-aware UTC."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
+
+
+def serialize_utc_datetime(value: datetime) -> str:
+    """Serialize datetimes strictly as ISO-8601 UTC with trailing 'Z'."""
+    return ensure_utc_datetime(value).isoformat().replace("+00:00", "Z")
+
+
+UTCDateTimeField = Annotated[
+    datetime,
+    AfterValidator(ensure_utc_datetime),
+    PlainSerializer(serialize_utc_datetime, return_type=str, when_used="json"),
 ]

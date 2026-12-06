@@ -1,10 +1,9 @@
 from datetime import date as CalendarDate
-from datetime import datetime
 from typing import Annotated, Final, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
-from app.core.schemas import UUIDStr, strip_non_empty
+from app.core.schemas import UTCDateTimeField, UUIDStr, strip_non_empty
 
 PetColor = Literal["blue", "teal", "lilac", "orange"]
 PetState = Literal["happy", "tired", "sleepy", "fainted", "paused"]
@@ -34,7 +33,7 @@ class PetTodaySummary(BaseModel):
     total_ml: int = Field(ge=0)
     goal_ml: int = Field(gt=0)
     logs: int = Field(ge=0)
-    last_log_at: datetime | None = None
+    last_log_at: UTCDateTimeField | None = None
     safety_cap_ml: int = Field(gt=0)
     safety_cap_reached: bool
 
