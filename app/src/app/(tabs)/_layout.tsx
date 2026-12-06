@@ -31,7 +31,7 @@ function renderTabBar({ state, emitter, navigateToTab }: ExpoTabBarProps) {
     });
 
     if (!event.defaultPrevented) {
-      navigateToTab(tab);
+      navigateToTab(targetRoute.key);
     }
   };
 
