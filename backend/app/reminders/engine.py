@@ -129,13 +129,31 @@ def build_smart_reminder_times(
     max_per_day: int,
     recent_log_at_local: datetime | None = None,
     local_now: datetime | None = None,
+    routine_hours: Sequence[int] = (),
 ) -> list[str]:
-    """Adapt schedule for hot weather (>= 30C) and recent logs, capped at 6/day (RF-44/45)."""
+    """Adapt schedule for routine hours, hot weather (>= 30C), and recent logs (RF-44/45)."""
     effective_limit = min(max(max_per_day, 0), REMINDER_MAX_PER_DAY)
     if effective_limit == 0:
         return []
 
     slots = list(dict.fromkeys(sorted(base_times)))
+
+    # Learn up to 2 frequent user routine hours (RF-45) while respecting quiet hours & cap.
+    if routine_hours and len(slots) < effective_limit:
+        hour_counts: dict[int, int] = {}
+        for hour in routine_hours:
+            if 0 <= hour <= 23:
+                hour_counts[hour] = hour_counts.get(hour, 0) + 1
+        top_hours = sorted(hour_counts.items(), key=lambda item: (-item[1], item[0]))
+        for hour, _ in top_hours:
+            candidate = f"{hour:02d}:00"
+            if candidate not in slots and not is_within_quiet_hours(
+                parse_hhmm(candidate), quiet_start, quiet_end
+            ):
+                slots.append(candidate)
+                if len(slots) >= effective_limit:
+                    break
+
     if max_temp_c is not None and max_temp_c >= 30.0 and len(slots) < effective_limit:
         for extra in ("13:00", "15:30", "17:30"):
             if extra not in slots and not is_within_quiet_hours(

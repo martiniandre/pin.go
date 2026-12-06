@@ -64,6 +64,8 @@
     "EMAIL_ALREADY_EXISTS": "Já existe uma conta com este e-mail. Tente entrar com ele.",
     "INVALID_OAUTH_TOKEN": "Não foi possível validar esse acesso agora. Tente novamente.",
     "INVALID_REFRESH_TOKEN": "Sua sessão expirou. Entre de novo para continuar.",
+    "INVALID_RESET_TOKEN": "Esse código de recuperação não é válido ou já expirou.",
+    "PROVIDER_ALREADY_LINKED": "Esse método de login já está vinculado a outra conta.",
     "RATE_LIMITED": "Muitas tentativas seguidas. Aguarde um instante e tente de novo.",
     "ACCOUNT_DELETED": "Esta conta foi excluída após o prazo de 30 dias. Você pode criar uma nova conta quando quiser.",
     "MISSING_REQUIRED_CONSENTS": "Precisamos que você aceite os termos e o uso dos dados antes de continuar.",
@@ -121,6 +123,18 @@
     "reactivation": {
       "title": "Que bom ter você de volta",
       "message": "A exclusão da sua conta foi cancelada e seus dados continuam guardados."
+    },
+    "recovery": {
+      "forgotPasswordLink": "Esqueci minha senha",
+      "title": "Recuperar acesso",
+      "sendCodeButton": "Enviar código por e-mail",
+      "codeSentNotice": "Se encontrarmos uma conta com este e-mail, enviamos um código válido por 30 minutos.",
+      "codeLabel": "Código de recuperação",
+      "codePlaceholder": "Cole o código recebido",
+      "codeRequired": "Digite o código recebido por e-mail.",
+      "newPasswordLabel": "Nova senha",
+      "confirmButton": "Salvar nova senha",
+      "resetSuccessNotice": "Senha atualizada. Você já pode entrar com sua nova senha."
     }
   },
   "onboarding": {
@@ -182,9 +196,10 @@
     },
     "pauseButtonLabel": "Pausar {{name}} (Premium)",
     "pauseUpcomingNotice": "A pausa do pet (1, 3 ou 7 dias) estará disponível na Fase Premium.",
+    "shareCardLabel": "Compartilhar cartão do pet",
     "badgeAdded": "+{{volume}} ml",
     "livesCaptionToday": "{{lives}} de {{maxLives}} vidas · +1 vida hoje ao registrar",
-    "livesCaptionTomorrow": "{{lives}} de {{maxLives}} vidas · +1 vida amanhã ao registrar",
+    "livesCaptionCount": "{{lives}} de {{maxLives}} vidas",
     "livesCaptionMax": "{{lives}} de {{maxLives}} vidas · máximo alcançado",
     "streakDays": "{{count}} dias seguidos",
     "streakSingleDay": "1 dia seguido",
@@ -315,8 +330,10 @@
       "containers": "Copo e garrafa",
       "reminders": "Lembretes",
       "widgetGuide": "Guia do widget",
+      "sharePetCard": "Compartilhar cartão do pet",
       "pausePet": "Pausar o Pingo",
       "cosmetics": "Visuais do Pingo",
+      "loginMethods": "Métodos de entrada",
       "timezone": "Fuso horário",
       "healthNotice": "Aviso de saúde",
       "exportData": "Exportar meus dados",
@@ -357,6 +374,20 @@
     "timezoneModal": {
       "title": "Fuso horário",
       "subtitle": "A virada do dia e os horários dos lembretes seguem o fuso escolhido."
+    },
+    "loginMethods": {
+      "title": "Métodos de entrada",
+      "subtitle": "Vincule outro método para recuperar o acesso caso perca um deles.",
+      "provider": {
+        "email": "E-mail e senha",
+        "google": "Google",
+        "apple": "Apple"
+      },
+      "linkEmailButton": "Adicionar e-mail e senha",
+      "saveEmailButton": "Vincular e-mail e senha",
+      "linkGoogleButton": "Vincular conta Google",
+      "linkAppleButton": "Vincular conta Apple",
+      "linkedSuccess": "Método de entrada vinculado à sua conta."
     }
   },
   "notifications": {
@@ -530,5 +561,12 @@
       "reclaimHint": "Se mudar de ideia antes desse prazo, basta entrar de novo com o mesmo método de login para cancelar a exclusão.",
       "backToSignIn": "Voltar para entrar"
     }
+  },
+  "petCard": {
+    "modalTitle": "Cartão do pet",
+    "caption": "Mostra só seu pet, vidas e sequência — nunca quantidade de água.",
+    "shareButton": "Compartilhar cartão",
+    "shareTitle": "{{name}} no pin.go",
+    "shareMessage": "Cuidando de {{name}} no pin.go! {{streak}} · {{lives}} de {{maxLives}} vidas."
   }
 }

@@ -2,19 +2,27 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
+from app.account.models import User
 from app.account.schemas import AuthProvider
 from app.auth.dependencies import get_auth_service
 from app.auth.schemas import (
+    AuthMethodsResponse,
     AuthSessionResponse,
+    EmailLinkRequest,
     EmailLoginRequest,
     EmailSignupRequest,
     LogoutRequest,
     LogoutResponse,
     OAuthLoginRequest,
+    PasswordResetConfirmRequest,
+    PasswordResetConfirmResponse,
+    PasswordResetRequest,
+    PasswordResetRequestResponse,
     RefreshTokenRequest,
     TokenPairResponse,
 )
 from app.auth.service import AuthService
+from app.core.security import get_current_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -75,3 +83,60 @@ async def logout(
 ) -> LogoutResponse:
     """Revoke the provided refresh token idempotently."""
     return await service.logout(payload)
+
+
+@router.get("/methods", response_model=AuthMethodsResponse)
+async def list_auth_methods(
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
+) -> AuthMethodsResponse:
+    """Return login methods linked to the authenticated account (RF-05)."""
+    return await service.get_linked_methods(current_user)
+
+
+@router.post("/link/email", response_model=AuthMethodsResponse)
+async def link_email_method(
+    payload: EmailLinkRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
+) -> AuthMethodsResponse:
+    """Link email + password login to an existing account (RF-05)."""
+    return await service.link_email_password(current_user, payload)
+
+
+@router.post("/link/google", response_model=AuthMethodsResponse)
+async def link_google_method(
+    payload: OAuthLoginRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
+) -> AuthMethodsResponse:
+    """Link Google Sign-In to an existing account (RF-05)."""
+    return await service.link_oauth_provider(current_user, AuthProvider.GOOGLE, payload)
+
+
+@router.post("/link/apple", response_model=AuthMethodsResponse)
+async def link_apple_method(
+    payload: OAuthLoginRequest,
+    current_user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
+) -> AuthMethodsResponse:
+    """Link Apple Sign-In to an existing account (RF-05)."""
+    return await service.link_oauth_provider(current_user, AuthProvider.APPLE, payload)
+
+
+@router.post("/password/reset-request", response_model=PasswordResetRequestResponse)
+async def request_password_reset(
+    payload: PasswordResetRequest,
+    service: Annotated[AuthService, Depends(get_auth_service)],
+) -> PasswordResetRequestResponse:
+    """Request a password recovery code via email without disclosing account existence (RF-05)."""
+    return await service.request_password_reset(payload)
+
+
+@router.post("/password/reset-confirm", response_model=PasswordResetConfirmResponse)
+async def confirm_password_reset(
+    payload: PasswordResetConfirmRequest,
+    service: Annotated[AuthService, Depends(get_auth_service)],
+) -> PasswordResetConfirmResponse:
+    """Confirm password recovery with a one-time code and set a new password (RF-05)."""
+    return await service.confirm_password_reset(payload)

@@ -89,3 +89,64 @@ class AuthSessionResponse(TokenPairResponse):
     is_new_user: bool
     reactivation_canceled: bool = False
     user: AccountProfileResponse
+
+
+AuthMethodName = Literal["email", "google", "apple"]
+
+
+class AuthMethodsResponse(BaseModel):
+    """Response body listing login methods currently linked to an account (RF-05)."""
+
+    methods: list[AuthMethodName]
+
+
+class EmailLinkRequest(BaseModel):
+    """Request body for linking email/password to an existing account (RF-05)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailAddress
+    password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def ensure_non_blank_password(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Password must not be blank.")
+        return value
+
+
+class PasswordResetRequest(BaseModel):
+    """Request body for initiating password recovery (RF-05)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailAddress
+
+
+class PasswordResetRequestResponse(BaseModel):
+    """Generic acknowledgement avoiding email enumeration (RF-05)."""
+
+    accepted: bool = True
+
+
+class PasswordResetConfirmRequest(BaseModel):
+    """Request body for completing password recovery with a one-time token (RF-05)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    token: NonEmptyStr = Field(min_length=1, max_length=512)
+    new_password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def ensure_non_blank_new_password(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Password must not be blank.")
+        return value
+
+
+class PasswordResetConfirmResponse(BaseModel):
+    """Response body confirming password update (RF-05)."""
+
+    reset: bool = True

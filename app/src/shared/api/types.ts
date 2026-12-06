@@ -57,6 +57,34 @@ export interface EmailLoginRequest {
   password: string;
 }
 
+export type AuthMethodName = 'email' | 'google' | 'apple';
+
+export interface AuthMethodsResponse {
+  methods: AuthMethodName[];
+}
+
+export interface EmailLinkRequest {
+  email: string;
+  password: string;
+}
+
+export interface PasswordResetRequest {
+  email: string;
+}
+
+export interface PasswordResetRequestResponse {
+  accepted: boolean;
+}
+
+export interface PasswordResetConfirmRequest {
+  token: string;
+  new_password: string;
+}
+
+export interface PasswordResetConfirmResponse {
+  reset: boolean;
+}
+
 export interface RefreshTokenRequest {
   refresh_token: string;
 }
@@ -361,6 +389,8 @@ export type ApiErrorCode =
   | 'EMAIL_ALREADY_EXISTS'
   | 'INVALID_OAUTH_TOKEN'
   | 'INVALID_REFRESH_TOKEN'
+  | 'INVALID_RESET_TOKEN'
+  | 'PROVIDER_ALREADY_LINKED'
   | 'RATE_LIMITED'
   | 'ACCOUNT_DELETED'
   | 'MISSING_REQUIRED_CONSENTS'

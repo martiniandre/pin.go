@@ -69,6 +69,20 @@ export function PauseIcon({ color = theme.colors.foreground }: IconProps) {
   );
 }
 
+export function ShareIcon({ color = theme.colors.foreground }: IconProps) {
+  return (
+    <Svg width={theme.sizes.iconMd} height={theme.sizes.iconMd} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M12 3v11m0-11 4 4m-4-4-4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"
+        stroke={color}
+        strokeWidth={theme.sizes.borderWidthSelected}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 export function CloseIcon({ color = theme.colors.foreground }: IconProps) {
   return (
     <Svg width={theme.sizes.iconMd} height={theme.sizes.iconMd} viewBox="0 0 24 24" fill="none">

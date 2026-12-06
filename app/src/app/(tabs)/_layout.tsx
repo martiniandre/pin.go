@@ -3,6 +3,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { usePetQuery } from '@/features/water-log';
+import { useWidgetSync } from '@/features/widget';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { BottomTabBar, RouteLoadingView, type TabKey } from '@/shared/ui';
 
@@ -45,6 +46,7 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const { status } = useAuth();
   const petQuery = usePetQuery({ enabled: status === 'authenticated' });
+  useWidgetSync();
 
   if (status === 'unauthenticated') {
     return <Redirect href="/(auth)/sign-in" />;

@@ -12,12 +12,19 @@ from app.account.service import AccountService
 from app.auth.ports import EmailSenderPort, OAuthVerifierPort, RateLimiterPort
 from app.auth.repository import AuthRepository
 from app.auth.schemas import (
+    AuthMethodName,
+    AuthMethodsResponse,
     AuthSessionResponse,
+    EmailLinkRequest,
     EmailLoginRequest,
     EmailSignupRequest,
     LogoutRequest,
     LogoutResponse,
     OAuthLoginRequest,
+    PasswordResetConfirmRequest,
+    PasswordResetConfirmResponse,
+    PasswordResetRequest,
+    PasswordResetRequestResponse,
     RefreshTokenRequest,
     TokenPairResponse,
 )
@@ -143,6 +150,14 @@ class AuthService:
 
         now = utc_now()
         user = await self._account_repo.get_by_provider_subject(provider, identity.subject)
+        if user is None:
+            linked = await self._auth_repo.get_identity_by_provider_subject(
+                provider.value,
+                identity.subject,
+            )
+            if linked is not None:
+                user = await self._account_repo.get_by_id(linked.user_id)
+
         if user is not None:
             is_new_user = False
             reactivation_canceled = self._handle_deletion_on_login(user, now)
@@ -241,6 +256,151 @@ class AuthService:
                 await self._session.commit()
                 logger.info("auth.logout.revoked", extra={"user_id": str(token_row.user_id)})
         return LogoutResponse(revoked=True)
+
+    async def get_linked_methods(self, user: User) -> AuthMethodsResponse:
+        """List all login methods currently bound to this user account (RF-05)."""
+        methods: set[AuthMethodName] = set()
+        if user.auth_provider == AuthProvider.EMAIL.value or user.password_hash is not None:
+            methods.add("email")
+        if user.auth_provider == AuthProvider.GOOGLE.value:
+            methods.add("google")
+        if user.auth_provider == AuthProvider.APPLE.value:
+            methods.add("apple")
+
+        identities = await self._auth_repo.list_user_identities(user.id)
+        for item in identities:
+            if item.provider == "google":
+                methods.add("google")
+            elif item.provider == "apple":
+                methods.add("apple")
+
+        ordered: list[AuthMethodName] = [
+            method for method in ("email", "google", "apple") if method in methods
+        ]
+        return AuthMethodsResponse(methods=ordered)
+
+    async def link_email_password(
+        self,
+        user: User,
+        payload: EmailLinkRequest,
+    ) -> AuthMethodsResponse:
+        """Bind email + password credentials to an existing account (RF-05)."""
+        existing_owner = await self._account_repo.get_by_email(payload.email)
+        if existing_owner is not None and existing_owner.id != user.id:
+            raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS)
+
+        user.email = payload.email
+        user.password_hash = hash_password(payload.password)
+        user.email_verified = True
+        await self._session.commit()
+
+        logger.info("auth.link.email_succeeded", extra={"user_id": str(user.id)})
+        return await self.get_linked_methods(user)
+
+    async def link_oauth_provider(
+        self,
+        user: User,
+        provider: AuthProvider,
+        payload: OAuthLoginRequest,
+    ) -> AuthMethodsResponse:
+        """Link an Apple or Google identity to an existing account (RF-05)."""
+        if provider == AuthProvider.APPLE:
+            identity = await self._oauth_verifier.verify_apple_token(payload.id_token)
+        else:
+            identity = await self._oauth_verifier.verify_google_token(payload.id_token)
+
+        if not identity.email_verified:
+            raise AppError(ErrorCode.INVALID_OAUTH_TOKEN)
+
+        primary_owner = await self._account_repo.get_by_provider_subject(provider, identity.subject)
+        if primary_owner is not None and primary_owner.id != user.id:
+            raise AppError(ErrorCode.PROVIDER_ALREADY_LINKED)
+
+        existing_link = await self._auth_repo.get_identity_by_provider_subject(
+            provider.value,
+            identity.subject,
+        )
+        if existing_link is not None and existing_link.user_id != user.id:
+            raise AppError(ErrorCode.PROVIDER_ALREADY_LINKED)
+
+        if existing_link is None and (primary_owner is None or primary_owner.id != user.id):
+            normalized_email = (
+                validate_email_address(identity.email) if identity.email is not None else None
+            )
+            await self._auth_repo.create_auth_identity(
+                user_id=user.id,
+                provider=provider.value,
+                provider_subject=identity.subject,
+                email=normalized_email,
+                created_at=utc_now(),
+            )
+            await self._session.commit()
+
+        logger.info(
+            "auth.link.oauth_succeeded",
+            extra={"user_id": str(user.id), "provider": provider.value},
+        )
+        return await self.get_linked_methods(user)
+
+    async def request_password_reset(
+        self,
+        payload: PasswordResetRequest,
+    ) -> PasswordResetRequestResponse:
+        """Send a one-time password recovery token without disclosing account existence (RF-05)."""
+        rate_key = self._rate_limit_key("password_reset_req", payload.email)
+        await self._rate_limiter.check_and_increment(rate_key)
+
+        user = await self._account_repo.get_by_email(payload.email)
+        if user is not None and user.deleted_at is None:
+            now = utc_now()
+            raw_token = generate_opaque_token(16)
+            await self._auth_repo.create_password_reset_token(
+                user_id=user.id,
+                token_hash=hash_token(raw_token),
+                expires_at=now + timedelta(minutes=30),
+                created_at=now,
+            )
+            await self._session.commit()
+            await self._email_sender.send_password_reset_email(
+                to_email=payload.email,
+                token=raw_token,
+                display_name=user.display_name,
+            )
+            logger.info("auth.password_reset.requested", extra={"user_id": str(user.id)})
+
+        return PasswordResetRequestResponse(accepted=True)
+
+    async def confirm_password_reset(
+        self,
+        payload: PasswordResetConfirmRequest,
+    ) -> PasswordResetConfirmResponse:
+        """Apply a new password using a valid one-time token and revoke active sessions (RF-05)."""
+        rate_key = self._rate_limit_key("password_reset_confirm", payload.token)
+        await self._rate_limiter.check_and_increment(rate_key)
+
+        now = utc_now()
+        record = await self._auth_repo.get_password_reset_token_by_hash(hash_token(payload.token))
+        if record is None or record.used_at is not None or record.expires_at <= now:
+            raise AppError(ErrorCode.INVALID_RESET_TOKEN)
+
+        user = await self._account_repo.get_by_id(record.user_id)
+        if user is None:
+            raise AppError(ErrorCode.INVALID_RESET_TOKEN)
+        if (
+            user.deleted_at is not None
+            and user.deletion_scheduled_for is not None
+            and now > user.deletion_scheduled_for
+        ):
+            raise AppError(ErrorCode.ACCOUNT_DELETED)
+
+        record.used_at = now
+        user.password_hash = hash_password(payload.new_password)
+        user.email_verified = True
+        await self._auth_repo.revoke_all_user_refresh_tokens(user.id, now)
+        await self._session.commit()
+
+        logger.info("auth.password_reset.confirmed", extra={"user_id": str(user.id)})
+        return PasswordResetConfirmResponse(reset=True)
 
     @staticmethod
     def _rate_limit_key(scope: str, identifier: str) -> str:

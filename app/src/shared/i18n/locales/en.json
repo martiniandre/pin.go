@@ -64,6 +64,8 @@
     "EMAIL_ALREADY_EXISTS": "An account with this email already exists. Try signing in instead.",
     "INVALID_OAUTH_TOKEN": "Could not verify that sign-in right now. Please try again.",
     "INVALID_REFRESH_TOKEN": "Your session has expired. Please sign in again to continue.",
+    "INVALID_RESET_TOKEN": "That recovery code is invalid or has expired.",
+    "PROVIDER_ALREADY_LINKED": "This login method is already linked to another account.",
     "RATE_LIMITED": "Too many attempts in a row. Please wait a moment and try again.",
     "ACCOUNT_DELETED": "This account was permanently deleted after the 30-day window. You can create a new account anytime.",
     "MISSING_REQUIRED_CONSENTS": "Please accept the terms and data notice before continuing.",
@@ -121,6 +123,18 @@
     "reactivation": {
       "title": "Good to have you back",
       "message": "Your account deletion was canceled and your data is still saved."
+    },
+    "recovery": {
+      "forgotPasswordLink": "Forgot my password",
+      "title": "Recover access",
+      "sendCodeButton": "Send recovery code",
+      "codeSentNotice": "If we found an account for this email, we sent a recovery code valid for 30 minutes.",
+      "codeLabel": "Recovery code",
+      "codePlaceholder": "Paste the code you received",
+      "codeRequired": "Enter the code sent to your email.",
+      "newPasswordLabel": "New password",
+      "confirmButton": "Save new password",
+      "resetSuccessNotice": "Password updated. You can now sign in with your new password."
     }
   },
   "onboarding": {
@@ -182,9 +196,10 @@
     },
     "pauseButtonLabel": "Pause {{name}} (Premium)",
     "pauseUpcomingNotice": "Pausing your pet (1, 3, or 7 days) will arrive in the Premium phase.",
+    "shareCardLabel": "Share pet card",
     "badgeAdded": "+{{volume}} ml",
     "livesCaptionToday": "{{lives}} of {{maxLives}} lives · +1 life today when you log",
-    "livesCaptionTomorrow": "{{lives}} of {{maxLives}} lives · +1 life tomorrow when you log",
+    "livesCaptionCount": "{{lives}} of {{maxLives}} lives",
     "livesCaptionMax": "{{lives}} of {{maxLives}} lives · maximum reached",
     "streakDays": "{{count}} days in a row",
     "streakSingleDay": "1 day in a row",
@@ -315,8 +330,10 @@
       "containers": "Cup and bottle",
       "reminders": "Reminders",
       "widgetGuide": "Home screen widget",
+      "sharePetCard": "Share pet card",
       "pausePet": "Pause Pingo",
       "cosmetics": "Pingo looks",
+      "loginMethods": "Sign-in methods",
       "timezone": "Timezone",
       "healthNotice": "Health notice",
       "exportData": "Export my data",
@@ -357,6 +374,20 @@
     "timezoneModal": {
       "title": "Timezone",
       "subtitle": "Day rollover and reminder times follow the selected timezone."
+    },
+    "loginMethods": {
+      "title": "Sign-in methods",
+      "subtitle": "Link another method so you can recover access if you lose one.",
+      "provider": {
+        "email": "Email and password",
+        "google": "Google",
+        "apple": "Apple"
+      },
+      "linkEmailButton": "Add email and password",
+      "saveEmailButton": "Link email and password",
+      "linkGoogleButton": "Link Google account",
+      "linkAppleButton": "Link Apple account",
+      "linkedSuccess": "Sign-in method linked to your account."
     }
   },
   "notifications": {
@@ -530,5 +561,12 @@
       "reclaimHint": "If you change your mind before then, just sign in again with the same login method to cancel deletion.",
       "backToSignIn": "Back to sign in"
     }
+  },
+  "petCard": {
+    "modalTitle": "Pet card",
+    "caption": "Shows only your pet, lives, and streak — never water volume.",
+    "shareButton": "Share card",
+    "shareTitle": "{{name}} on pin.go",
+    "shareMessage": "Caring for {{name}} on pin.go! {{streak}} · {{lives}} of {{maxLives}} lives."
   }
 }

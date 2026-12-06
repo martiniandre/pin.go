@@ -19,6 +19,8 @@ EXPECTED_TABLES = {
     "feature_flags",
     "subscriptions",
     "webhook_events",
+    "auth_identities",
+    "password_reset_tokens",
 }
 
 

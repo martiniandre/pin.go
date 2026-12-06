@@ -19,10 +19,11 @@ class SentVerificationEmail:
 
 
 class FakeEmailSender:
-    """Fake email sender storing outgoing verification messages in memory."""
+    """Fake email sender storing outgoing auth messages in memory."""
 
     def __init__(self) -> None:
         self.sent_emails: list[SentVerificationEmail] = []
+        self.sent_reset_emails: list[SentVerificationEmail] = []
 
     async def send_verification_email(
         self,
@@ -32,6 +33,21 @@ class FakeEmailSender:
         display_name: str | None,
     ) -> None:
         self.sent_emails.append(
+            SentVerificationEmail(
+                to_email=to_email,
+                token=token,
+                display_name=display_name,
+            )
+        )
+
+    async def send_password_reset_email(
+        self,
+        *,
+        to_email: str,
+        token: str,
+        display_name: str | None,
+    ) -> None:
+        self.sent_reset_emails.append(
             SentVerificationEmail(
                 to_email=to_email,
                 token=token,
@@ -52,6 +68,16 @@ class LoggingEmailSender:
     ) -> None:
         _ = (to_email, token, display_name)
         logger.info("auth.verification_email.queued")
+
+    async def send_password_reset_email(
+        self,
+        *,
+        to_email: str,
+        token: str,
+        display_name: str | None,
+    ) -> None:
+        _ = (to_email, token, display_name)
+        logger.info("auth.password_reset_email.queued")
 
 
 class ResendEmailSender:
@@ -107,5 +133,43 @@ class ResendEmailSender:
         except httpx.HTTPError as exc:
             logger.warning(
                 "auth.verification_email.failed",
+                extra={"error_type": type(exc).__name__},
+            )
+
+    async def send_password_reset_email(
+        self,
+        *,
+        to_email: str,
+        token: str,
+        display_name: str | None,
+    ) -> None:
+        greeting = f"Olá, {display_name}!" if display_name else "Olá!"
+        text_body = (
+            f"{greeting}\n\n"
+            f"Use este código no pin.go para definir uma nova senha (válido por 30 minutos):\n\n"
+            f"{token}\n\n"
+            "Se você não pediu para recuperar sua senha, basta ignorar esta mensagem."
+        )
+        payload = {
+            "from": self._from_email,
+            "to": [to_email],
+            "subject": "Código para recuperar sua senha no pin.go",
+            "text": text_body,
+        }
+        headers = {
+            "Authorization": f"Bearer {self._api_key}",
+            "Content-Type": "application/json",
+        }
+        try:
+            async with httpx.AsyncClient(
+                timeout=self._timeout_seconds,
+                transport=self._transport,
+            ) as client:
+                response = await client.post(self._endpoint, json=payload, headers=headers)
+                response.raise_for_status()
+            logger.info("auth.password_reset_email.sent")
+        except httpx.HTTPError as exc:
+            logger.warning(
+                "auth.password_reset_email.failed",
                 extra={"error_type": type(exc).__name__},
             )

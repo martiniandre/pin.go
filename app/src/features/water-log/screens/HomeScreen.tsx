@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HeartsBar, PetDrop, type PetVisualEvent } from '@/features/pet';
+import { HeartsBar, PetDrop, SharePetCardModal, type PetVisualEvent } from '@/features/pet';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { SHARED_QUERY_KEYS } from '@/shared/api/queryKeys';
 import type { ContainerKind, DrinkKind, PetResponse } from '@/shared/api/types';
@@ -26,6 +26,7 @@ import {
   BottleIcon,
   CupIcon,
   PauseIcon,
+  ShareIcon,
   StateCheckIcon,
 } from '../components/WaterIcons';
 import {
@@ -86,6 +87,7 @@ export function HomeScreen({
   });
 
   const [logSheetVisible, setLogSheetVisible] = useState(false);
+  const [shareCardVisible, setShareCardVisible] = useState(false);
   const [safetyCapPayload, setSafetyCapPayload] = useState<LogWaterInput | null>(null);
   const [undoToast, setUndoToast] = useState<UndoToastState | null>(null);
   const [recentAddedVolume, setRecentAddedVolume] = useState<number | null>(null);
@@ -370,7 +372,7 @@ export function HomeScreen({
       ? t('home.livesCaptionMax', { lives: pet.lives, maxLives: pet.max_lives })
       : pet.today.logs === 0
         ? t('home.livesCaptionToday', { lives: pet.lives, maxLives: pet.max_lives })
-        : t('home.livesCaptionTomorrow', { lives: pet.lives, maxLives: pet.max_lives });
+        : t('home.livesCaptionCount', { lives: pet.lives, maxLives: pet.max_lives });
 
   const stateChipVariant =
     pet.state === 'happy' ? 'success' : pet.state === 'paused' ? 'primary' : 'warning';
@@ -435,18 +437,26 @@ export function HomeScreen({
               {t(headlineKey, { name: pet.name })}
             </Text>
           </View>
-          <IconButton
-            accessibilityLabel={t('home.pauseButtonLabel', { name: pet.name })}
-            icon={<PauseIcon />}
-            onPress={() => {
-              if (onNavigateToPause) {
-                onNavigateToPause();
-              } else {
-                setPauseNoticeVisible((prev) => !prev);
-              }
-            }}
-            testID="home-pause-button"
-          />
+          <View style={styles.headerActions}>
+            <IconButton
+              accessibilityLabel={t('home.shareCardLabel')}
+              icon={<ShareIcon />}
+              onPress={() => setShareCardVisible(true)}
+              testID="home-share-card-button"
+            />
+            <IconButton
+              accessibilityLabel={t('home.pauseButtonLabel', { name: pet.name })}
+              icon={<PauseIcon />}
+              onPress={() => {
+                if (onNavigateToPause) {
+                  onNavigateToPause();
+                } else {
+                  setPauseNoticeVisible((prev) => !prev);
+                }
+              }}
+              testID="home-pause-button"
+            />
+          </View>
         </View>
 
         {reactivationCanceled ? (
@@ -715,6 +725,19 @@ export function HomeScreen({
         onDismiss={() => setSafetyCapPayload(null)}
         onConfirmAnyway={handleConfirmSafetyCap}
       />
+
+      <SharePetCardModal
+        visible={shareCardVisible}
+        petName={pet.name}
+        petColor={pet.color}
+        petState={pet.state}
+        petScene={pet.scene}
+        petAccessory={pet.accessory}
+        lives={pet.lives}
+        maxLives={pet.max_lives}
+        streak={pet.streak}
+        onClose={() => setShareCardVisible(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -751,6 +774,11 @@ const styles = StyleSheet.create({
   headerTextGroup: {
     flex: 1,
     gap: theme.spacing.xxxs,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
   },
   greeting: {
     ...theme.typography.label,

@@ -71,11 +71,60 @@ export class PostHogClientAdapter implements AnalyticsProviderPort {
   }
 }
 
-export class SentryClientAdapter implements ErrorReporterPort {
-  captureException(_error: unknown, context?: TelemetryProperties): void {
-    // Sanitized hook ready for @sentry/react-native captureException in native release builds.
-    sanitizeTelemetryProperties(context);
+interface SentryModuleLike {
+  init?: (options: { dsn: string; sendDefaultPii?: boolean }) => void;
+  captureException?: (error: unknown, scope?: { extra?: Record<string, string | number | boolean> }) => void;
+}
+
+function loadSentryModule(): SentryModuleLike | null {
+  if (process.env.NODE_ENV === 'test') {
+    return null;
   }
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('@sentry/react-native') as SentryModuleLike;
+  } catch {
+    return null;
+  }
+}
+
+export class SentryClientAdapter implements ErrorReporterPort {
+  private readonly dsn: string | undefined;
+  private initialized = false;
+  private readonly loadModule: () => SentryModuleLike | null;
+
+  constructor(options?: { dsn?: string; loadModule?: () => SentryModuleLike | null }) {
+    this.dsn = options?.dsn ?? process.env.EXPO_PUBLIC_SENTRY_DSN;
+    this.loadModule = options?.loadModule ?? loadSentryModule;
+  }
+
+  captureException(error: unknown, context?: TelemetryProperties): void {
+    const clean = sanitizeTelemetryProperties(context);
+    if (!this.dsn) {
+      return;
+    }
+    const mod = this.loadModule();
+    if (!mod) {
+      return;
+    }
+    if (!this.initialized && mod.init) {
+      mod.init({ dsn: this.dsn, sendDefaultPii: false });
+      this.initialized = true;
+    }
+    mod.captureException?.(error, { extra: clean });
+  }
+}
+
+export function createDefaultAnalyticsClient(distinctId = 'anonymous'): AnalyticsProviderPort {
+  return new PostHogClientAdapter({
+    apiKey: process.env.EXPO_PUBLIC_POSTHOG_API_KEY,
+    host: process.env.EXPO_PUBLIC_POSTHOG_HOST,
+    distinctId,
+  });
+}
+
+export function createDefaultErrorReporter(): ErrorReporterPort {
+  return new SentryClientAdapter();
 }
 
 export class FakeAnalyticsClient implements AnalyticsProviderPort {

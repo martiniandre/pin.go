@@ -115,6 +115,34 @@ export function WidgetIcon({ color = theme.colors.foreground }: IconProps) {
   );
 }
 
+export function ShareCardIcon({ color = theme.colors.foreground }: IconProps) {
+  return (
+    <Svg width={theme.sizes.iconMd} height={theme.sizes.iconMd} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M12 3v11m0-11 4 4m-4-4-4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"
+        stroke={color}
+        strokeWidth={theme.sizes.borderWidthSelected}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function LinkIcon({ color = theme.colors.foreground }: IconProps) {
+  return (
+    <Svg width={theme.sizes.iconMd} height={theme.sizes.iconMd} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L10.7 5.22M14 11a5 5 0 0 0-7.07 0L4.81 13.12a5 5 0 0 0 7.07 7.07l1.41-1.41"
+        stroke={color}
+        strokeWidth={theme.sizes.borderWidthSelected}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 export function InfoCircleIcon({
   color = theme.colors.foreground,
   size = theme.sizes.iconMd,

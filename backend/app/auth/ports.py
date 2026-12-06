@@ -31,6 +31,14 @@ class EmailSenderPort(Protocol):
         display_name: str | None,
     ) -> None: ...
 
+    async def send_password_reset_email(
+        self,
+        *,
+        to_email: str,
+        token: str,
+        display_name: str | None,
+    ) -> None: ...
+
 
 class RateLimiterPort(Protocol):
     """Port for tracking and enforcing rate limits by opaque key."""

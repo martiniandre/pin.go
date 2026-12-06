@@ -4,6 +4,8 @@ import type {
   AccountExportResponse,
   AccountProfileResponse,
   AccountProfileUpdateRequest,
+  AuthMethodName,
+  AuthMethodsResponse,
   AuthSessionResponse,
   CheckoutRequest,
   CityUpdateRequest,
@@ -14,6 +16,7 @@ import type {
   ContainerPresetsResponse,
   ContainerPresetsUpdateRequest,
   DashboardResponse,
+  EmailLinkRequest,
   EmailLoginRequest,
   EmailSignupRequest,
   GoalResponse,
@@ -23,6 +26,10 @@ import type {
   LogoutRequest,
   LogoutResponse,
   OAuthLoginRequest,
+  PasswordResetConfirmRequest,
+  PasswordResetConfirmResponse,
+  PasswordResetRequest,
+  PasswordResetRequestResponse,
   PausePetRequest,
   PetCosmeticsUpdateRequest,
   PetEvent,
@@ -400,6 +407,63 @@ export class FakeAccountApiClient implements AccountApiClient {
     this.calls.push({ method: 'logout', payload: request });
     await this.maybeDelayOrThrow();
     return { revoked: true };
+  }
+
+  private linkedMethods = new Set<AuthMethodName>();
+
+  private resolveMethods(): AuthMethodName[] {
+    const methods = new Set<AuthMethodName>(this.linkedMethods);
+    if (this.user?.auth_provider) {
+      methods.add(this.user.auth_provider);
+    }
+    return (['email', 'google', 'apple'] as const).filter((item) => methods.has(item));
+  }
+
+  async getAuthMethods(): Promise<AuthMethodsResponse> {
+    this.calls.push({ method: 'getAuthMethods' });
+    await this.maybeDelayOrThrow();
+    return { methods: this.resolveMethods() };
+  }
+
+  async linkEmailMethod(request: EmailLinkRequest): Promise<AuthMethodsResponse> {
+    this.calls.push({ method: 'linkEmailMethod', payload: request });
+    await this.maybeDelayOrThrow();
+    this.linkedMethods.add('email');
+    if (this.user) {
+      this.user = { ...this.user, email: request.email };
+    }
+    return { methods: this.resolveMethods() };
+  }
+
+  async linkGoogleMethod(request: OAuthLoginRequest): Promise<AuthMethodsResponse> {
+    this.calls.push({ method: 'linkGoogleMethod', payload: request });
+    await this.maybeDelayOrThrow();
+    this.linkedMethods.add('google');
+    return { methods: this.resolveMethods() };
+  }
+
+  async linkAppleMethod(request: OAuthLoginRequest): Promise<AuthMethodsResponse> {
+    this.calls.push({ method: 'linkAppleMethod', payload: request });
+    await this.maybeDelayOrThrow();
+    this.linkedMethods.add('apple');
+    return { methods: this.resolveMethods() };
+  }
+
+  async requestPasswordReset(request: PasswordResetRequest): Promise<PasswordResetRequestResponse> {
+    this.calls.push({ method: 'requestPasswordReset', payload: request });
+    await this.maybeDelayOrThrow();
+    return { accepted: true };
+  }
+
+  async confirmPasswordReset(
+    request: PasswordResetConfirmRequest,
+  ): Promise<PasswordResetConfirmResponse> {
+    this.calls.push({ method: 'confirmPasswordReset', payload: request });
+    await this.maybeDelayOrThrow();
+    if (request.token.trim().toLowerCase().startsWith('invalid')) {
+      throw new ApiError(400, 'INVALID_RESET_TOKEN', 'Invalid or expired password reset code.');
+    }
+    return { reset: true };
   }
 
   async getMe(): Promise<AccountProfileResponse> {

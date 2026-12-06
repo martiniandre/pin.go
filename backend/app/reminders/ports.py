@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import date
 from typing import Protocol
 
 
@@ -25,3 +26,9 @@ class PushProviderPort(Protocol):
     """Port for sending batches of push notifications."""
 
     async def send_batch(self, messages: list[PushMessage]) -> list[PushDeliveryResult]: ...
+
+
+class WeatherProviderPort(Protocol):
+    """Port for fetching city-level daily max temperature without storing coordinates (RF-47)."""
+
+    async def get_daily_max_temp_c(self, *, city: str, local_day: date) -> float | None: ...

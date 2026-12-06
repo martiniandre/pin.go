@@ -33,6 +33,9 @@
       "expo-secure-store",
       "expo-localization",
       "expo-font",
+      "expo-notifications",
+      "expo-apple-authentication",
+      "@react-native-google-signin/google-signin",
       "./plugins/withPingoWidgets"
     ],
     "experiments": {

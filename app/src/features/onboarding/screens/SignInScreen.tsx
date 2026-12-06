@@ -21,6 +21,7 @@ import { theme } from '@/shared/theme/tokens';
 import { Button, Card, Chip, NoticeBanner, TextField } from '@/shared/ui';
 
 import { LegalDocumentModal, type LegalDocumentKind } from '../components/LegalDocumentModal';
+import { PasswordResetModal } from '../components/PasswordResetModal';
 import { AppleIcon, GoogleIcon, MailIcon } from '../components/ProviderIcons';
 import { WelcomeMascot } from '../components/WelcomeMascot';
 
@@ -59,6 +60,7 @@ export function SignInScreen({
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [banner, setBanner] = useState<ErrorBannerState | null>(null);
   const [legalDoc, setLegalDoc] = useState<LegalDocumentKind | null>(null);
+  const [resetModalVisible, setResetModalVisible] = useState(false);
 
   const isBusy = pendingAction !== null;
 
@@ -364,6 +366,17 @@ export function SignInScreen({
                   testID="signin-email-submit"
                 />
 
+                {!isSignup ? (
+                  <Button
+                    label={t('auth.recovery.forgotPasswordLink')}
+                    variant="ghost"
+                    fullWidth
+                    disabled={isBusy}
+                    onPress={() => setResetModalVisible(true)}
+                    testID="signin-forgot-password"
+                  />
+                ) : null}
+
                 <Button
                   label={t('auth.signIn.backToProviders')}
                   variant="ghost"
@@ -399,6 +412,21 @@ export function SignInScreen({
       </KeyboardAvoidingView>
 
       <LegalDocumentModal document={legalDoc} onClose={() => setLegalDoc(null)} />
+
+      <PasswordResetModal
+        visible={resetModalVisible}
+        initialEmail={email}
+        onClose={() => setResetModalVisible(false)}
+        onResetComplete={(targetEmail) => {
+          setEmail(targetEmail);
+          setPassword('');
+          setBanner({
+            variant: 'info',
+            message: t('auth.recovery.resetSuccessNotice'),
+            retryTarget: null,
+          });
+        }}
+      />
     </SafeAreaView>
   );
 }

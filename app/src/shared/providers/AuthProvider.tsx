@@ -11,7 +11,6 @@ import React, {
 import {
   ApiError,
   HttpAccountApiClient,
-  OAuthClientError,
   isNetworkError,
   type AccountApiClient,
 } from '@/shared/api/client';
@@ -20,9 +19,13 @@ import type {
   AccountExportResponse,
   AccountProfileResponse,
   AccountProfileUpdateRequest,
+  AuthMethodsResponse,
   AuthSessionResponse,
   ConsentListResponse,
+  PasswordResetConfirmResponse,
+  PasswordResetRequestResponse,
 } from '@/shared/api/types';
+import { createNativeOAuthProvider } from '@/shared/lib/oauth';
 import {
   createSecureSessionTokenStore,
   secureTokenStorage,
@@ -64,6 +67,15 @@ export interface AuthContextValue {
   exportAccountData: () => Promise<AccountExportResponse>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<AccountDeletionResponse>;
+  getLinkedAuthMethods: () => Promise<AuthMethodsResponse>;
+  linkEmailPassword: (input: { email: string; password: string }) => Promise<AuthMethodsResponse>;
+  linkGoogleAccount: () => Promise<AuthMethodsResponse>;
+  linkAppleAccount: () => Promise<AuthMethodsResponse>;
+  requestPasswordReset: (email: string) => Promise<PasswordResetRequestResponse>;
+  confirmPasswordReset: (input: {
+    token: string;
+    newPassword: string;
+  }) => Promise<PasswordResetConfirmResponse>;
 }
 
 export interface AuthProviderProps {
@@ -89,20 +101,7 @@ export function resolveDeviceTimezone(): string {
   return DEFAULT_TIMEZONE;
 }
 
-export const defaultOAuthProvider: OAuthProviderPort = {
-  async getAppleIdToken() {
-    throw new OAuthClientError(
-      'OAUTH_UNAVAILABLE',
-      'Native Apple Sign-In is not configured in this build.',
-    );
-  },
-  async getGoogleIdToken() {
-    throw new OAuthClientError(
-      'OAUTH_UNAVAILABLE',
-      'Native Google Sign-In is not configured in this build.',
-    );
-  },
-};
+export const defaultOAuthProvider: OAuthProviderPort = createNativeOAuthProvider();
 
 function isTerminalAuthError(error: unknown): boolean {
   if (!(error instanceof ApiError)) {
@@ -385,6 +384,46 @@ export function AuthProvider({
     setReactivationCanceled(false);
   }, []);
 
+  const getLinkedAuthMethods = useCallback(() => {
+    return apiClient.getAuthMethods();
+  }, [apiClient]);
+
+  const linkEmailPassword = useCallback(
+    async (input: { email: string; password: string }) => {
+      const response = await apiClient.linkEmailMethod({
+        email: input.email.trim(),
+        password: input.password,
+      });
+      setUser((prev) => (prev ? { ...prev, email: input.email.trim() } : prev));
+      return response;
+    },
+    [apiClient],
+  );
+
+  const linkGoogleAccount = useCallback(async () => {
+    const idToken = await oauthProvider.getGoogleIdToken();
+    return apiClient.linkGoogleMethod({ id_token: idToken });
+  }, [apiClient, oauthProvider]);
+
+  const linkAppleAccount = useCallback(async () => {
+    const idToken = await oauthProvider.getAppleIdToken();
+    return apiClient.linkAppleMethod({ id_token: idToken });
+  }, [apiClient, oauthProvider]);
+
+  const requestPasswordReset = useCallback(
+    (email: string) => apiClient.requestPasswordReset({ email: email.trim() }),
+    [apiClient],
+  );
+
+  const confirmPasswordReset = useCallback(
+    (input: { token: string; newPassword: string }) =>
+      apiClient.confirmPasswordReset({
+        token: input.token.trim(),
+        new_password: input.newPassword,
+      }),
+    [apiClient],
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       apiClient,
@@ -404,6 +443,12 @@ export function AuthProvider({
       exportAccountData,
       signOut,
       deleteAccount,
+      getLinkedAuthMethods,
+      linkEmailPassword,
+      linkGoogleAccount,
+      linkAppleAccount,
+      requestPasswordReset,
+      confirmPasswordReset,
     }),
     [
       apiClient,
@@ -423,6 +468,12 @@ export function AuthProvider({
       exportAccountData,
       signOut,
       deleteAccount,
+      getLinkedAuthMethods,
+      linkEmailPassword,
+      linkGoogleAccount,
+      linkAppleAccount,
+      requestPasswordReset,
+      confirmPasswordReset,
     ],
   );
 

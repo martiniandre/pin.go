@@ -8,14 +8,17 @@ import { PetDrop } from '@/features/pet';
 import { usePetQuery } from '@/features/water-log';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import type { CheckoutPlan } from '@/shared/api/types';
+import { useAuth } from '@/shared/providers/AuthProvider';
 import { theme } from '@/shared/theme/tokens';
 import { Button, Card, IconButton, NoticeBanner } from '@/shared/ui';
 
 import { useCheckoutMutation, useRestoreSubscriptionMutation } from '../hooks/usePremium';
+import { defaultStoreBillingPort, type StoreBillingPort } from '../lib/billing';
 
 export interface PaywallScreenProps {
   onClose: () => void;
   onSubscribed: () => void;
+  billingPort?: StoreBillingPort;
 }
 
 function CloseIcon() {
@@ -39,8 +42,13 @@ function CloseIcon() {
  * Screen 17 (Assinar Premium): faithful to Paywall.html (RF-80, RF-81, RF-83).
  * Shows only the 4 Premium features, no fake countdowns, transparent free-core guarantee.
  */
-export function PaywallScreen({ onClose, onSubscribed }: PaywallScreenProps) {
+export function PaywallScreen({
+  onClose,
+  onSubscribed,
+  billingPort = defaultStoreBillingPort,
+}: PaywallScreenProps) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const petQuery = usePetQuery();
   const checkout = useCheckoutMutation();
   const restore = useRestoreSubscriptionMutation();
@@ -61,7 +69,8 @@ export function PaywallScreen({ onClose, onSubscribed }: PaywallScreenProps) {
   const handleSubscribe = async () => {
     setErrorMessage(null);
     try {
-      await checkout.mutateAsync({ plan: selectedPlan, provider: 'apple' });
+      const outcome = await billingPort.purchasePlan(selectedPlan, user?.id);
+      await checkout.mutateAsync({ plan: selectedPlan, provider: outcome.provider });
       onSubscribed();
     } catch (error) {
       setErrorMessage(
@@ -73,7 +82,11 @@ export function PaywallScreen({ onClose, onSubscribed }: PaywallScreenProps) {
   const handleRestore = async () => {
     setErrorMessage(null);
     try {
-      await restore.mutateAsync({ provider: 'apple', receipt_token: 'store-restore-receipt' });
+      const outcome = await billingPort.restorePurchases(user?.id);
+      await restore.mutateAsync({
+        provider: outcome.provider,
+        receipt_token: outcome.receiptToken ?? 'store-restore-receipt',
+      });
       onSubscribed();
     } catch (error) {
       setErrorMessage(

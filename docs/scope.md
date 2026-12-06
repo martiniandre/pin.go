@@ -85,7 +85,7 @@ Prioridade: **M** = precisa estar no MVP, **S** = entra logo depois, **C** = des
 
 | ID | Requisito | Prioridade | Plano |
 | --- | --- | --- | --- |
-| RF-01 | O usuário cria conta com Apple, Google ou e-mail e senha (com e-mail confirmado) | M | Grátis |
+| RF-01 | O usuário cria conta com Apple, Google ou e-mail e senha | M | Grátis |
 | RF-03 | O usuário aceita termos e política de privacidade e consente separadamente com o uso de dados de hidratação | M | Grátis |
 | RF-04 | O usuário exporta seus dados e exclui a conta dentro do app, com 30 dias para desistir | M | Grátis |
 | RF-05 | O usuário vincula outro método de login e recupera o acesso se perder um deles | S | Grátis |

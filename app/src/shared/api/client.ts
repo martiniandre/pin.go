@@ -10,6 +10,7 @@ import type {
   AccountProfileUpdateRequest,
   ApiErrorCode,
   ApiErrorPayload,
+  AuthMethodsResponse,
   AuthSessionResponse,
   CheckoutRequest,
   CityUpdateRequest,
@@ -18,6 +19,7 @@ import type {
   ContainerPresetsResponse,
   ContainerPresetsUpdateRequest,
   DashboardResponse,
+  EmailLinkRequest,
   EmailLoginRequest,
   EmailSignupRequest,
   GoalResponse,
@@ -26,6 +28,10 @@ import type {
   LogoutRequest,
   LogoutResponse,
   OAuthLoginRequest,
+  PasswordResetConfirmRequest,
+  PasswordResetConfirmResponse,
+  PasswordResetRequest,
+  PasswordResetRequestResponse,
   PausePetRequest,
   PetCosmeticsUpdateRequest,
   PetEventsAckRequest,
@@ -58,6 +64,8 @@ const KNOWN_API_ERROR_CODES: readonly ApiErrorCode[] = [
   'EMAIL_ALREADY_EXISTS',
   'INVALID_OAUTH_TOKEN',
   'INVALID_REFRESH_TOKEN',
+  'INVALID_RESET_TOKEN',
+  'PROVIDER_ALREADY_LINKED',
   'RATE_LIMITED',
   'ACCOUNT_DELETED',
   'MISSING_REQUIRED_CONSENTS',
@@ -123,6 +131,12 @@ export interface AccountApiClient {
   loginWithEmail(request: EmailLoginRequest): Promise<AuthSessionResponse>;
   refresh(request: RefreshTokenRequest): Promise<TokenPairResponse>;
   logout(request: LogoutRequest): Promise<LogoutResponse>;
+  getAuthMethods(): Promise<AuthMethodsResponse>;
+  linkEmailMethod(request: EmailLinkRequest): Promise<AuthMethodsResponse>;
+  linkGoogleMethod(request: OAuthLoginRequest): Promise<AuthMethodsResponse>;
+  linkAppleMethod(request: OAuthLoginRequest): Promise<AuthMethodsResponse>;
+  requestPasswordReset(request: PasswordResetRequest): Promise<PasswordResetRequestResponse>;
+  confirmPasswordReset(request: PasswordResetConfirmRequest): Promise<PasswordResetConfirmResponse>;
   getMe(): Promise<AccountProfileResponse>;
   updateAccountProfile(request: AccountProfileUpdateRequest): Promise<AccountProfileResponse>;
   submitConsents(request: ConsentSubmitRequest): Promise<ConsentListResponse>;
@@ -260,6 +274,57 @@ export class HttpAccountApiClient implements AccountApiClient {
       path: '/v1/auth/logout',
       body: request,
       optionalAuth: true,
+    });
+  }
+
+  getAuthMethods(): Promise<AuthMethodsResponse> {
+    return this.request<AuthMethodsResponse>({
+      method: 'GET',
+      path: '/v1/auth/methods',
+      requiresAuth: true,
+    });
+  }
+
+  linkEmailMethod(request: EmailLinkRequest): Promise<AuthMethodsResponse> {
+    return this.request<AuthMethodsResponse>({
+      method: 'POST',
+      path: '/v1/auth/link/email',
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
+  linkGoogleMethod(request: OAuthLoginRequest): Promise<AuthMethodsResponse> {
+    return this.request<AuthMethodsResponse>({
+      method: 'POST',
+      path: '/v1/auth/link/google',
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
+  linkAppleMethod(request: OAuthLoginRequest): Promise<AuthMethodsResponse> {
+    return this.request<AuthMethodsResponse>({
+      method: 'POST',
+      path: '/v1/auth/link/apple',
+      body: request,
+      requiresAuth: true,
+    });
+  }
+
+  requestPasswordReset(request: PasswordResetRequest): Promise<PasswordResetRequestResponse> {
+    return this.request<PasswordResetRequestResponse>({
+      method: 'POST',
+      path: '/v1/auth/password/reset-request',
+      body: request,
+    });
+  }
+
+  confirmPasswordReset(request: PasswordResetConfirmRequest): Promise<PasswordResetConfirmResponse> {
+    return this.request<PasswordResetConfirmResponse>({
+      method: 'POST',
+      path: '/v1/auth/password/reset-confirm',
+      body: request,
     });
   }
 

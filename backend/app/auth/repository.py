@@ -4,7 +4,12 @@ from uuid import UUID
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.models import EmailVerificationToken, RefreshToken
+from app.auth.models import (
+    AuthIdentity,
+    EmailVerificationToken,
+    PasswordResetToken,
+    RefreshToken,
+)
 
 
 class AuthRepository:
@@ -89,5 +94,68 @@ class AuthRepository:
         token_hash: str,
     ) -> EmailVerificationToken | None:
         stmt = select(EmailVerificationToken).where(EmailVerificationToken.token_hash == token_hash)
+        result = await self._session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def create_auth_identity(
+        self,
+        *,
+        user_id: UUID,
+        provider: str,
+        provider_subject: str,
+        email: str | None,
+        created_at: datetime,
+    ) -> AuthIdentity:
+        identity = AuthIdentity(
+            user_id=user_id,
+            provider=provider,
+            provider_subject=provider_subject,
+            email=email,
+            created_at=created_at,
+        )
+        self._session.add(identity)
+        await self._session.flush()
+        return identity
+
+    async def list_user_identities(self, user_id: UUID) -> list[AuthIdentity]:
+        stmt = select(AuthIdentity).where(AuthIdentity.user_id == user_id)
+        result = await self._session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def get_identity_by_provider_subject(
+        self,
+        provider: str,
+        provider_subject: str,
+    ) -> AuthIdentity | None:
+        stmt = select(AuthIdentity).where(
+            AuthIdentity.provider == provider,
+            AuthIdentity.provider_subject == provider_subject,
+        )
+        result = await self._session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def create_password_reset_token(
+        self,
+        *,
+        user_id: UUID,
+        token_hash: str,
+        expires_at: datetime,
+        created_at: datetime,
+    ) -> PasswordResetToken:
+        token = PasswordResetToken(
+            user_id=user_id,
+            token_hash=token_hash,
+            expires_at=expires_at,
+            created_at=created_at,
+        )
+        self._session.add(token)
+        await self._session.flush()
+        return token
+
+    async def get_password_reset_token_by_hash(
+        self,
+        token_hash: str,
+    ) -> PasswordResetToken | None:
+        stmt = select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash)
         result = await self._session.execute(stmt)
         return result.scalar_one_or_none()

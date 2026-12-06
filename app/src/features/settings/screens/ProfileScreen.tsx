@@ -3,11 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SharePetCardModal } from '@/features/pet';
 import { useRemindersQuery } from '@/features/reminders';
 import {
   formatVolumeNumber,
   useContainersQuery,
   useGoalQuery,
+  usePetQuery,
 } from '@/features/water-log';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { useAuth } from '@/shared/providers/AuthProvider';
@@ -15,6 +17,7 @@ import { theme } from '@/shared/theme/tokens';
 import { Card, Chip, ListRow, NoticeBanner, SkeletonBlock } from '@/shared/ui';
 
 import { HealthNoticeModal } from '../components/HealthNoticeModal';
+import { LoginMethodsModal } from '../components/LoginMethodsModal';
 import {
   ContainersEditModal,
   GoalEditModal,
@@ -25,9 +28,11 @@ import {
   DownloadIcon,
   GlobeIcon,
   InfoCircleIcon,
+  LinkIcon,
   LogoutIcon,
   PauseIcon,
   RulerIcon,
+  ShareCardIcon,
   SparkleIcon,
   TargetIcon,
   TrashIcon,
@@ -79,8 +84,11 @@ export function ProfileScreen({
   const goalQuery = useGoalQuery();
   const containersQuery = useContainersQuery();
   const remindersQuery = useRemindersQuery();
+  const petQuery = usePetQuery();
 
   const [healthNoticeVisible, setHealthNoticeVisible] = useState(false);
+  const [loginMethodsVisible, setLoginMethodsVisible] = useState(false);
+  const [shareCardVisible, setShareCardVisible] = useState(false);
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [containersModalVisible, setContainersModalVisible] = useState(false);
   const [timezoneModalVisible, setTimezoneModalVisible] = useState(false);
@@ -301,6 +309,13 @@ export function ProfileScreen({
             testID="profile-row-widget"
           />
           <ListRow
+            label={t('profile.rows.sharePetCard')}
+            leftIcon={<ShareCardIcon />}
+            showDivider
+            onPress={() => setShareCardVisible(true)}
+            testID="profile-row-share-card"
+          />
+          <ListRow
             label={t('profile.rows.pausePet')}
             leftIcon={<PauseIcon />}
             showDivider
@@ -344,9 +359,16 @@ export function ProfileScreen({
 
         <Card radius="md" padding="none" testID="profile-account-card">
           <ListRow
+            label={t('profile.rows.loginMethods')}
+            leftIcon={<LinkIcon />}
+            onPress={() => setLoginMethodsVisible(true)}
+            testID="profile-row-login-methods"
+          />
+          <ListRow
             label={t('profile.rows.timezone')}
             leftIcon={<GlobeIcon />}
             value={timezoneLabel}
+            showDivider
             onPress={() => setTimezoneModalVisible(true)}
             testID="profile-row-timezone"
           />
@@ -448,6 +470,29 @@ export function ProfileScreen({
         }}
         onClose={() => setTimezoneModalVisible(false)}
       />
+
+      <LoginMethodsModal
+        visible={loginMethodsVisible}
+        onClose={() => setLoginMethodsVisible(false)}
+        onLinkedSuccess={() => {
+          setTopFeedback({ variant: 'success', message: t('profile.loginMethods.linkedSuccess') });
+        }}
+      />
+
+      {petQuery.data ? (
+        <SharePetCardModal
+          visible={shareCardVisible}
+          petName={petQuery.data.name}
+          petColor={petQuery.data.color}
+          petState={petQuery.data.state}
+          petScene={petQuery.data.scene}
+          petAccessory={petQuery.data.accessory}
+          lives={petQuery.data.lives}
+          maxLives={petQuery.data.max_lives}
+          streak={petQuery.data.streak}
+          onClose={() => setShareCardVisible(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

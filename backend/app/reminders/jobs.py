@@ -14,15 +14,16 @@ from app.pet.engine import compute_pet_state, local_day_for
 from app.pet.models import Pet
 from app.pet.schemas import PET_DEFAULT_NAME, PetState
 from app.pet.service import PetService
-from app.reminders.dependencies import get_push_provider
+from app.reminders.dependencies import get_push_provider, get_weather_provider
 from app.reminders.engine import (
     build_due_reminder_times,
     build_reminder_copy,
+    build_smart_reminder_times,
     find_due_slot_start,
     should_send_reminder,
 )
 from app.reminders.models import PushToken, Reminder
-from app.reminders.ports import PushMessage, PushProviderPort
+from app.reminders.ports import PushMessage, PushProviderPort, WeatherProviderPort
 from app.water.models import WaterLog
 
 logger = get_logger("reminders.jobs")
@@ -32,6 +33,7 @@ async def dispatch_reminders_for_session(
     session: AsyncSession,
     push_provider: PushProviderPort,
     clock: ClockPort | None = None,
+    weather_provider: WeatherProviderPort | None = None,
 ) -> dict[str, int]:
     """Evaluate due reminders across user timezones and dispatch via PushProviderPort."""
     active_clock = clock or SystemClock()
@@ -105,14 +107,39 @@ async def dispatch_reminders_for_session(
             pet_state = "happy"
             pet_name = PET_DEFAULT_NAME
 
-        due_times = build_due_reminder_times(
-            kind=reminder.kind,
-            times=reminder.times,
-            interval_minutes=reminder.interval_minutes,
-            interval_start=reminder.interval_start,
-            interval_end=reminder.interval_end,
-            max_per_day=reminder.max_per_day,
-        )
+        if reminder.kind == "smart":
+            user_logs = logs_by_user.get(user.id, [])
+            recent_log_at_local = (
+                max((log.logged_at.astimezone(tz) for log in user_logs), default=None)
+                if user_logs
+                else None
+            )
+            routine_hours = [log.logged_at.astimezone(tz).hour for log in user_logs]
+            max_temp_c: float | None = None
+            if weather_provider is not None and user.city:
+                max_temp_c = await weather_provider.get_daily_max_temp_c(
+                    city=user.city,
+                    local_day=local_day,
+                )
+            due_times = build_smart_reminder_times(
+                base_times=reminder.times,
+                max_temp_c=max_temp_c,
+                quiet_start=reminder.quiet_start,
+                quiet_end=reminder.quiet_end,
+                max_per_day=reminder.max_per_day,
+                recent_log_at_local=recent_log_at_local,
+                local_now=local_now,
+                routine_hours=routine_hours,
+            )
+        else:
+            due_times = build_due_reminder_times(
+                kind=reminder.kind,
+                times=reminder.times,
+                interval_minutes=reminder.interval_minutes,
+                interval_start=reminder.interval_start,
+                interval_end=reminder.interval_end,
+                max_per_day=reminder.max_per_day,
+            )
         last_sent_local = (
             reminder.last_sent_at.astimezone(tz) if reminder.last_sent_at is not None else None
         )
@@ -169,5 +196,10 @@ async def dispatch_reminders_job(ctx: dict[Any, Any]) -> dict[str, int]:
     """ARQ cron entrypoint dispatching due hydration reminders."""
     _ = ctx
     push_provider = get_push_provider()
+    weather_provider = get_weather_provider()
     async with async_session_factory() as session:
-        return await dispatch_reminders_for_session(session, push_provider)
+        return await dispatch_reminders_for_session(
+            session,
+            push_provider,
+            weather_provider=weather_provider,
+        )

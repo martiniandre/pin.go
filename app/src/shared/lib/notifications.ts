@@ -20,6 +20,19 @@ interface ExpoNotificationsLike {
   getPermissionsAsync: () => Promise<{ status: string }>;
   requestPermissionsAsync: () => Promise<{ status: string }>;
   getExpoPushTokenAsync: (options?: { projectId?: string }) => Promise<{ data: string }>;
+  setNotificationChannelAsync?: (
+    channelId: string,
+    channel: { name: string; importance: number },
+  ) => Promise<unknown>;
+  setNotificationHandler?: (handler: {
+    handleNotification: () => Promise<{
+      shouldShowBanner: boolean;
+      shouldShowList: boolean;
+      shouldPlaySound: boolean;
+      shouldSetBadge: boolean;
+    }>;
+  }) => void;
+  AndroidImportance?: { DEFAULT?: number };
 }
 
 function normalizeStatus(raw: string): NotificationPermissionStatus {
@@ -83,6 +96,22 @@ export function createNotificationPort(
         if (res.status !== 'granted') {
           return { status: 'denied', pushToken: null };
         }
+        if (Platform.OS === 'android' && mod.setNotificationChannelAsync) {
+          await mod
+            .setNotificationChannelAsync('hydration-reminders', {
+              name: 'Lembretes de água',
+              importance: mod.AndroidImportance?.DEFAULT ?? 3,
+            })
+            .catch(() => undefined);
+        }
+        mod.setNotificationHandler?.({
+          handleNotification: async () => ({
+            shouldShowBanner: true,
+            shouldShowList: true,
+            shouldPlaySound: false,
+            shouldSetBadge: false,
+          }),
+        });
         try {
           const projectId = getExpoProjectId();
           const tokenRes = await mod.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
