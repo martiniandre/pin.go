@@ -8,13 +8,13 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://pingo-api-kk0e.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://pingo-api.fly.dev"
       }
     },
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://pingo-api-kk0e.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://pingo-api.fly.dev"
       },
       "ios": {
         "simulator": false
@@ -26,7 +26,7 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://pingo-api-kk0e.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://pingo-api.fly.dev"
       },
       "android": {
         "buildType": "app-bundle"
