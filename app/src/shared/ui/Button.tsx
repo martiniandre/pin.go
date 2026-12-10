@@ -144,11 +144,13 @@ export function Button({
       ]}
     >
       {loading ? (
-        <ActivityIndicator
-          size="small"
-          color={resolvedTextColor}
-          testID={testID ? `${testID}-loading` : undefined}
-        />
+        <View style={styles.iconSlot}>
+          <ActivityIndicator
+            size="small"
+            color={resolvedTextColor}
+            testID={testID ? `${testID}-loading` : undefined}
+          />
+        </View>
       ) : leftIcon ? (
         <View style={styles.iconSlot}>{leftIcon}</View>
       ) : null}
@@ -166,7 +168,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: theme.spacing.smd,
   },
   fullWidth: {
     width: '100%',
@@ -174,10 +175,12 @@ const styles = StyleSheet.create({
   iconSlot: {
     alignItems: 'center',
     justifyContent: 'center',
+    marginRight: theme.spacing.smd,
   },
   label: {
     ...theme.typography.button,
     textAlign: 'center',
+    includeFontPadding: false,
     flexShrink: 1,
   },
 });
