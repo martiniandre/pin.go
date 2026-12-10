@@ -1,14 +1,37 @@
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { AppProviders } from '@/shared/providers/AppProviders';
 import { theme } from '@/shared/theme/tokens';
 import { useAppFonts } from '@/shared/theme/useAppFonts';
 
+if (Platform.OS !== 'web' && process.env.NODE_ENV !== 'test') {
+  void SplashScreen.preventAutoHideAsync().catch(() => {
+    // Ignore if splash screen was already hidden.
+  });
+}
+
 export default function RootLayout() {
-  useAppFonts();
+  const [fontsReady] = useAppFonts();
+
+  useEffect(() => {
+    if (Platform.OS === 'web' || process.env.NODE_ENV === 'test') {
+      return;
+    }
+    if (fontsReady) {
+      void SplashScreen.hideAsync().catch(() => {});
+      return;
+    }
+    const fallbackTimer = setTimeout(() => {
+      void SplashScreen.hideAsync().catch(() => {});
+    }, 1500);
+    return () => {
+      clearTimeout(fallbackTimer);
+    };
+  }, [fontsReady]);
 
   const navigator = (
     <>
