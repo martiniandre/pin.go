@@ -62,16 +62,22 @@ class OidcOAuthVerifier:
         audience: str,
         issuers: tuple[str, ...],
     ) -> OAuthIdentity:
+        audiences = [item.strip() for item in audience.split(",") if item.strip()]
         try:
             signing_key = jwks_client.get_signing_key_from_jwt(id_token)
             payload = jwt.decode(
                 id_token,
                 signing_key.key,
                 algorithms=["RS256"],
-                audience=audience,
+                audience=audiences if len(audiences) > 1 else audiences[0],
+                leeway=60,
                 options={"require": ["exp", "iat", "sub", "iss"]},
             )
         except Exception as exc:
+            logger.warning(
+                "auth.oauth.verify_failed",
+                extra={"reason": type(exc).__name__},
+            )
             raise AppError(ErrorCode.INVALID_OAUTH_TOKEN) from exc
 
         issuer = payload.get("iss")
