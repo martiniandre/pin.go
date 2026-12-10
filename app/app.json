@@ -59,6 +59,7 @@
       "expo-localization",
       "expo-font",
       "expo-notifications",
+      "expo-sharing",
       "@react-native-google-signin/google-signin",
       [
         "expo-build-properties",

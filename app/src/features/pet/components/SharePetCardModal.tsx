@@ -1,11 +1,16 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { PetColor, PetState } from '@/shared/api/types';
 import { theme } from '@/shared/theme/tokens';
 import { AppModal, Button, Chip } from '@/shared/ui';
 
+import {
+  defaultShareCardPort,
+  type ShareCardPort,
+  type ShareCardViewHandle,
+} from '../lib/shareCardImage';
 import { HeartsBar } from './HeartsBar';
 import { PetDrop, type PetDropProps } from './PetDrop';
 
@@ -20,6 +25,7 @@ export interface SharePetCardModalProps {
   maxLives: number;
   streak: number;
   onClose: () => void;
+  sharePort?: ShareCardPort;
 }
 
 /**
@@ -36,9 +42,11 @@ export function SharePetCardModal({
   maxLives,
   streak,
   onClose,
+  sharePort = defaultShareCardPort,
 }: SharePetCardModalProps) {
   const { t } = useTranslation();
   const [sharing, setSharing] = useState(false);
+  const cardRef = useRef<ShareCardViewHandle | null>(null);
 
   const streakLabel =
     streak === 1
@@ -51,9 +59,11 @@ export function SharePetCardModal({
     }
     setSharing(true);
     try {
-      await Share.share({
-        title: t('petCard.shareTitle', { name: petName }),
-        message: t('petCard.shareMessage', {
+      const title = t('petCard.shareTitle', { name: petName });
+      await sharePort.shareCard(cardRef, {
+        dialogTitle: title,
+        fallbackTitle: title,
+        fallbackMessage: t('petCard.shareMessage', {
           name: petName,
           streak: streakLabel,
           lives,
@@ -73,7 +83,12 @@ export function SharePetCardModal({
       onClose={onClose}
       testID="share-pet-card-modal"
     >
-      <View style={styles.cardCanvas} testID="share-pet-card-preview">
+      <View
+        ref={cardRef}
+        collapsable={false}
+        style={styles.cardCanvas}
+        testID="share-pet-card-preview"
+      >
         <PetDrop
           state={petState}
           color={petColor}
