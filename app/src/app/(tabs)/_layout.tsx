@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useContainersQuery, usePetQuery } from '@/features/water-log/hooks/useWaterLog';
 import { useWidgetSync } from '@/features/widget/hooks/useWidgetSync';
 import { useAuth } from '@/shared/providers/AuthProvider';
+import { theme } from '@/shared/theme/tokens';
 import { BottomTabBar, RouteLoadingView, type TabKey } from '@/shared/ui';
 
 type ExpoTabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -63,7 +64,14 @@ export default function TabsLayout() {
   }
 
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={renderTabBar}>
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        animation: 'shift',
+        sceneStyle: { backgroundColor: theme.colors.background },
+      }}
+      tabBar={renderTabBar}
+    >
       <Tabs.Screen name="home" options={{ title: t('tabs.home') }} />
       <Tabs.Screen name="history" options={{ title: t('tabs.history') }} />
       <Tabs.Screen name="profile" options={{ title: t('tabs.profile') }} />

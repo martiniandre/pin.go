@@ -13,21 +13,44 @@ export default function RootLayout() {
   const navigator = (
     <>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="(auth)/sign-in" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: theme.colors.background },
+          animation: 'ios_from_right',
+          animationDuration: 220,
+          gestureEnabled: true,
+        }}
+      >
+        <Stack.Screen name="index" options={{ animation: 'fade', animationDuration: 180 }} />
+        <Stack.Screen name="(auth)/sign-in" options={{ animation: 'fade', animationDuration: 180 }} />
         <Stack.Screen name="(auth)/pet-name" />
         <Stack.Screen name="(auth)/goal" />
         <Stack.Screen name="(auth)/notifications" />
-        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="(tabs)" options={{ animation: 'fade', animationDuration: 180 }} />
         <Stack.Screen name="reminders" />
         <Stack.Screen name="widget-guide" />
-        <Stack.Screen name="quick-log" />
-        <Stack.Screen name="life-lost" />
-        <Stack.Screen name="fainted" />
+        <Stack.Screen
+          name="quick-log"
+          options={{ animation: 'slide_from_bottom', animationDuration: 240 }}
+        />
+        <Stack.Screen
+          name="life-lost"
+          options={{ animation: 'slide_from_bottom', animationDuration: 240 }}
+        />
+        <Stack.Screen
+          name="fainted"
+          options={{ animation: 'slide_from_bottom', animationDuration: 240 }}
+        />
         <Stack.Screen name="delete-account" />
-        <Stack.Screen name="paywall" />
-        <Stack.Screen name="premium-active" />
+        <Stack.Screen
+          name="paywall"
+          options={{ animation: 'slide_from_bottom', animationDuration: 240 }}
+        />
+        <Stack.Screen
+          name="premium-active"
+          options={{ animation: 'fade', animationDuration: 200 }}
+        />
         <Stack.Screen name="dashboard" />
         <Stack.Screen name="pause" />
         <Stack.Screen name="cosmetics" />
