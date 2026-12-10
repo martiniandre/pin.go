@@ -83,7 +83,8 @@ const KNOWN_API_ERROR_CODES: readonly ApiErrorCode[] = [
   'UNKNOWN_ERROR',
 ];
 
-const REQUEST_TIMEOUT_MS = 15_000;
+// 65s timeout accommodates Render free-tier cold starts (~50s) without aborting login.
+const REQUEST_TIMEOUT_MS = 65_000;
 
 export class ApiError extends Error {
   readonly status: number;
