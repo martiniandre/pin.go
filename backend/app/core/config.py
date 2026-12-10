@@ -1,3 +1,5 @@
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -22,12 +24,31 @@ class Settings(BaseSettings):
     @field_validator("database_url", mode="before")
     @classmethod
     def _normalize_async_database_url(cls, value: str) -> str:
-        if isinstance(value, str):
-            if value.startswith("postgres://"):
-                return "postgresql+asyncpg://" + value.removeprefix("postgres://")
-            if value.startswith("postgresql://"):
-                return "postgresql+asyncpg://" + value.removeprefix("postgresql://")
-        return value
+        if not isinstance(value, str):
+            return value
+        normalized = value
+        if normalized.startswith("postgres://"):
+            normalized = "postgresql+asyncpg://" + normalized.removeprefix("postgres://")
+        elif normalized.startswith("postgresql://"):
+            normalized = "postgresql+asyncpg://" + normalized.removeprefix("postgresql://")
+
+        if normalized.startswith("postgresql+asyncpg://") and "?" in normalized:
+            parts = urlsplit(normalized)
+            query_items = parse_qsl(parts.query, keep_blank_values=True)
+            cleaned: list[tuple[str, str]] = []
+            has_ssl = any(k == "ssl" for k, _ in query_items)
+            for key, val in query_items:
+                if key == "channel_binding":
+                    continue
+                if key == "sslmode":
+                    if not has_ssl and val.lower() in {"require", "verify-ca", "verify-full"}:
+                        cleaned.append(("ssl", "require"))
+                    continue
+                cleaned.append((key, val))
+            normalized = urlunsplit(
+                (parts.scheme, parts.netloc, parts.path, urlencode(cleaned), parts.fragment)
+            )
+        return normalized
 
     redis_url: str = "redis://localhost:6379/0"
 
