@@ -2,10 +2,23 @@ import math
 import time
 from collections import defaultdict, deque
 from collections.abc import Callable
+from urllib.parse import urlsplit
 
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 
 from app.core.errors import AppError, ErrorCode
+from app.core.logging import get_logger
+
+logger = get_logger("auth.rate_limit")
+
+
+def is_external_redis_configured(redis_url: str | None) -> bool:
+    """Return True when redis_url targets a non-local Redis server."""
+    if not redis_url or not redis_url.strip():
+        return False
+    host = (urlsplit(redis_url.strip()).hostname or "").lower()
+    return bool(host) and host not in {"localhost", "127.0.0.1", "::1"}
 
 
 class InMemoryRateLimiter:
@@ -56,18 +69,29 @@ class RedisRateLimiter:
         self._redis = redis_client
         self._max_attempts = max_attempts
         self._window_seconds = window_seconds
+        self._fallback = InMemoryRateLimiter(
+            max_attempts=max_attempts,
+            window_seconds=window_seconds,
+        )
 
     async def check_and_increment(self, key: str) -> None:
-        count = await self._redis.incr(key)
-        if count == 1:
-            await self._redis.expire(key, self._window_seconds)
-        if count > self._max_attempts:
-            ttl = await self._redis.ttl(key)
-            retry_after = max(1, int(ttl) if ttl and ttl > 0 else self._window_seconds)
-            raise AppError(
-                ErrorCode.RATE_LIMITED,
-                headers={"Retry-After": str(retry_after)},
-            )
+        try:
+            count = await self._redis.incr(key)
+            if count == 1:
+                await self._redis.expire(key, self._window_seconds)
+            if count > self._max_attempts:
+                ttl = await self._redis.ttl(key)
+                retry_after = max(1, int(ttl) if ttl and ttl > 0 else self._window_seconds)
+                raise AppError(
+                    ErrorCode.RATE_LIMITED,
+                    headers={"Retry-After": str(retry_after)},
+                )
+        except (RedisError, OSError):
+            logger.warning("rate_limit.redis_unavailable_fallback")
+            await self._fallback.check_and_increment(key)
 
     async def reset(self, key: str) -> None:
-        await self._redis.delete(key)
+        try:
+            await self._redis.delete(key)
+        except (RedisError, OSError):
+            await self._fallback.reset(key)

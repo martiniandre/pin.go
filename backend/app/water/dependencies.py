@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.ports import RateLimiterPort
 from app.auth.providers import InMemoryRateLimiter, RedisRateLimiter
+from app.auth.providers.rate_limit import is_external_redis_configured
 from app.core.config import settings
 from app.core.database import get_db
 from app.water.service import WaterService
@@ -14,7 +15,9 @@ from app.water.service import WaterService
 
 @lru_cache(maxsize=1)
 def _default_water_rate_limiter() -> RateLimiterPort:
-    if settings.app_env in {"development", "test"}:
+    if settings.app_env in {"development", "test"} or not is_external_redis_configured(
+        settings.redis_url
+    ):
         return InMemoryRateLimiter(
             max_attempts=settings.water_rate_limit_max_attempts,
             window_seconds=settings.water_rate_limit_window_seconds,
