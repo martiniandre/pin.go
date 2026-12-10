@@ -101,9 +101,11 @@ describe('AuthProvider', () => {
     const apiClient = new FakeAccountApiClient({
       reactivationCanceledOnLogin: true,
     });
+    const signOutGoogle = jest.fn(async () => undefined);
     const oauthProvider: OAuthProviderPort = {
       getAppleIdToken: jest.fn(async () => 'apple-token'),
       getGoogleIdToken: jest.fn(async () => 'google-token'),
+      signOutGoogle,
     };
 
     const { result } = await renderHook(() => useAuth(), {
@@ -134,6 +136,7 @@ describe('AuthProvider', () => {
 
     expect(result.current.status).toBe('unauthenticated');
     expect(result.current.user).toBeNull();
+    expect(signOutGoogle).toHaveBeenCalledTimes(1);
     expect(tokenStorage.store.get(SECURE_STORAGE_KEYS.accessToken)).toBeUndefined();
     expect(tokenStorage.store.get(SECURE_STORAGE_KEYS.refreshToken)).toBeUndefined();
   });
@@ -181,8 +184,15 @@ describe('AuthProvider', () => {
       }),
     });
 
+    const signOutGoogle = jest.fn(async () => undefined);
+    const oauthProvider: OAuthProviderPort = {
+      getAppleIdToken: jest.fn(async () => 'apple-token'),
+      getGoogleIdToken: jest.fn(async () => 'google-token'),
+      signOutGoogle,
+    };
+
     const { result } = await renderHook(() => useAuth(), {
-      wrapper: createWrapper({ apiClient, tokenStorage }),
+      wrapper: createWrapper({ apiClient, tokenStorage, oauthProvider }),
     });
 
     await waitFor(() => expect(result.current.status).toBe('authenticated'));
@@ -193,6 +203,7 @@ describe('AuthProvider', () => {
     });
 
     expect(result.current.status).toBe('unauthenticated');
+    expect(signOutGoogle).toHaveBeenCalledTimes(1);
     expect(tokenStorage.store.get(SECURE_STORAGE_KEYS.accessToken)).toBeUndefined();
     expect(tokenStorage.store.get(SECURE_STORAGE_KEYS.refreshToken)).toBeUndefined();
   });

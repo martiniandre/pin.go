@@ -22,5 +22,8 @@ export function createNativeOAuthProvider(): OAuthProviderPort {
         'Native Apple Sign-In is only available on iOS builds.',
       );
     },
+    async signOutGoogle(): Promise<void> {
+      // No native Google session on Web.
+    },
   };
 }

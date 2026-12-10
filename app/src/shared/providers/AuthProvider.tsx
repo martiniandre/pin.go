@@ -39,6 +39,7 @@ export type AuthStatus = 'loading' | 'unauthenticated' | 'authenticated';
 export interface OAuthProviderPort {
   getAppleIdToken(): Promise<string>;
   getGoogleIdToken(): Promise<string>;
+  signOutGoogle?: () => Promise<void>;
 }
 
 export interface InitialAuthSnapshot {
@@ -162,12 +163,13 @@ export function AuthProvider({
   );
 
   const handleSessionExpired = useCallback(() => {
+    void oauthProvider.signOutGoogle?.().catch(() => undefined);
     queryClient.clear();
     setUser(null);
     setReactivationCanceled(false);
     setHydrationError(null);
     setStatus('unauthenticated');
-  }, [queryClient]);
+  }, [oauthProvider, queryClient]);
 
   const apiClient = useMemo(
     () =>
@@ -394,6 +396,7 @@ export function AuthProvider({
     } catch {
       // Local sign-out always clears SecureStore even if network logout cannot complete.
     } finally {
+      await oauthProvider.signOutGoogle?.().catch(() => undefined);
       await tokenStore.clearTokens();
       queryClient.clear();
       setUser(null);
@@ -401,10 +404,11 @@ export function AuthProvider({
       setHydrationError(null);
       setStatus('unauthenticated');
     }
-  }, [apiClient, queryClient, tokenStore]);
+  }, [apiClient, oauthProvider, queryClient, tokenStore]);
 
   const deleteAccount = useCallback(async () => {
     const result = await apiClient.deleteAccount();
+    await oauthProvider.signOutGoogle?.().catch(() => undefined);
     await tokenStore.clearTokens();
     queryClient.clear();
     setUser(null);
@@ -412,7 +416,7 @@ export function AuthProvider({
     setHydrationError(null);
     setStatus('unauthenticated');
     return result;
-  }, [apiClient, queryClient, tokenStore]);
+  }, [apiClient, oauthProvider, queryClient, tokenStore]);
 
   const dismissReactivationNotice = useCallback(() => {
     setReactivationCanceled(false);

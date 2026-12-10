@@ -7,6 +7,7 @@ interface GoogleSigninModuleLike {
   GoogleSignin?: {
     configure: (options: { webClientId?: string; offlineAccess?: boolean }) => void;
     hasPlayServices: (options?: { showPlayServicesUpdateDialog?: boolean }) => Promise<boolean>;
+    signOut?: () => Promise<null | void>;
     signIn: () => Promise<{
       type?: string;
       data?: { idToken?: string | null };
@@ -68,7 +69,33 @@ export function createNativeOAuthProvider(loader: NativeOAuthLoader = {}): OAuth
   const loadApple = loader.loadApple ?? defaultLoadApple;
   let googleConfigured = false;
 
+  const ensureGoogleConfigured = (mod: GoogleSigninModuleLike, webClientId: string) => {
+    if (!googleConfigured && mod.GoogleSignin) {
+      mod.GoogleSignin.configure({
+        webClientId,
+        offlineAccess: false,
+      });
+      googleConfigured = true;
+    }
+  };
+
   return {
+    async signOutGoogle(): Promise<void> {
+      const mod = loadGoogle();
+      if (!mod?.GoogleSignin?.signOut) {
+        return;
+      }
+      const webClientId = loader.googleWebClientId ?? process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+      try {
+        if (webClientId) {
+          ensureGoogleConfigured(mod, webClientId);
+        }
+        await mod.GoogleSignin.signOut();
+      } catch {
+        // Ignore when the user signed in via email or Google Play Services has no active session.
+      }
+    },
+
     async getGoogleIdToken(): Promise<string> {
       const mod = loadGoogle();
       const webClientId = loader.googleWebClientId ?? process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
@@ -79,16 +106,12 @@ export function createNativeOAuthProvider(loader: NativeOAuthLoader = {}): OAuth
         );
       }
 
-      if (!googleConfigured) {
-        mod.GoogleSignin.configure({
-          webClientId,
-          offlineAccess: false,
-        });
-        googleConfigured = true;
-      }
+      ensureGoogleConfigured(mod, webClientId);
 
       try {
         await mod.GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+        // Clear any cached Google session so Android always opens the account picker.
+        await mod.GoogleSignin.signOut?.().catch(() => undefined);
         const result = await mod.GoogleSignin.signIn();
         if (result?.type === 'cancelled') {
           throw new OAuthClientError('OAUTH_CANCELLED', 'Google Sign-In was canceled.');
