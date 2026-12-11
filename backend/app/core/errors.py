@@ -12,6 +12,7 @@ class ErrorCode(StrEnum):
     INVALID_OAUTH_TOKEN = "INVALID_OAUTH_TOKEN"
     INVALID_REFRESH_TOKEN = "INVALID_REFRESH_TOKEN"
     INVALID_RESET_TOKEN = "INVALID_RESET_TOKEN"
+    INVALID_OTP_CODE = "INVALID_OTP_CODE"
     PROVIDER_ALREADY_LINKED = "PROVIDER_ALREADY_LINKED"
     RATE_LIMITED = "RATE_LIMITED"
     ACCOUNT_DELETED = "ACCOUNT_DELETED"
@@ -40,6 +41,7 @@ DEFAULT_ERROR_STATUS_CODES: dict[ErrorCode, int] = {
     ErrorCode.INVALID_OAUTH_TOKEN: 401,
     ErrorCode.INVALID_REFRESH_TOKEN: 401,
     ErrorCode.INVALID_RESET_TOKEN: 400,
+    ErrorCode.INVALID_OTP_CODE: 401,
     ErrorCode.PROVIDER_ALREADY_LINKED: 409,
     ErrorCode.RATE_LIMITED: 429,
     ErrorCode.ACCOUNT_DELETED: 403,
@@ -62,6 +64,7 @@ DEFAULT_ERROR_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.INVALID_OAUTH_TOKEN: "Invalid or expired OAuth token.",
     ErrorCode.INVALID_REFRESH_TOKEN: "Invalid, expired, or revoked refresh token.",
     ErrorCode.INVALID_RESET_TOKEN: "Invalid or expired password reset code.",
+    ErrorCode.INVALID_OTP_CODE: "Invalid or expired verification code.",
     ErrorCode.PROVIDER_ALREADY_LINKED: "This login method is already linked to another account.",
     ErrorCode.RATE_LIMITED: "Too many requests. Please try again later.",
     ErrorCode.ACCOUNT_DELETED: "This account has been permanently deleted.",

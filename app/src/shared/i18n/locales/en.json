@@ -65,6 +65,7 @@
     "INVALID_OAUTH_TOKEN": "Could not verify that sign-in right now. Please try again.",
     "INVALID_REFRESH_TOKEN": "Your session has expired. Please sign in again to continue.",
     "INVALID_RESET_TOKEN": "That recovery code is invalid or has expired.",
+    "INVALID_OTP_CODE": "That verification code is invalid or expired. Try again or request a new one.",
     "PROVIDER_ALREADY_LINKED": "This login method is already linked to another account.",
     "RATE_LIMITED": "Too many attempts in a row. Please wait a moment and try again.",
     "ACCOUNT_DELETED": "This account was permanently deleted after the 30-day window. You can create a new account anytime.",
@@ -121,6 +122,25 @@
       "validationTerms": "Accept the Terms of Use and Privacy Policy to create your account.",
       "sessionRecoveryTitle": "Could not open your session",
       "signOutFallback": "Sign out of this account"
+    },
+    "otp": {
+      "passwordlessBadge": "Secure passwordless sign-in",
+      "loginTitle": "Sign in with email",
+      "signupTitle": "Create account",
+      "loginSubtitle": "Enter your email to receive a 6-digit code. Fast and no password to remember.",
+      "signupSubtitle": "Create your account with a 6-digit code sent to your email.",
+      "verifySubtitle": "Enter the 6-digit code sent to {{email}}.",
+      "codeSentBanner": "If the email is valid, we sent a code valid for 10 minutes to {{email}}.",
+      "codeLabel": "6-digit code",
+      "validationCode": "Enter all 6 digits of the code sent to your email.",
+      "sendCodeButton": "Send code",
+      "confirmLoginButton": "Sign in",
+      "confirmSignupButton": "Confirm and create account",
+      "resendButton": "Resend code",
+      "resendCountdown": "Resend code in {{seconds}}s",
+      "changeEmail": "Use a different email",
+      "noAccountYet": "Don't have an account yet?",
+      "alreadyHaveAccount": "Already have an account?"
     },
     "reactivation": {
       "title": "Good to have you back",

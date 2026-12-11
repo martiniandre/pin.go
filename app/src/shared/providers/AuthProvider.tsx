@@ -23,6 +23,8 @@ import type {
   AuthMethodsResponse,
   AuthSessionResponse,
   ConsentListResponse,
+  EmailOtpPurpose,
+  EmailOtpRequestResponse,
   PasswordResetConfirmResponse,
   PasswordResetRequestResponse,
 } from '@/shared/api/types';
@@ -62,6 +64,17 @@ export interface AuthContextValue {
   signUpWithEmail: (input: {
     email: string;
     password: string;
+    displayName?: string;
+    termsAccepted?: boolean;
+  }) => Promise<AuthSessionResponse>;
+  requestEmailOtp: (input: {
+    email: string;
+    purpose: EmailOtpPurpose;
+  }) => Promise<EmailOtpRequestResponse>;
+  verifyEmailOtp: (input: {
+    email: string;
+    code: string;
+    purpose: EmailOtpPurpose;
     displayName?: string;
     termsAccepted?: boolean;
   }) => Promise<AuthSessionResponse>;
@@ -348,6 +361,44 @@ export function AuthProvider({
     [apiClient, applySession],
   );
 
+  const requestEmailOtp = useCallback(
+    async ({ email, purpose }: { email: string; purpose: EmailOtpPurpose }) => {
+      return apiClient.requestEmailOtp({
+        email: email.trim(),
+        purpose,
+      });
+    },
+    [apiClient],
+  );
+
+  const verifyEmailOtp = useCallback(
+    async ({
+      email,
+      code,
+      purpose,
+      displayName,
+      termsAccepted = false,
+    }: {
+      email: string;
+      code: string;
+      purpose: EmailOtpPurpose;
+      displayName?: string;
+      termsAccepted?: boolean;
+    }) => {
+      const trimmedName = displayName?.trim();
+      const session = await apiClient.verifyEmailOtp({
+        email: email.trim(),
+        code: code.trim(),
+        purpose,
+        display_name: trimmedName ? trimmedName : undefined,
+        timezone: resolveDeviceTimezone(),
+        terms_accepted: termsAccepted,
+      });
+      return applySession(session);
+    },
+    [apiClient, applySession],
+  );
+
   const submitRequiredConsents = useCallback(async () => {
     const response = await apiClient.submitConsents({
       consents: [{ document: 'terms_privacy', version: CONSENT_VERSION }],
@@ -475,6 +526,8 @@ export function AuthProvider({
       signInWithGoogle,
       signInWithEmail,
       signUpWithEmail,
+      requestEmailOtp,
+      verifyEmailOtp,
       submitRequiredConsents,
       refreshProfile,
       updateAccountProfile,
@@ -500,6 +553,8 @@ export function AuthProvider({
       signInWithGoogle,
       signInWithEmail,
       signUpWithEmail,
+      requestEmailOtp,
+      verifyEmailOtp,
       submitRequiredConsents,
       refreshProfile,
       updateAccountProfile,

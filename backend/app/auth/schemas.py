@@ -168,3 +168,43 @@ class PasswordResetConfirmResponse(BaseModel):
     """Response body confirming password update (RF-05)."""
 
     reset: bool = True
+
+
+EmailOtpPurpose = Literal["login", "signup"]
+
+
+class EmailOtpRequest(BaseModel):
+    """Request body for POST /v1/auth/email/otp/request (RF-01)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailAddress
+    purpose: EmailOtpPurpose = "login"
+
+
+class EmailOtpRequestResponse(BaseModel):
+    """Response body confirming an OTP email was queued (RF-01)."""
+
+    sent: bool = True
+    expires_in_seconds: int = Field(gt=0)
+
+
+class EmailOtpVerifyRequest(BaseModel):
+    """Request body for POST /v1/auth/email/otp/verify (RF-01)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailAddress
+    code: str = Field(min_length=6, max_length=6)
+    purpose: EmailOtpPurpose = "login"
+    display_name: OptionalDisplayName = None
+    timezone: TimezoneStr | None = None
+    terms_accepted: bool = False
+
+    @field_validator("code")
+    @classmethod
+    def ensure_six_digits(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) != 6 or not cleaned.isdigit():
+            raise ValueError("Verification code must be exactly 6 digits.")
+        return cleaned

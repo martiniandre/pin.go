@@ -18,6 +18,9 @@ import type {
   DashboardResponse,
   EmailLinkRequest,
   EmailLoginRequest,
+  EmailOtpRequest,
+  EmailOtpRequestResponse,
+  EmailOtpVerifyRequest,
   EmailSignupRequest,
   GoalResponse,
   GoalUpdateRequest,
@@ -446,6 +449,40 @@ export class FakeAccountApiClient implements AccountApiClient {
     this.calls.push({ method: 'requestPasswordReset', payload: request });
     await this.maybeDelayOrThrow();
     return { accepted: true };
+  }
+
+  async requestEmailOtp(request: EmailOtpRequest): Promise<EmailOtpRequestResponse> {
+    this.calls.push({ method: 'requestEmailOtp', payload: request });
+    await this.maybeDelayOrThrow();
+    return { sent: true, expires_in_seconds: 600 };
+  }
+
+  async verifyEmailOtp(request: EmailOtpVerifyRequest): Promise<AuthSessionResponse> {
+    this.calls.push({ method: 'verifyEmailOtp', payload: request });
+    await this.maybeDelayOrThrow();
+    if (request.code.trim() === '000000') {
+      throw new ApiError(401, 'INVALID_OTP_CODE', 'Invalid or expired verification code.');
+    }
+    const isNew = request.purpose === 'signup';
+    const baseUser = buildFakeUser({
+      auth_provider: 'email',
+      email: request.email.trim(),
+      display_name: request.display_name ?? 'Pingo User',
+      timezone: request.timezone ?? 'America/Sao_Paulo',
+      has_required_consents: true,
+      consents: buildDefaultConsents(),
+    });
+    this.user = baseUser;
+    this.accessTokenCounter += 1;
+    return {
+      access_token: `fake_access_token_${this.accessTokenCounter}`,
+      refresh_token: `fake_refresh_token_${this.accessTokenCounter}`,
+      token_type: 'bearer',
+      expires_in: 1800,
+      is_new_user: isNew,
+      reactivation_canceled: !isNew && this.reactivationCanceledOnLogin,
+      user: baseUser,
+    };
   }
 
   async confirmPasswordReset(

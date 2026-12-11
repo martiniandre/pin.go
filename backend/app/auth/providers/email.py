@@ -33,6 +33,7 @@ class FakeEmailSender:
     def __init__(self) -> None:
         self.sent_emails: list[SentVerificationEmail] = []
         self.sent_reset_emails: list[SentVerificationEmail] = []
+        self.sent_otp_codes: list[SentVerificationEmail] = []
 
     async def send_verification_email(
         self,
@@ -64,6 +65,21 @@ class FakeEmailSender:
             )
         )
 
+    async def send_otp_code(
+        self,
+        *,
+        to_email: str,
+        code: str,
+        purpose: str,
+    ) -> None:
+        self.sent_otp_codes.append(
+            SentVerificationEmail(
+                to_email=to_email,
+                token=code,
+                display_name=purpose,
+            )
+        )
+
 
 class LoggingEmailSender:
     """Fallback email sender that emits PII-free audit logs when no provider key is set."""
@@ -87,6 +103,16 @@ class LoggingEmailSender:
     ) -> None:
         _ = (to_email, token, display_name)
         logger.info("auth.password_reset_email.queued")
+
+    async def send_otp_code(
+        self,
+        *,
+        to_email: str,
+        code: str,
+        purpose: str,
+    ) -> None:
+        _ = (to_email, code, purpose)
+        logger.info("auth.otp_email.queued")
 
 
 class ResendEmailSender:
@@ -182,5 +208,44 @@ class ResendEmailSender:
         except httpx.HTTPError as exc:
             logger.warning(
                 "auth.password_reset_email.failed",
+                extra={"error_type": type(exc).__name__},
+            )
+
+    async def send_otp_code(
+        self,
+        *,
+        to_email: str,
+        code: str,
+        purpose: str,
+    ) -> None:
+        action_label = "criar sua conta" if purpose == "signup" else "entrar"
+        subject = f"{code} é o seu código de acesso no pin.go"
+        text_body = (
+            "Olá!\n\n"
+            f"Use o código abaixo para {action_label} no pin.go (válido por 10 minutos):\n\n"
+            f"{code}\n\n"
+            "Se você não pediu este código, basta ignorar este e-mail."
+        )
+        payload = {
+            "from": self._from_email,
+            "to": [to_email],
+            "subject": subject,
+            "text": text_body,
+        }
+        headers = {
+            "Authorization": f"Bearer {self._api_key}",
+            "Content-Type": "application/json",
+        }
+        try:
+            async with httpx.AsyncClient(
+                timeout=self._timeout_seconds,
+                transport=self._transport,
+            ) as client:
+                response = await client.post(self._endpoint, json=payload, headers=headers)
+                response.raise_for_status()
+            logger.info("auth.otp_email.sent")
+        except httpx.HTTPError as exc:
+            logger.warning(
+                "auth.otp_email.failed",
                 extra={"error_type": type(exc).__name__},
             )

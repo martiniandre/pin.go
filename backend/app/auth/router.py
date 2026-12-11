@@ -10,6 +10,9 @@ from app.auth.schemas import (
     AuthSessionResponse,
     EmailLinkRequest,
     EmailLoginRequest,
+    EmailOtpRequest,
+    EmailOtpRequestResponse,
+    EmailOtpVerifyRequest,
     EmailSignupRequest,
     LogoutRequest,
     LogoutResponse,
@@ -65,6 +68,24 @@ async def email_login(
 ) -> AuthSessionResponse:
     """Authenticate an email/password account."""
     return await service.login_with_email(payload)
+
+
+@router.post("/email/otp/request", response_model=EmailOtpRequestResponse)
+async def request_email_otp(
+    payload: EmailOtpRequest,
+    service: Annotated[AuthService, Depends(get_auth_service)],
+) -> EmailOtpRequestResponse:
+    """Send a 6-digit passwordless login or signup code to the provided email (RF-01)."""
+    return await service.request_email_otp(payload)
+
+
+@router.post("/email/otp/verify", response_model=AuthSessionResponse)
+async def verify_email_otp(
+    payload: EmailOtpVerifyRequest,
+    service: Annotated[AuthService, Depends(get_auth_service)],
+) -> AuthSessionResponse:
+    """Verify a 6-digit email code and return an authenticated session (RF-01)."""
+    return await service.verify_email_otp(payload)
 
 
 @router.post("/refresh", response_model=TokenPairResponse)

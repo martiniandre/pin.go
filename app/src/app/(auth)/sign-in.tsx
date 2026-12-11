@@ -1,4 +1,4 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useRouter, type Href } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -33,6 +33,12 @@ export default function SignInRoute() {
     <SignInScreen
       onNavigateToHome={() => {
         router.replace('/');
+      }}
+      onNavigateToEmailLogin={() => {
+        router.push('/(auth)/email-login' as Href);
+      }}
+      onNavigateToEmailSignup={() => {
+        router.push('/(auth)/email-signup' as Href);
       }}
     />
   );

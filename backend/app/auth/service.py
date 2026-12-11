@@ -1,3 +1,6 @@
+import hashlib
+import hmac
+import secrets
 from datetime import datetime, timedelta
 from typing import Literal
 from uuid import UUID
@@ -17,6 +20,9 @@ from app.auth.schemas import (
     AuthSessionResponse,
     EmailLinkRequest,
     EmailLoginRequest,
+    EmailOtpRequest,
+    EmailOtpRequestResponse,
+    EmailOtpVerifyRequest,
     EmailSignupRequest,
     LogoutRequest,
     LogoutResponse,
@@ -47,6 +53,16 @@ logger = get_logger("auth")
 
 # Pre-computed Argon2id hash used for constant-time rejection of unknown emails.
 _DUMMY_PASSWORD_HASH = hash_password("pingo-constant-time-dummy-password")
+_OTP_TTL_SECONDS = 600
+_OTP_MAX_ATTEMPTS = 5
+
+
+def _hash_otp_code(email: str, purpose: str, code: str) -> str:
+    return hmac.new(
+        settings.jwt_secret_key.encode("utf-8"),
+        f"{email}:{purpose}:{code}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
 
 
 class AuthService:
@@ -142,6 +158,144 @@ class AuthService:
             user,
             token_pair,
             is_new_user=False,
+            reactivation_canceled=reactivation_canceled,
+        )
+
+    async def request_email_otp(
+        self,
+        payload: EmailOtpRequest,
+    ) -> EmailOtpRequestResponse:
+        """Issue a 6-digit one-time code for passwordless email login or signup (RF-01)."""
+        rate_key = self._rate_limit_key(f"otp_req_{payload.purpose}", payload.email)
+        await self._rate_limiter.check_and_increment(rate_key)
+
+        existing = await self._account_repo.get_by_email(payload.email)
+        if payload.purpose == "signup" and existing is not None:
+            raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS)
+
+        if payload.purpose == "login" and existing is None:
+            # Avoid leaking whether an email address is registered.
+            return EmailOtpRequestResponse(sent=True, expires_in_seconds=_OTP_TTL_SECONDS)
+
+        now = utc_now()
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        code_hash = _hash_otp_code(payload.email, payload.purpose, code)
+
+        await self._auth_repo.revoke_unused_email_otps(
+            email=payload.email,
+            purpose=payload.purpose,
+            revoked_at=now,
+        )
+        await self._auth_repo.create_email_otp(
+            email=payload.email,
+            purpose=payload.purpose,
+            code_hash=code_hash,
+            expires_at=now + timedelta(seconds=_OTP_TTL_SECONDS),
+            created_at=now,
+        )
+        await self._session.commit()
+
+        await self._email_sender.send_otp_code(
+            to_email=payload.email,
+            code=code,
+            purpose=payload.purpose,
+        )
+        logger.info("auth.email_otp.requested", extra={"purpose": payload.purpose})
+        return EmailOtpRequestResponse(sent=True, expires_in_seconds=_OTP_TTL_SECONDS)
+
+    async def verify_email_otp(
+        self,
+        payload: EmailOtpVerifyRequest,
+    ) -> AuthSessionResponse:
+        """Verify a 6-digit email OTP and sign in or create the account (RF-01)."""
+        rate_key = self._rate_limit_key(f"otp_verify_{payload.purpose}", payload.email)
+        await self._rate_limiter.check_and_increment(rate_key)
+
+        if payload.purpose == "signup" and not payload.terms_accepted:
+            raise AppError(
+                ErrorCode.VALIDATION_ERROR,
+                message="Terms of Use and Privacy Policy must be accepted.",
+            )
+
+        now = utc_now()
+        otp_row = await self._auth_repo.get_latest_active_email_otp(
+            email=payload.email,
+            purpose=payload.purpose,
+        )
+        if otp_row is None or otp_row.expires_at <= now or otp_row.attempts >= _OTP_MAX_ATTEMPTS:
+            raise AppError(ErrorCode.INVALID_OTP_CODE)
+
+        expected_hash = _hash_otp_code(payload.email, payload.purpose, payload.code)
+        if not hmac.compare_digest(otp_row.code_hash, expected_hash):
+            otp_row.attempts += 1
+            if otp_row.attempts >= _OTP_MAX_ATTEMPTS:
+                otp_row.used_at = now
+            await self._session.commit()
+            raise AppError(ErrorCode.INVALID_OTP_CODE)
+
+        consumed = await self._auth_repo.consume_email_otp_if_unused(
+            otp_id=otp_row.id,
+            used_at=now,
+        )
+        if not consumed:
+            raise AppError(ErrorCode.INVALID_OTP_CODE)
+
+        if payload.purpose == "signup":
+            existing = await self._account_repo.get_by_email(payload.email)
+            if existing is not None:
+                await self._session.rollback()
+                raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS)
+            try:
+                user = await self._account_repo.create_user(
+                    auth_provider=AuthProvider.EMAIL,
+                    provider_subject=None,
+                    email=payload.email,
+                    display_name=payload.display_name,
+                    password_hash=None,
+                    email_verified=True,
+                    timezone=payload.timezone or settings.default_timezone,
+                )
+            except IntegrityError as exc:
+                await self._session.rollback()
+                raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS) from exc
+
+            user.consents = await self._consent_repo.upsert_consents(
+                user_id=user.id,
+                items=[
+                    ConsentSubmitItem(
+                        document="terms_privacy",
+                        version=TERMS_PRIVACY_VERSION,
+                    )
+                ],
+                accepted_at=now,
+            )
+            is_new_user = True
+            reactivation_canceled = False
+        else:
+            existing = await self._account_repo.get_by_email(payload.email)
+            if existing is None:
+                await self._session.rollback()
+                raise AppError(ErrorCode.INVALID_OTP_CODE)
+            user = existing
+            is_new_user = False
+            reactivation_canceled = self._handle_deletion_on_login(user, now)
+
+        await self._rate_limiter.reset(rate_key)
+        token_pair = await self._issue_token_pair(user.id, now)
+        await self._session.commit()
+
+        logger.info(
+            "auth.email_otp.verified",
+            extra={
+                "user_id": str(user.id),
+                "purpose": payload.purpose,
+                "is_new_user": is_new_user,
+            },
+        )
+        return self._build_session_response(
+            user,
+            token_pair,
+            is_new_user=is_new_user,
             reactivation_canceled=reactivation_canceled,
         )
 

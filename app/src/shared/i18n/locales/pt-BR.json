@@ -65,6 +65,7 @@
     "INVALID_OAUTH_TOKEN": "Não foi possível validar esse acesso agora. Tente novamente.",
     "INVALID_REFRESH_TOKEN": "Sua sessão expirou. Entre de novo para continuar.",
     "INVALID_RESET_TOKEN": "Esse código de recuperação não é válido ou já expirou.",
+    "INVALID_OTP_CODE": "Código inválido ou expirado. Tente novamente ou peça um novo código.",
     "PROVIDER_ALREADY_LINKED": "Esse método de login já está vinculado a outra conta.",
     "RATE_LIMITED": "Muitas tentativas seguidas. Aguarde um instante e tente de novo.",
     "ACCOUNT_DELETED": "Esta conta foi excluída após o prazo de 30 dias. Você pode criar uma nova conta quando quiser.",
@@ -121,6 +122,25 @@
       "validationTerms": "Aceite os Termos de Uso e a Política de Privacidade para criar sua conta.",
       "sessionRecoveryTitle": "Não foi possível abrir sua sessão",
       "signOutFallback": "Sair desta conta"
+    },
+    "otp": {
+      "passwordlessBadge": "Acesso seguro sem senha",
+      "loginTitle": "Entrar com e-mail",
+      "signupTitle": "Criar conta",
+      "loginSubtitle": "Digite seu e-mail para receber um código de 6 dígitos. Rápido e sem senha para lembrar.",
+      "signupSubtitle": "Crie sua conta com um código de 6 dígitos enviado para o seu e-mail.",
+      "verifySubtitle": "Digite o código de 6 dígitos enviado para {{email}}.",
+      "codeSentBanner": "Se o e-mail estiver correto, enviamos um código válido por 10 minutos para {{email}}.",
+      "codeLabel": "Código de 6 dígitos",
+      "validationCode": "Digite os 6 números do código enviado por e-mail.",
+      "sendCodeButton": "Enviar código",
+      "confirmLoginButton": "Entrar",
+      "confirmSignupButton": "Confirmar e criar conta",
+      "resendButton": "Reenviar código",
+      "resendCountdown": "Reenviar código em {{seconds}}s",
+      "changeEmail": "Trocar e-mail",
+      "noAccountYet": "Ainda não tem conta?",
+      "alreadyHaveAccount": "Já tem uma conta?"
     },
     "reactivation": {
       "title": "Que bom ter você de volta",

@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react-native';
 import React from 'react';
 
-import { SignInScreen } from '@/features/onboarding';
+import { EmailAuthScreen, SignInScreen } from '@/features/onboarding';
 import { ApiError, FakeAccountApiClient } from '@/shared/api';
 import i18n from '@/shared/i18n';
 import type { SecureTokenStorage } from '@/shared/lib/secureStorage';
@@ -28,7 +28,7 @@ function createMemoryStorage(): SecureTokenStorage & { store: Map<string, string
   };
 }
 
-describe('SignInScreen (Tela 1 Entrar)', () => {
+describe('SignInScreen & EmailAuthScreen (RF-01)', () => {
   afterEach(async () => {
     await cleanup();
     if (i18n.language !== 'pt-BR') {
@@ -36,25 +36,34 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
     }
   });
 
-  it('renders brand, mascot accessibility label, providers, and opens legal modals', async () => {
+  it('renders welcome hub with Google, Email login, Create account link, and legal modals', async () => {
+    const onNavigateToEmailLogin = jest.fn();
+    const onNavigateToEmailSignup = jest.fn();
+
     await render(
       <AppProviders
         apiClient={new FakeAccountApiClient()}
         tokenStorage={createMemoryStorage()}
         initialAuthSnapshot={{ status: 'unauthenticated', user: null }}
       >
-        <SignInScreen />
+        <SignInScreen
+          onNavigateToEmailLogin={onNavigateToEmailLogin}
+          onNavigateToEmailSignup={onNavigateToEmailSignup}
+        />
       </AppProviders>,
     );
 
     expect(screen.getByText('pin.go')).toBeOnTheScreen();
     expect(screen.getByLabelText('Pingo, uma gota sorridente')).toBeOnTheScreen();
-    expect(
-      screen.getByText('Um pet que vive da sua água. Um copo registrado e ele já fica feliz.'),
-    ).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Continuar com Apple' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Continuar com Google' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Entrar com e-mail' })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('signin-email-button'));
+    expect(onNavigateToEmailLogin).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByTestId('signin-create-account-button'));
+    expect(onNavigateToEmailSignup).toHaveBeenCalledTimes(1);
 
     await fireEvent.press(screen.getByText('Termos de Uso'));
     expect(screen.getByTestId('legal-document-modal')).toBeOnTheScreen();
@@ -72,7 +81,6 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
       </AppProviders>,
     );
 
-    expect(screen.queryByTestId('signin-apple-button')).toBeNull();
     expect(screen.queryByTestId('signin-google-button')).toBeNull();
     expect(screen.getByTestId('signin-email-button')).toBeOnTheScreen();
     await first.unmount();
@@ -112,12 +120,14 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
     await waitFor(() => expect(onNavigateToHome).toHaveBeenCalledTimes(1));
   });
 
-  it('routes existing user directly to Home on Google sign-in', async () => {
+  it('shows friendly error with Tentar de novo on Google failure and recovers on retry', async () => {
     const oauthProvider: OAuthProviderPort = {
       getAppleIdToken: jest.fn(async () => 'apple-id-token'),
       getGoogleIdToken: jest.fn(async () => 'google-id-token'),
     };
-    const apiClient = new FakeAccountApiClient({ isNewUserOnOAuth: false });
+    const apiClient = new FakeAccountApiClient({
+      simulatedError: new ApiError(0, 'NETWORK_ERROR', 'Offline'),
+    });
     const onNavigateToHome = jest.fn();
 
     await render(
@@ -132,13 +142,18 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
     );
 
     await fireEvent.press(screen.getByTestId('signin-google-button'));
+    expect(
+      await screen.findByText('Sem conexão no momento. Verifique sua internet e tente de novo.'),
+    ).toBeOnTheScreen();
 
+    apiClient.simulatedError = null;
+    await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }));
     await waitFor(() => expect(onNavigateToHome).toHaveBeenCalledTimes(1));
   });
 
-  it('requires accepting Terms of Use during email signup and submits terms_accepted', async () => {
+  it('completes passwordless 6-digit OTP signup with required Terms acceptance', async () => {
     const apiClient = new FakeAccountApiClient();
-    const onNavigateToHome = jest.fn();
+    const onSuccess = jest.fn();
 
     await render(
       <AppProviders
@@ -146,55 +161,42 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
         tokenStorage={createMemoryStorage()}
         initialAuthSnapshot={{ status: 'unauthenticated', user: null }}
       >
-        <SignInScreen onNavigateToHome={onNavigateToHome} />
+        <EmailAuthScreen mode="signup" onSuccess={onSuccess} />
       </AppProviders>,
     );
 
-    await fireEvent.press(screen.getByTestId('signin-email-button'));
-    expect(screen.getByTestId('signin-email-form')).toBeOnTheScreen();
-
-    await fireEvent.press(screen.getByTestId('signin-mode-signup'));
-    expect(screen.getByTestId('signin-terms-checkbox')).toBeOnTheScreen();
-
-    // Validation prevents invalid submission and missing Terms acceptance
-    await fireEvent.changeText(screen.getByTestId('signin-email-input'), 'invalid');
-    await fireEvent.changeText(screen.getByTestId('signin-password-input'), '123');
-    await fireEvent.press(screen.getByTestId('signin-email-submit'));
-
+    await fireEvent.changeText(screen.getByTestId('email-auth-email-input'), 'invalid');
+    await fireEvent.press(screen.getByTestId('email-auth-send-code'));
     expect(screen.getByText('Digite um e-mail válido.')).toBeOnTheScreen();
-    expect(screen.getByText('A senha precisa ter pelo menos 8 caracteres.')).toBeOnTheScreen();
-    expect(screen.getByTestId('signin-terms-error')).toHaveTextContent(
-      'Aceite os Termos de Uso e a Política de Privacidade para criar sua conta.',
-    );
+    expect(screen.getByTestId('email-auth-terms-error')).toBeOnTheScreen();
     expect(apiClient.calls).toHaveLength(0);
 
-    // Legal document links open from inside signup form
-    await fireEvent.press(screen.getByTestId('signin-terms-link'));
-    expect(screen.getByTestId('legal-document-modal')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('legal-document-modal-close'));
+    await fireEvent.changeText(screen.getByTestId('email-auth-name-input'), 'Ana');
+    await fireEvent.changeText(screen.getByTestId('email-auth-email-input'), 'ana@example.com');
+    await fireEvent.press(screen.getByTestId('email-auth-terms-checkbox'));
+    await fireEvent.press(screen.getByTestId('email-auth-send-code'));
 
-    await fireEvent.changeText(screen.getByTestId('signin-displayname-input'), 'Ana');
-    await fireEvent.changeText(screen.getByTestId('signin-email-input'), 'ana@example.com');
-    await fireEvent.changeText(screen.getByTestId('signin-password-input'), 'strong-pass-123');
-    await fireEvent.press(screen.getByTestId('signin-terms-checkbox'));
-    await fireEvent.press(screen.getByTestId('signin-email-submit'));
+    expect(await screen.findByTestId('email-auth-otp-input')).toBeOnTheScreen();
 
-    await waitFor(() => expect(onNavigateToHome).toHaveBeenCalledTimes(1));
-    expect(apiClient.calls[0]).toEqual({
-      method: 'signUpWithEmail',
+    await fireEvent.changeText(screen.getByTestId('email-auth-otp-input'), '482910');
+    await fireEvent.press(screen.getByTestId('email-auth-verify-code'));
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
+    expect(apiClient.calls).toContainEqual({
+      method: 'verifyEmailOtp',
       payload: expect.objectContaining({
         email: 'ana@example.com',
+        code: '482910',
+        purpose: 'signup',
         display_name: 'Ana',
         terms_accepted: true,
       }),
     });
   });
 
-  it('shows friendly error with Tentar de novo and offline notice on failure', async () => {
-    const apiClient = new FakeAccountApiClient({
-      simulatedError: new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.'),
-    });
-    const onNavigateToHome = jest.fn();
+  it('shows friendly error on invalid OTP code during email login and succeeds with valid code', async () => {
+    const apiClient = new FakeAccountApiClient();
+    const onSuccess = jest.fn();
 
     await render(
       <AppProviders
@@ -202,29 +204,26 @@ describe('SignInScreen (Tela 1 Entrar)', () => {
         tokenStorage={createMemoryStorage()}
         initialAuthSnapshot={{ status: 'unauthenticated', user: null }}
       >
-        <SignInScreen onNavigateToHome={onNavigateToHome} />
+        <EmailAuthScreen mode="login" onSuccess={onSuccess} />
       </AppProviders>,
     );
 
-    await fireEvent.press(screen.getByTestId('signin-email-button'));
-    await fireEvent.changeText(screen.getByTestId('signin-email-input'), 'ana@example.com');
-    await fireEvent.changeText(screen.getByTestId('signin-password-input'), 'strong-pass-123');
-    await fireEvent.press(screen.getByTestId('signin-email-submit'));
+    await fireEvent.changeText(screen.getByTestId('email-auth-email-input'), 'ana@example.com');
+    await fireEvent.press(screen.getByTestId('email-auth-send-code'));
 
+    expect(await screen.findByTestId('email-auth-otp-input')).toBeOnTheScreen();
+
+    await fireEvent.changeText(screen.getByTestId('email-auth-otp-input'), '000000');
+    await fireEvent.press(screen.getByTestId('email-auth-verify-code'));
     expect(
-      await screen.findByText('E-mail ou senha incorretos. Confira os dados e tente de novo.'),
+      await screen.findByText(
+        'Código inválido ou expirado. Tente novamente ou peça um novo código.',
+      ),
     ).toBeOnTheScreen();
 
-    // Retry while offline first
-    apiClient.simulatedError = new ApiError(0, 'NETWORK_ERROR', 'Offline');
-    await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }));
-    expect(
-      await screen.findByText('Sem conexão no momento. Verifique sua internet e tente de novo.'),
-    ).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByTestId('email-auth-otp-input'), '654321');
+    await fireEvent.press(screen.getByTestId('email-auth-verify-code'));
 
-    // Recover online and retry
-    apiClient.simulatedError = null;
-    await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }));
-    await waitFor(() => expect(onNavigateToHome).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
   });
 });

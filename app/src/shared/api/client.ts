@@ -21,6 +21,9 @@ import type {
   DashboardResponse,
   EmailLinkRequest,
   EmailLoginRequest,
+  EmailOtpRequest,
+  EmailOtpRequestResponse,
+  EmailOtpVerifyRequest,
   EmailSignupRequest,
   GoalResponse,
   GoalUpdateRequest,
@@ -65,6 +68,7 @@ const KNOWN_API_ERROR_CODES: readonly ApiErrorCode[] = [
   'INVALID_OAUTH_TOKEN',
   'INVALID_REFRESH_TOKEN',
   'INVALID_RESET_TOKEN',
+  'INVALID_OTP_CODE',
   'PROVIDER_ALREADY_LINKED',
   'RATE_LIMITED',
   'ACCOUNT_DELETED',
@@ -132,6 +136,8 @@ export interface AccountApiClient {
   loginWithGoogle(request: OAuthLoginRequest): Promise<AuthSessionResponse>;
   signUpWithEmail(request: EmailSignupRequest): Promise<AuthSessionResponse>;
   loginWithEmail(request: EmailLoginRequest): Promise<AuthSessionResponse>;
+  requestEmailOtp(request: EmailOtpRequest): Promise<EmailOtpRequestResponse>;
+  verifyEmailOtp(request: EmailOtpVerifyRequest): Promise<AuthSessionResponse>;
   refresh(request: RefreshTokenRequest): Promise<TokenPairResponse>;
   logout(request: LogoutRequest): Promise<LogoutResponse>;
   getAuthMethods(): Promise<AuthMethodsResponse>;
@@ -259,6 +265,22 @@ export class HttpAccountApiClient implements AccountApiClient {
     return this.request<AuthSessionResponse>({
       method: 'POST',
       path: '/v1/auth/email/login',
+      body: request,
+    });
+  }
+
+  requestEmailOtp(request: EmailOtpRequest): Promise<EmailOtpRequestResponse> {
+    return this.request<EmailOtpRequestResponse>({
+      method: 'POST',
+      path: '/v1/auth/email/otp/request',
+      body: request,
+    });
+  }
+
+  verifyEmailOtp(request: EmailOtpVerifyRequest): Promise<AuthSessionResponse> {
+    return this.request<AuthSessionResponse>({
+      method: 'POST',
+      path: '/v1/auth/email/otp/verify',
       body: request,
     });
   }

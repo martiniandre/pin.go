@@ -1,3 +1,4 @@
+export { EmailAuthScreen, type EmailAuthScreenProps } from './screens/EmailAuthScreen';
 export { GoalScreen, type GoalScreenProps } from './screens/GoalScreen';
 export {
   NotifPermissionScreen,

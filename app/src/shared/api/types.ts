@@ -59,6 +59,27 @@ export interface EmailLoginRequest {
   password: string;
 }
 
+export type EmailOtpPurpose = 'login' | 'signup';
+
+export interface EmailOtpRequest {
+  email: string;
+  purpose: EmailOtpPurpose;
+}
+
+export interface EmailOtpRequestResponse {
+  sent: boolean;
+  expires_in_seconds: number;
+}
+
+export interface EmailOtpVerifyRequest {
+  email: string;
+  code: string;
+  purpose: EmailOtpPurpose;
+  display_name?: string | null;
+  timezone?: string;
+  terms_accepted?: boolean;
+}
+
 export type AuthMethodName = 'email' | 'google' | 'apple';
 
 export interface AuthMethodsResponse {
@@ -392,6 +413,7 @@ export type ApiErrorCode =
   | 'INVALID_OAUTH_TOKEN'
   | 'INVALID_REFRESH_TOKEN'
   | 'INVALID_RESET_TOKEN'
+  | 'INVALID_OTP_CODE'
   | 'PROVIDER_ALREADY_LINKED'
   | 'RATE_LIMITED'
   | 'ACCOUNT_DELETED'

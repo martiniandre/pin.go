@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import (
     AuthIdentity,
+    EmailOtpCode,
     EmailVerificationToken,
     PasswordResetToken,
     RefreshToken,
@@ -194,3 +195,81 @@ class AuthRepository:
             .values(used_at=revoked_at)
         )
         await self._session.execute(stmt)
+
+    async def revoke_unused_email_otps(
+        self,
+        *,
+        email: str,
+        purpose: str,
+        revoked_at: datetime,
+    ) -> None:
+        """Invalidate any previously issued unused OTP codes for an email and purpose."""
+        stmt = (
+            update(EmailOtpCode)
+            .where(
+                EmailOtpCode.email == email,
+                EmailOtpCode.purpose == purpose,
+                EmailOtpCode.used_at.is_(None),
+            )
+            .values(used_at=revoked_at)
+        )
+        await self._session.execute(stmt)
+
+    async def create_email_otp(
+        self,
+        *,
+        email: str,
+        purpose: str,
+        code_hash: str,
+        expires_at: datetime,
+        created_at: datetime,
+    ) -> EmailOtpCode:
+        otp = EmailOtpCode(
+            email=email,
+            purpose=purpose,
+            code_hash=code_hash,
+            attempts=0,
+            expires_at=expires_at,
+            created_at=created_at,
+        )
+        self._session.add(otp)
+        await self._session.flush()
+        return otp
+
+    async def get_latest_active_email_otp(
+        self,
+        *,
+        email: str,
+        purpose: str,
+    ) -> EmailOtpCode | None:
+        stmt = (
+            select(EmailOtpCode)
+            .where(
+                EmailOtpCode.email == email,
+                EmailOtpCode.purpose == purpose,
+                EmailOtpCode.used_at.is_(None),
+            )
+            .order_by(EmailOtpCode.created_at.desc())
+            .limit(1)
+        )
+        result = await self._session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def consume_email_otp_if_unused(
+        self,
+        *,
+        otp_id: UUID,
+        used_at: datetime,
+    ) -> bool:
+        """Atomically mark an OTP code as used and report whether 1 row was updated."""
+        stmt = (
+            update(EmailOtpCode)
+            .where(
+                EmailOtpCode.id == otp_id,
+                EmailOtpCode.used_at.is_(None),
+            )
+            .values(used_at=used_at)
+            .execution_options(synchronize_session=False)
+        )
+        result = await self._session.execute(stmt)
+        return getattr(result, "rowcount", 0) == 1

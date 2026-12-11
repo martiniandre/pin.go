@@ -39,6 +39,14 @@ class EmailSenderPort(Protocol):
         display_name: str | None,
     ) -> None: ...
 
+    async def send_otp_code(
+        self,
+        *,
+        to_email: str,
+        code: str,
+        purpose: str,
+    ) -> None: ...
+
 
 class RateLimiterPort(Protocol):
     """Port for tracking and enforcing rate limits by opaque key."""

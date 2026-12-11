@@ -47,6 +47,8 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" options={{ animation: 'fade', animationDuration: 180 }} />
         <Stack.Screen name="(auth)/sign-in" options={{ animation: 'fade', animationDuration: 180 }} />
+        <Stack.Screen name="(auth)/email-login" />
+        <Stack.Screen name="(auth)/email-signup" />
         <Stack.Screen name="(auth)/pet-name" />
         <Stack.Screen name="(auth)/goal" />
         <Stack.Screen name="(auth)/notifications" />
