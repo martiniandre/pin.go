@@ -211,23 +211,32 @@ async def test_apple_and_google_oauth_flows_and_errors(
     assert bad_google.json()["code"] == "INVALID_OAUTH_TOKEN"
 
 
-async def test_oauth_collision_with_existing_email_returns_conflict(
+async def test_oauth_auto_links_existing_email_account_and_signs_in(
     client: AsyncClient,
     fake_oauth: FakeOAuthVerifier,
 ) -> None:
-    await client.post(
+    signup = await client.post(
         "/v1/auth/email/signup",
         json={"email": "shared@example.com", "password": "password-1234"},
     )
+    assert signup.status_code == 201
+    original_user_id = signup.json()["user"]["id"]
+
     fake_oauth.register(
         "google",
         "google-shared",
         OAuthIdentity(subject="google-sub-shared", email="shared@example.com"),
     )
 
-    resp = await client.post("/v1/auth/google", json={"id_token": "google-shared"})
-    assert resp.status_code == 409
-    assert resp.json()["code"] == "EMAIL_ALREADY_EXISTS"
+    first_google = await client.post("/v1/auth/google", json={"id_token": "google-shared"})
+    assert first_google.status_code == 200
+    assert first_google.json()["user"]["id"] == original_user_id
+    assert first_google.json()["is_new_user"] is False
+
+    second_google = await client.post("/v1/auth/google", json={"id_token": "google-shared"})
+    assert second_google.status_code == 200
+    assert second_google.json()["user"]["id"] == original_user_id
+    assert second_google.json()["is_new_user"] is False
 
 
 async def test_refresh_rotation_reuse_rejection_and_logout(client: AsyncClient) -> None:

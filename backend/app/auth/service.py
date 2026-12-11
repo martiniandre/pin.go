@@ -179,33 +179,55 @@ class AuthService:
             normalized_email = (
                 validate_email_address(identity.email) if identity.email is not None else None
             )
-            if normalized_email is not None:
-                email_owner = await self._account_repo.get_by_email(normalized_email)
-                if email_owner is not None:
-                    raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS)
-
-            try:
-                user = await self._account_repo.create_user(
-                    auth_provider=provider,
-                    provider_subject=identity.subject,
-                    email=normalized_email,
-                    display_name=identity.display_name,
-                    password_hash=None,
-                    email_verified=identity.email_verified,
-                    timezone=payload.timezone or settings.default_timezone,
-                )
-            except IntegrityError as exc:
-                await self._session.rollback()
-                raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS) from exc
-
-            user.consents = await self._consent_repo.upsert_consents(
-                user_id=user.id,
-                items=[ConsentSubmitItem(document="terms_privacy", version=TERMS_PRIVACY_VERSION)],
-                accepted_at=now,
+            email_owner = (
+                await self._account_repo.get_by_email(normalized_email)
+                if normalized_email is not None
+                else None
             )
+            if email_owner is not None:
+                user = email_owner
+                try:
+                    async with self._session.begin_nested():
+                        await self._auth_repo.create_auth_identity(
+                            user_id=user.id,
+                            provider=provider.value,
+                            provider_subject=identity.subject,
+                            email=normalized_email,
+                            created_at=now,
+                        )
+                except IntegrityError:
+                    # Identity already linked concurrently; proceed with login.
+                    pass
+                is_new_user = False
+                reactivation_canceled = self._handle_deletion_on_login(user, now)
+            else:
+                try:
+                    user = await self._account_repo.create_user(
+                        auth_provider=provider,
+                        provider_subject=identity.subject,
+                        email=normalized_email,
+                        display_name=identity.display_name,
+                        password_hash=None,
+                        email_verified=identity.email_verified,
+                        timezone=payload.timezone or settings.default_timezone,
+                    )
+                except IntegrityError as exc:
+                    await self._session.rollback()
+                    raise AppError(ErrorCode.EMAIL_ALREADY_EXISTS) from exc
 
-            is_new_user = True
-            reactivation_canceled = False
+                user.consents = await self._consent_repo.upsert_consents(
+                    user_id=user.id,
+                    items=[
+                        ConsentSubmitItem(
+                            document="terms_privacy",
+                            version=TERMS_PRIVACY_VERSION,
+                        )
+                    ],
+                    accepted_at=now,
+                )
+
+                is_new_user = True
+                reactivation_canceled = False
 
         token_pair = await self._issue_token_pair(user.id, now)
         await self._session.commit()
