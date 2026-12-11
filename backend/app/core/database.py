@@ -45,10 +45,24 @@ class Base(DeclarativeBase):
     pass
 
 
-engine: AsyncEngine = create_async_engine(
-    settings.database_url,
-    pool_pre_ping=True,
-)
+def _build_engine() -> AsyncEngine:
+    if settings.database_url.startswith("postgresql+asyncpg://"):
+        return create_async_engine(
+            settings.database_url,
+            pool_pre_ping=True,
+            pool_size=5,
+            max_overflow=10,
+            pool_timeout=10,
+            pool_recycle=300,
+            connect_args={"command_timeout": settings.db_command_timeout_seconds},
+        )
+    return create_async_engine(
+        settings.database_url,
+        pool_pre_ping=True,
+    )
+
+
+engine: AsyncEngine = _build_engine()
 
 async_session_factory = async_sessionmaker(
     bind=engine,

@@ -13,6 +13,7 @@ from app.consent.router import router as consent_router
 from app.core.config import settings
 from app.core.errors import AppError, ErrorCode, ErrorResponse
 from app.core.logging import configure_logging, get_logger
+from app.core.rate_limit_middleware import IpRateLimitMiddleware
 from app.export.router import router as export_router
 from app.goal.router import router as goal_router
 from app.observability.router import admin_router, flags_router
@@ -124,6 +125,16 @@ def create_app() -> FastAPI:
         allow_headers=_ALLOWED_CORS_HEADERS,
     )
     application.add_middleware(MaxBodySizeMiddleware)
+    application.add_middleware(
+        IpRateLimitMiddleware,
+        api_prefix=settings.api_prefix,
+        general_max=settings.ip_rate_limit_general_max,
+        auth_max=settings.ip_rate_limit_auth_max,
+        window_seconds=settings.ip_rate_limit_window_seconds,
+        edge_shared_secret=settings.edge_shared_secret,
+        enabled=settings.ip_rate_limit_enabled
+        and settings.app_env not in {"development", "test"},
+    )
     application.add_middleware(SecurityHeadersMiddleware)
 
     @application.exception_handler(AppError)
