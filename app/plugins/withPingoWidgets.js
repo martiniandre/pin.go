@@ -53,12 +53,15 @@ const SHORTCUT_STRINGS_XML = `<?xml version="1.0" encoding="utf-8"?>
 
 const WIDGET_INFO_XML = `<?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-  android:minWidth="180dp"
-  android:minHeight="110dp"
+  android:minWidth="250dp"
+  android:minHeight="130dp"
+  android:minResizeWidth="180dp"
+  android:minResizeHeight="110dp"
   android:targetCellWidth="4"
   android:targetCellHeight="2"
   android:updatePeriodMillis="1800000"
   android:initialLayout="@layout/pingo_widget"
+  android:previewLayout="@layout/pingo_widget"
   android:description="@string/pingo_widget_description"
   android:resizeMode="horizontal|vertical"
   android:widgetCategory="home_screen" />
@@ -80,46 +83,113 @@ const WIDGET_LAYOUT_XML = `<?xml version="1.0" encoding="utf-8"?>
     android:orientation="horizontal"
     android:gravity="center_vertical">
 
-    <TextView
-      android:id="@+id/pingo_widget_title"
+    <FrameLayout
+      android:layout_width="64dp"
+      android:layout_height="64dp"
+      android:background="@drawable/pingo_widget_pet_box">
+
+      <ImageView
+        android:id="@+id/pingo_widget_pet_icon"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:layout_gravity="center"
+        android:contentDescription="Pingo"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_pingo_drop" />
+    </FrameLayout>
+
+    <LinearLayout
       android:layout_width="0dp"
       android:layout_height="wrap_content"
       android:layout_weight="1"
-      android:text="Pingo"
-      android:textColor="#14202E"
-      android:textSize="16sp"
+      android:layout_marginStart="12dp"
+      android:orientation="vertical">
+
+      <TextView
+        android:id="@+id/pingo_widget_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="PINGO · ANIMADO"
+        android:textColor="#556070"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+      <TextView
+        android:id="@+id/pingo_widget_volume"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="0 ml"
+        android:textColor="#14202E"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+      <TextView
+        android:id="@+id/pingo_widget_submeta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="de 2.000 ml · 2 de 4 vidas"
+        android:textColor="#556070"
+        android:textSize="12sp" />
+
+      <ProgressBar
+        android:id="@+id/pingo_widget_progress"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:layout_marginTop="6dp"
+        android:max="2000"
+        android:progress="0"
+        android:progressDrawable="@drawable/pingo_widget_progress" />
+    </LinearLayout>
+  </LinearLayout>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:orientation="horizontal">
+
+    <TextView
+      android:id="@+id/pingo_widget_log_cup_btn"
+      android:layout_width="0dp"
+      android:layout_height="42dp"
+      android:layout_weight="1"
+      android:background="@drawable/pingo_widget_btn_primary_bg"
+      android:ellipsize="end"
+      android:gravity="center"
+      android:maxLines="1"
+      android:paddingLeft="8dp"
+      android:paddingRight="8dp"
+      android:text="+ Copo 250 ml"
+      android:textColor="#FFFFFF"
+      android:textSize="13sp"
       android:textStyle="bold" />
 
     <TextView
-      android:id="@+id/pingo_widget_lives"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:text="2/4 vidas"
-      android:textColor="#E5534B"
-      android:textSize="12sp"
+      android:id="@+id/pingo_widget_log_bottle_btn"
+      android:layout_width="0dp"
+      android:layout_height="42dp"
+      android:layout_marginStart="8dp"
+      android:layout_weight="1"
+      android:background="@drawable/pingo_widget_btn_secondary_bg"
+      android:ellipsize="end"
+      android:gravity="center"
+      android:maxLines="1"
+      android:paddingLeft="8dp"
+      android:paddingRight="8dp"
+      android:text="+ Garrafa"
+      android:textColor="#14202E"
+      android:textSize="13sp"
       android:textStyle="bold" />
   </LinearLayout>
-
-  <TextView
-    android:id="@+id/pingo_widget_today"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="4dp"
-    android:text="0 ml de 2000 ml"
-    android:textColor="#556070"
-    android:textSize="13sp" />
-
-  <Button
-    android:id="@+id/pingo_widget_log_btn"
-    android:layout_width="match_parent"
-    android:layout_height="40dp"
-    android:layout_marginTop="10dp"
-    android:background="@drawable/pingo_widget_btn_bg"
-    android:text="+ Copo · 250 ml"
-    android:textAllCaps="false"
-    android:textColor="#FFFFFF"
-    android:textSize="13sp"
-    android:textStyle="bold" />
 </LinearLayout>
 `;
 
@@ -127,15 +197,94 @@ const WIDGET_BG_DRAWABLE = `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
   <solid android:color="#FFFFFF" />
   <stroke android:width="1dp" android:color="#D9E2EC" />
-  <corners android:radius="20dp" />
+  <corners android:radius="24dp" />
 </shape>
 `;
 
-const WIDGET_BTN_DRAWABLE = `<?xml version="1.0" encoding="utf-8"?>
+const WIDGET_PET_BOX_DRAWABLE = `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="#E3F0FC" />
+  <corners android:radius="18dp" />
+</shape>
+`;
+
+const WIDGET_BTN_PRIMARY_DRAWABLE = `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
   <solid android:color="#0B6BCB" />
   <corners android:radius="14dp" />
 </shape>
+`;
+
+const WIDGET_BTN_SECONDARY_DRAWABLE = `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="#FFFFFF" />
+  <stroke android:width="1dp" android:color="#D9E2EC" />
+  <corners android:radius="14dp" />
+</shape>
+`;
+
+const WIDGET_PROGRESS_DRAWABLE = `<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:id="@android:id/background">
+    <shape android:shape="rectangle">
+      <solid android:color="#E3F0FC" />
+      <corners android:radius="4dp" />
+    </shape>
+  </item>
+  <item android:id="@android:id/progress">
+    <clip>
+      <shape android:shape="rectangle">
+        <solid android:color="#0B6BCB" />
+        <corners android:radius="4dp" />
+      </shape>
+    </clip>
+  </item>
+</layer-list>
+`;
+
+const WIDGET_PET_DROP_VECTOR = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="48dp"
+  android:height="48dp"
+  android:viewportWidth="100"
+  android:viewportHeight="100">
+  <path
+    android:fillColor="#DCE7F2"
+    android:pathData="M24,90 A26,5 0 1,0 76,90 A26,5 0 1,0 24,90 Z" />
+  <path
+    android:fillColor="#5BB8F5"
+    android:strokeColor="#1E3A5F"
+    android:strokeWidth="3.5"
+    android:strokeLineJoin="round"
+    android:pathData="M50,12 C50,12 20,47 20,65 C20,81 33.4,91 50,91 C66.6,91 80,81 80,65 C80,47 50,12 50,12 Z" />
+  <path
+    android:fillColor="#BFE3FA"
+    android:pathData="M34,47 C30,54 28,60 28,65 C28,68 30,69 31.5,67 C33,65 34,58 37,50 C38,47 35.5,45 34,47 Z" />
+  <path
+    android:fillColor="#F4A3B4"
+    android:pathData="M28,68 A5.5,3.8 0 1,0 39,68 A5.5,3.8 0 1,0 28,68 Z" />
+  <path
+    android:fillColor="#F4A3B4"
+    android:pathData="M61,68 A5.5,3.8 0 1,0 72,68 A5.5,3.8 0 1,0 61,68 Z" />
+  <path
+    android:strokeColor="#1E3A5F"
+    android:strokeWidth="3.5"
+    android:strokeLineCap="round"
+    android:fillColor="#00000000"
+    android:pathData="M35,61 Q39,55 43,61" />
+  <path
+    android:strokeColor="#1E3A5F"
+    android:strokeWidth="3.5"
+    android:strokeLineCap="round"
+    android:fillColor="#00000000"
+    android:pathData="M57,61 Q61,55 65,61" />
+  <path
+    android:strokeColor="#1E3A5F"
+    android:strokeWidth="3.5"
+    android:strokeLineCap="round"
+    android:fillColor="#00000000"
+    android:pathData="M43,69 Q50,76 57,69" />
+</vector>
 `;
 
 function buildWidgetProviderKt(packageName) {
@@ -149,6 +298,8 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.RemoteViews
 import org.json.JSONObject
+import java.text.NumberFormat
+import java.util.Locale
 
 class PingoWidgetProvider : AppWidgetProvider() {
   override fun onUpdate(
@@ -164,34 +315,84 @@ class PingoWidgetProvider : AppWidgetProvider() {
       null
     }
 
-    val petName = json?.optString("petName", "Pingo") ?: "Pingo"
+    val petName = (json?.optString("petName", "Pingo") ?: "Pingo").ifBlank { "Pingo" }
+    val petState = json?.optString("petState", "happy") ?: "happy"
     val lives = json?.optInt("lives", 2) ?: 2
     val maxLives = json?.optInt("maxLives", 4) ?: 4
-    val todayMl = json?.optInt("todayMl", 0) ?: 0
-    val goalMl = json?.optInt("goalMl", 2000) ?: 2000
-    val cupMl = json?.optInt("defaultCupMl", 250) ?: 250
+    val todayMl = (json?.optInt("todayMl", 0) ?: 0).coerceAtLeast(0)
+    val goalMl = (json?.optInt("goalMl", 2000) ?: 2000).coerceAtLeast(1)
+    val cupMl = (json?.optInt("defaultCupMl", 250) ?: 250).coerceAtLeast(50)
+
+    val stateLabel = when (petState) {
+      "tired" -> "CANSADO"
+      "sleepy" -> "COM SONO"
+      "fainted" -> "DESMAIADO"
+      "paused" -> "PAUSADO"
+      else -> "ANIMADO"
+    }
+
+    val ptBr = Locale("pt", "BR")
+    val formatter = NumberFormat.getIntegerInstance(ptBr)
+    val formattedToday = formatter.format(todayMl)
+    val formattedGoal = formatter.format(goalMl)
+    val formattedCup = formatter.format(cupMl)
 
     for (appWidgetId in appWidgetIds) {
       val views = RemoteViews(context.packageName, R.layout.pingo_widget)
-      views.setTextViewText(R.id.pingo_widget_title, petName)
-      views.setTextViewText(R.id.pingo_widget_lives, "$lives/$maxLives vidas")
-      views.setTextViewText(R.id.pingo_widget_today, "$todayMl ml de $goalMl ml")
-      views.setTextViewText(R.id.pingo_widget_log_btn, "+ Copo · $cupMl ml")
+      views.setTextViewText(
+        R.id.pingo_widget_header,
+        "\${petName.uppercase(ptBr)} · $stateLabel"
+      )
+      views.setTextViewText(R.id.pingo_widget_volume, "$formattedToday ml")
+      views.setTextViewText(
+        R.id.pingo_widget_submeta,
+        "de $formattedGoal ml · $lives de $maxLives vidas"
+      )
+      views.setProgressBar(
+        R.id.pingo_widget_progress,
+        goalMl,
+        todayMl.coerceAtMost(goalMl),
+        false
+      )
+      views.setTextViewText(R.id.pingo_widget_log_cup_btn, "+ Copo $formattedCup ml")
+      views.setTextViewText(R.id.pingo_widget_log_bottle_btn, "+ Garrafa")
 
-      val quickLogIntent = Intent(
-        Intent.ACTION_VIEW,
-        Uri.parse("pingo://quick-log?container=cup&source=widget")
-      ).apply {
-        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-      }
-      val pendingIntent = PendingIntent.getActivity(
+      val cupIntent = PendingIntent.getActivity(
         context,
-        appWidgetId,
-        quickLogIntent,
+        appWidgetId * 10 + 1,
+        Intent(
+          Intent.ACTION_VIEW,
+          Uri.parse("pingo://quick-log?container=cup&source=widget")
+        ).apply {
+          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
       )
-      views.setOnClickPendingIntent(R.id.pingo_widget_log_btn, pendingIntent)
-      views.setOnClickPendingIntent(R.id.pingo_widget_root, pendingIntent)
+
+      val bottleIntent = PendingIntent.getActivity(
+        context,
+        appWidgetId * 10 + 2,
+        Intent(
+          Intent.ACTION_VIEW,
+          Uri.parse("pingo://quick-log?container=bottle&source=widget")
+        ).apply {
+          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+      )
+
+      val openAppIntent = PendingIntent.getActivity(
+        context,
+        appWidgetId * 10 + 3,
+        Intent(Intent.ACTION_VIEW, Uri.parse("pingo://")).apply {
+          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+      )
+
+      views.setOnClickPendingIntent(R.id.pingo_widget_log_cup_btn, cupIntent)
+      views.setOnClickPendingIntent(R.id.pingo_widget_log_bottle_btn, bottleIntent)
+      views.setOnClickPendingIntent(R.id.pingo_widget_root, openAppIntent)
 
       appWidgetManager.updateAppWidget(appWidgetId, views)
     }
@@ -410,8 +611,24 @@ function withPingoWidgets(config) {
         WIDGET_BG_DRAWABLE,
       );
       writeFileEnsuringDir(
-        path.join(resDir, 'drawable', 'pingo_widget_btn_bg.xml'),
-        WIDGET_BTN_DRAWABLE,
+        path.join(resDir, 'drawable', 'pingo_widget_pet_box.xml'),
+        WIDGET_PET_BOX_DRAWABLE,
+      );
+      writeFileEnsuringDir(
+        path.join(resDir, 'drawable', 'pingo_widget_btn_primary_bg.xml'),
+        WIDGET_BTN_PRIMARY_DRAWABLE,
+      );
+      writeFileEnsuringDir(
+        path.join(resDir, 'drawable', 'pingo_widget_btn_secondary_bg.xml'),
+        WIDGET_BTN_SECONDARY_DRAWABLE,
+      );
+      writeFileEnsuringDir(
+        path.join(resDir, 'drawable', 'pingo_widget_progress.xml'),
+        WIDGET_PROGRESS_DRAWABLE,
+      );
+      writeFileEnsuringDir(
+        path.join(resDir, 'drawable', 'ic_pingo_drop.xml'),
+        WIDGET_PET_DROP_VECTOR,
       );
       writeFileEnsuringDir(
         path.join(packageDir, 'PingoWidgetProvider.kt'),
