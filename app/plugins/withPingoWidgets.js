@@ -293,22 +293,118 @@ function buildWidgetProviderKt(packageName) {
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.RemoteViews
+import org.json.JSONArray
 import org.json.JSONObject
 import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
+import java.util.UUID
 
 class PingoWidgetProvider : AppWidgetProvider() {
+  companion object {
+    const val ACTION_LOG_CUP = "${packageName}.widget.ACTION_LOG_CUP"
+    const val ACTION_LOG_BOTTLE = "${packageName}.widget.ACTION_LOG_BOTTLE"
+    private const val SNAPSHOT_KEY = "snapshot_json"
+    private const val PENDING_TAPS_KEY = "pending_taps_json"
+  }
+
+  override fun onReceive(context: Context, intent: Intent) {
+    super.onReceive(context, intent)
+    when (intent.action) {
+      ACTION_LOG_CUP -> {
+        recordDirectTap(context, "cup")
+        updateAllWidgets(context)
+      }
+      ACTION_LOG_BOTTLE -> {
+        recordDirectTap(context, "bottle")
+        updateAllWidgets(context)
+      }
+    }
+  }
+
   override fun onUpdate(
     context: Context,
     appWidgetManager: AppWidgetManager,
     appWidgetIds: IntArray
   ) {
+    renderWidgets(context, appWidgetManager, appWidgetIds)
+  }
+
+  private fun updateAllWidgets(context: Context) {
+    val manager = AppWidgetManager.getInstance(context)
+    val component = ComponentName(context, PingoWidgetProvider::class.java)
+    val ids = manager.getAppWidgetIds(component)
+    if (ids.isNotEmpty()) {
+      renderWidgets(context, manager, ids)
+    }
+  }
+
+  private fun recordDirectTap(context: Context, container: String) {
     val prefs = context.getSharedPreferences("${WIDGET_PREFS_NAME}", Context.MODE_PRIVATE)
-    val raw = prefs.getString("snapshot_json", null)
+    val raw = prefs.getString(SNAPSHOT_KEY, null)
+    val snapshot = try {
+      if (raw != null) JSONObject(raw) else JSONObject()
+    } catch (_: Exception) {
+      JSONObject()
+    }
+
+    val cupMl = snapshot.optInt("defaultCupMl", 250).coerceAtLeast(50)
+    val bottleMl = snapshot.optInt("defaultBottleMl", 500).coerceAtLeast(100)
+    val volumeMl = if (container == "bottle") bottleMl else cupMl
+    val currentToday = snapshot.optInt("todayMl", 0).coerceAtLeast(0)
+    val nextToday = currentToday + volumeMl
+
+    val isoFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+      timeZone = TimeZone.getTimeZone("UTC")
+    }
+    val nowIso = isoFormat.format(Date())
+
+    snapshot.put("todayMl", nextToday)
+    snapshot.put("updatedAt", nowIso)
+    val currentState = snapshot.optString("petState", "happy")
+    if (currentState == "fainted") {
+      snapshot.put("petState", "happy")
+      if (snapshot.optInt("lives", 0) == 0) {
+        snapshot.put("lives", 1)
+      }
+    } else if (currentState == "tired" || currentState == "sleepy") {
+      snapshot.put("petState", "happy")
+    }
+
+    val pending = try {
+      JSONArray(prefs.getString(PENDING_TAPS_KEY, "[]"))
+    } catch (_: Exception) {
+      JSONArray()
+    }
+    pending.put(
+      JSONObject()
+        .put("id", UUID.randomUUID().toString())
+        .put("container", container)
+        .put("volumeMl", volumeMl)
+        .put("loggedAt", nowIso)
+        .put("source", "widget")
+    )
+
+    prefs.edit()
+      .putString(SNAPSHOT_KEY, snapshot.toString())
+      .putString(PENDING_TAPS_KEY, pending.toString())
+      .apply()
+  }
+
+  private fun renderWidgets(
+    context: Context,
+    appWidgetManager: AppWidgetManager,
+    appWidgetIds: IntArray
+  ) {
+    val prefs = context.getSharedPreferences("${WIDGET_PREFS_NAME}", Context.MODE_PRIVATE)
+    val raw = prefs.getString(SNAPSHOT_KEY, null)
     val json = try {
       if (raw != null) JSONObject(raw) else null
     } catch (_: Exception) {
@@ -357,26 +453,20 @@ class PingoWidgetProvider : AppWidgetProvider() {
       views.setTextViewText(R.id.pingo_widget_log_cup_btn, "+ Copo $formattedCup ml")
       views.setTextViewText(R.id.pingo_widget_log_bottle_btn, "+ Garrafa")
 
-      val cupIntent = PendingIntent.getActivity(
+      val cupBroadcast = PendingIntent.getBroadcast(
         context,
         appWidgetId * 10 + 1,
-        Intent(
-          Intent.ACTION_VIEW,
-          Uri.parse("pingo://quick-log?container=cup&source=widget")
-        ).apply {
-          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        Intent(context, PingoWidgetProvider::class.java).apply {
+          action = ACTION_LOG_CUP
         },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
       )
 
-      val bottleIntent = PendingIntent.getActivity(
+      val bottleBroadcast = PendingIntent.getBroadcast(
         context,
         appWidgetId * 10 + 2,
-        Intent(
-          Intent.ACTION_VIEW,
-          Uri.parse("pingo://quick-log?container=bottle&source=widget")
-        ).apply {
-          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        Intent(context, PingoWidgetProvider::class.java).apply {
+          action = ACTION_LOG_BOTTLE
         },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
       )
@@ -390,8 +480,8 @@ class PingoWidgetProvider : AppWidgetProvider() {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
       )
 
-      views.setOnClickPendingIntent(R.id.pingo_widget_log_cup_btn, cupIntent)
-      views.setOnClickPendingIntent(R.id.pingo_widget_log_bottle_btn, bottleIntent)
+      views.setOnClickPendingIntent(R.id.pingo_widget_log_cup_btn, cupBroadcast)
+      views.setOnClickPendingIntent(R.id.pingo_widget_log_bottle_btn, bottleBroadcast)
       views.setOnClickPendingIntent(R.id.pingo_widget_root, openAppIntent)
 
       appWidgetManager.updateAppWidget(appWidgetId, views)
@@ -425,11 +515,36 @@ class PingoWidgetBridgeModule(private val reactContext: ReactApplicationContext)
   fun setSnapshotJson(appGroup: String, json: String, promise: Promise) {
     try {
       val prefs = reactContext.getSharedPreferences("${WIDGET_PREFS_NAME}", Context.MODE_PRIVATE)
-      prefs.edit().putString("snapshot_json", json).apply()
-      reloadWidgets()
+      val pendingRaw = prefs.getString("pending_taps_json", null)
+      val hasPendingTaps = !pendingRaw.isNullOrBlank() && pendingRaw != "[]"
+      if (!hasPendingTaps) {
+        prefs.edit().putString("snapshot_json", json).apply()
+        reloadWidgets()
+      }
       promise.resolve(null)
     } catch (e: Exception) {
       promise.reject("WIDGET_SYNC_ERROR", e)
+    }
+  }
+
+  @ReactMethod
+  fun getPendingTapsJson(appGroup: String, promise: Promise) {
+    try {
+      val prefs = reactContext.getSharedPreferences("${WIDGET_PREFS_NAME}", Context.MODE_PRIVATE)
+      promise.resolve(prefs.getString("pending_taps_json", null))
+    } catch (e: Exception) {
+      promise.reject("WIDGET_READ_TAPS_ERROR", e)
+    }
+  }
+
+  @ReactMethod
+  fun clearPendingTaps(appGroup: String, promise: Promise) {
+    try {
+      val prefs = reactContext.getSharedPreferences("${WIDGET_PREFS_NAME}", Context.MODE_PRIVATE)
+      prefs.edit().remove("pending_taps_json").apply()
+      promise.resolve(null)
+    } catch (e: Exception) {
+      promise.reject("WIDGET_CLEAR_TAPS_ERROR", e)
     }
   }
 
@@ -551,6 +666,7 @@ function withPingoWidgets(config) {
       (r) => r.$?.['android:name'] === '.PingoWidgetProvider',
     );
     if (!hasWidgetReceiver) {
+      const packageName = mod.android?.package ?? 'app.pingo.mobile';
       application.receiver.push({
         $: {
           'android:name': '.PingoWidgetProvider',
@@ -559,7 +675,11 @@ function withPingoWidgets(config) {
         },
         'intent-filter': [
           {
-            action: [{ $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } }],
+            action: [
+              { $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } },
+              { $: { 'android:name': `${packageName}.widget.ACTION_LOG_CUP` } },
+              { $: { 'android:name': `${packageName}.widget.ACTION_LOG_BOTTLE` } },
+            ],
           },
         ],
         'meta-data': [

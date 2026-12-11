@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AppState } from 'react-native';
 
 import {
   useContainersQuery,
@@ -42,6 +43,18 @@ export function useWidgetSync(options?: {
     await syncNow();
     return pendingTaps.length;
   }, [syncNow, widgetBridge]);
+
+  useEffect(() => {
+    void drainAndSyncWidgetTaps();
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void drainAndSyncWidgetTaps();
+      }
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, [drainAndSyncWidgetTaps]);
 
   useEffect(() => {
     if (!petQuery.data) {
