@@ -29,6 +29,7 @@ import type {
   PasswordResetRequestResponse,
 } from '@/shared/api/types';
 import { createNativeOAuthProvider } from '@/shared/lib/oauth';
+import { defaultWidgetBridge } from '@/features/widget/providers/nativeWidgetBridge';
 import {
   createSecureSessionTokenStore,
   hasStoredWebTokensSync,
@@ -177,6 +178,7 @@ export function AuthProvider({
 
   const handleSessionExpired = useCallback(() => {
     void oauthProvider.signOutGoogle?.().catch(() => undefined);
+    void defaultWidgetBridge.clearSnapshot().catch(() => undefined);
     queryClient.clear();
     setUser(null);
     setReactivationCanceled(false);
@@ -448,6 +450,7 @@ export function AuthProvider({
       // Local sign-out always clears SecureStore even if network logout cannot complete.
     } finally {
       await oauthProvider.signOutGoogle?.().catch(() => undefined);
+      await defaultWidgetBridge.clearSnapshot().catch(() => undefined);
       await tokenStore.clearTokens();
       queryClient.clear();
       setUser(null);
@@ -460,6 +463,7 @@ export function AuthProvider({
   const deleteAccount = useCallback(async () => {
     const result = await apiClient.deleteAccount();
     await oauthProvider.signOutGoogle?.().catch(() => undefined);
+    await defaultWidgetBridge.clearSnapshot().catch(() => undefined);
     await tokenStore.clearTokens();
     queryClient.clear();
     setUser(null);

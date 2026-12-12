@@ -6,6 +6,7 @@ export interface WidgetBridgePort {
   recordPendingTap(tap: WidgetPendingTap): Promise<void>;
   drainPendingTaps(): Promise<WidgetPendingTap[]>;
   reloadTimelines(): Promise<void>;
+  clearSnapshot?(): Promise<void>;
 }
 
 export interface QuickActionsPort {

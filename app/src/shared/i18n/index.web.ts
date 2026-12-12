@@ -1,10 +1,14 @@
 import { createInstance } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import { offlineStorage } from '@/shared/lib/offlineStorage';
+
 import ptBR from './locales/pt-BR.json';
 
 export const SUPPORTED_LANGUAGES = ['pt-BR', 'en'] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
+
+const LANGUAGE_STORAGE_KEY = 'pingo.app.language';
 
 export function resolveSystemLanguage(): SupportedLanguage {
   if (typeof navigator !== 'undefined' && typeof navigator.language === 'string') {
@@ -13,6 +17,22 @@ export function resolveSystemLanguage(): SupportedLanguage {
     }
   }
   return 'pt-BR';
+}
+
+export function getStoredLanguage(): SupportedLanguage | null {
+  try {
+    const raw = offlineStorage.getString(LANGUAGE_STORAGE_KEY);
+    if (raw === 'pt-BR' || raw === 'en') {
+      return raw;
+    }
+  } catch {
+    // Ignore storage read issues during early boot.
+  }
+  return null;
+}
+
+export function normalizeLanguage(lang?: string | null): SupportedLanguage {
+  return lang?.toLowerCase().startsWith('en') ? 'en' : 'pt-BR';
 }
 
 const i18n = createInstance();
@@ -39,7 +59,7 @@ i18n.changeLanguage = (async (
   return originalChangeLanguage(lng, callback);
 }) as typeof i18n.changeLanguage;
 
-const detectedLanguage = resolveSystemLanguage();
+const detectedLanguage = getStoredLanguage() ?? resolveSystemLanguage();
 
 void i18n.use(initReactI18next).init({
   initAsync: false,
@@ -55,6 +75,15 @@ void i18n.use(initReactI18next).init({
 
 if (typeof window !== 'undefined' && detectedLanguage === 'en') {
   void i18n.changeLanguage('en');
+}
+
+export async function setAppLanguage(language: SupportedLanguage): Promise<void> {
+  try {
+    offlineStorage.set(LANGUAGE_STORAGE_KEY, language);
+  } catch {
+    // Ignore persistence errors and still update active in-memory language.
+  }
+  await i18n.changeLanguage(language);
 }
 
 export default i18n;

@@ -15,6 +15,7 @@ interface NativePingoWidgetBridgeModule {
   setSnapshotJson?: (appGroup: string, json: string) => Promise<void>;
   getPendingTapsJson?: (appGroup: string) => Promise<string | null>;
   clearPendingTaps?: (appGroup: string) => Promise<void>;
+  clearSnapshot?: () => Promise<void>;
   reloadAllTimelines?: () => Promise<void>;
 }
 
@@ -86,6 +87,15 @@ export class NativeWidgetBridge implements WidgetBridgePort {
     }
   }
 
+  async clearSnapshot(): Promise<void> {
+    offlineStorage.remove(WIDGET_SNAPSHOT_STORAGE_KEY);
+    offlineStorage.remove(WIDGET_PENDING_TAPS_STORAGE_KEY);
+    const nativeModule = getNativeWidgetModule();
+    if (nativeModule?.clearSnapshot) {
+      await nativeModule.clearSnapshot();
+    }
+  }
+
   private readLocalPendingTaps(): WidgetPendingTap[] {
     const raw = offlineStorage.getString(WIDGET_PENDING_TAPS_STORAGE_KEY);
     if (!raw) {
@@ -127,6 +137,12 @@ export class FakeWidgetBridge implements WidgetBridgePort {
   }
 
   async reloadTimelines(): Promise<void> {
+    this.reloadCount += 1;
+  }
+
+  async clearSnapshot(): Promise<void> {
+    this.snapshot = null;
+    this.pendingTaps = [];
     this.reloadCount += 1;
   }
 }

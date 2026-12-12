@@ -8,6 +8,7 @@ import {
   isNetworkError,
   mapErrorToTranslationKey,
 } from '@/shared/api/client';
+import { normalizeLanguage, setAppLanguage } from '@/shared/i18n';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { theme } from '@/shared/theme/tokens';
 import { Button, NoticeBanner } from '@/shared/ui';
@@ -40,8 +41,9 @@ export function SignInScreen({
   googleSignInEnabled = Boolean(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID) ||
     process.env.NODE_ENV === 'test',
 }: SignInScreenProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { signInWithGoogle } = useAuth();
+  const activeLanguage = normalizeLanguage(i18n.language);
 
   const [isGooglePending, setIsGooglePending] = useState(false);
   const [banner, setBanner] = useState<ErrorBannerState | null>(null);
@@ -82,6 +84,53 @@ export function SignInScreen({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        <View style={styles.topBar}>
+          <View style={styles.langPill} accessibilityRole="radiogroup">
+            <Pressable
+              accessibilityRole="radio"
+              accessibilityState={{ checked: activeLanguage === 'pt-BR' }}
+              onPress={() => {
+                void setAppLanguage('pt-BR');
+              }}
+              style={[
+                styles.langOption,
+                activeLanguage === 'pt-BR' && styles.langOptionActive,
+              ]}
+              testID="signin-lang-pt"
+            >
+              <Text
+                style={[
+                  styles.langText,
+                  activeLanguage === 'pt-BR' && styles.langTextActive,
+                ]}
+              >
+                PT
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="radio"
+              accessibilityState={{ checked: activeLanguage === 'en' }}
+              onPress={() => {
+                void setAppLanguage('en');
+              }}
+              style={[
+                styles.langOption,
+                activeLanguage === 'en' && styles.langOptionActive,
+              ]}
+              testID="signin-lang-en"
+            >
+              <Text
+                style={[
+                  styles.langText,
+                  activeLanguage === 'en' && styles.langTextActive,
+                ]}
+              >
+                EN
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
         <View style={styles.hero}>
           <WelcomeMascot
             accessibilityLabel={t('auth.signIn.mascotAlt')}
@@ -200,9 +249,40 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'space-between',
     paddingHorizontal: theme.spacing.screenHorizontal,
-    paddingTop: theme.spacing.lg,
+    paddingTop: theme.spacing.sm,
     paddingBottom: theme.spacing.xxl,
-    gap: theme.spacing.xxl,
+    gap: theme.spacing.lg,
+  },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+  },
+  langPill: {
+    flexDirection: 'row',
+    backgroundColor: theme.colors.surface,
+    borderWidth: theme.sizes.borderWidthThin,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radii.chip,
+    padding: 3,
+    gap: 2,
+  },
+  langOption: {
+    minWidth: 40,
+    minHeight: 32,
+    paddingHorizontal: theme.spacing.sm,
+    borderRadius: theme.radii.chip,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  langOptionActive: {
+    backgroundColor: theme.colors.primary,
+  },
+  langText: {
+    ...theme.typography.tabLabel,
+    color: theme.colors.mutedForeground,
+  },
+  langTextActive: {
+    color: theme.colors.primaryForeground,
   },
   hero: {
     flexGrow: 1,

@@ -51,6 +51,16 @@ const SHORTCUT_STRINGS_XML = `<?xml version="1.0" encoding="utf-8"?>
 </resources>
 `;
 
+const SHORTCUT_STRINGS_EN_XML = `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="pingo_shortcut_cup_short">Log cup</string>
+  <string name="pingo_shortcut_cup_long">Log a cup in pin.go</string>
+  <string name="pingo_shortcut_bottle_short">Log bottle</string>
+  <string name="pingo_shortcut_bottle_long">Log a bottle in pin.go</string>
+  <string name="pingo_widget_description">Shows your pet and logs 1 cup with one tap</string>
+</resources>
+`;
+
 const WIDGET_INFO_XML = `<?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
   android:minWidth="250dp"
@@ -242,7 +252,8 @@ const WIDGET_PROGRESS_DRAWABLE = `<?xml version="1.0" encoding="utf-8"?>
 </layer-list>
 `;
 
-const WIDGET_PET_DROP_VECTOR = `<?xml version="1.0" encoding="utf-8"?>
+function buildPetDropVector(fillColor, highlightColor) {
+  return `<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
   android:width="48dp"
   android:height="48dp"
@@ -252,13 +263,13 @@ const WIDGET_PET_DROP_VECTOR = `<?xml version="1.0" encoding="utf-8"?>
     android:fillColor="#DCE7F2"
     android:pathData="M24,90 A26,5 0 1,0 76,90 A26,5 0 1,0 24,90 Z" />
   <path
-    android:fillColor="#5BB8F5"
+    android:fillColor="${fillColor}"
     android:strokeColor="#1E3A5F"
     android:strokeWidth="3.5"
     android:strokeLineJoin="round"
     android:pathData="M50,12 C50,12 20,47 20,65 C20,81 33.4,91 50,91 C66.6,91 80,81 80,65 C80,47 50,12 50,12 Z" />
   <path
-    android:fillColor="#BFE3FA"
+    android:fillColor="${highlightColor}"
     android:pathData="M34,47 C30,54 28,60 28,65 C28,68 30,69 31.5,67 C33,65 34,58 37,50 C38,47 35.5,45 34,47 Z" />
   <path
     android:fillColor="#F4A3B4"
@@ -286,6 +297,12 @@ const WIDGET_PET_DROP_VECTOR = `<?xml version="1.0" encoding="utf-8"?>
     android:pathData="M43,69 Q50,76 57,69" />
 </vector>
 `;
+}
+
+const WIDGET_PET_DROP_VECTOR = buildPetDropVector('#5BB8F5', '#BFE3FA');
+const WIDGET_PET_DROP_TEAL_VECTOR = buildPetDropVector('#5FD0C0', '#C2F0E9');
+const WIDGET_PET_DROP_LILAC_VECTOR = buildPetDropVector('#B49CF2', '#E2D8FA');
+const WIDGET_PET_DROP_ORANGE_VECTOR = buildPetDropVector('#F7B96B', '#FDE3C0');
 
 function buildWidgetProviderKt(packageName) {
   return `package ${packageName}
@@ -348,11 +365,11 @@ class PingoWidgetProvider : AppWidgetProvider() {
 
   private fun recordDirectTap(context: Context, container: String) {
     val prefs = context.getSharedPreferences("${WIDGET_PREFS_NAME}", Context.MODE_PRIVATE)
-    val raw = prefs.getString(SNAPSHOT_KEY, null)
+    val raw = prefs.getString(SNAPSHOT_KEY, null) ?: return
     val snapshot = try {
-      if (raw != null) JSONObject(raw) else JSONObject()
+      JSONObject(raw)
     } catch (_: Exception) {
-      JSONObject()
+      return
     }
 
     val cupMl = snapshot.optInt("defaultCupMl", 250).coerceAtLeast(50)
@@ -412,7 +429,15 @@ class PingoWidgetProvider : AppWidgetProvider() {
     }
 
     val petName = (json?.optString("petName", "Pingo") ?: "Pingo").ifBlank { "Pingo" }
+    val petColor = json?.optString("petColor", "blue") ?: "blue"
     val petState = json?.optString("petState", "happy") ?: "happy"
+    val isSignedIn = json != null
+    val petDrawableRes = when (petColor) {
+      "teal" -> R.drawable.ic_pingo_drop_teal
+      "lilac" -> R.drawable.ic_pingo_drop_lilac
+      "orange" -> R.drawable.ic_pingo_drop_orange
+      else -> R.drawable.ic_pingo_drop
+    }
     val lives = json?.optInt("lives", 2) ?: 2
     val maxLives = json?.optInt("maxLives", 4) ?: 4
     val todayMl = (json?.optInt("todayMl", 0) ?: 0).coerceAtLeast(0)
@@ -459,6 +484,7 @@ class PingoWidgetProvider : AppWidgetProvider() {
 
     for (appWidgetId in appWidgetIds) {
       val views = RemoteViews(context.packageName, R.layout.pingo_widget)
+      views.setImageViewResource(R.id.pingo_widget_pet_icon, petDrawableRes)
       views.setTextViewText(
         R.id.pingo_widget_header,
         "\${petName.uppercase(displayLocale)} · $stateLabel"
@@ -474,24 +500,6 @@ class PingoWidgetProvider : AppWidgetProvider() {
       views.setTextViewText(R.id.pingo_widget_log_cup_btn, cupButtonLabel)
       views.setTextViewText(R.id.pingo_widget_log_bottle_btn, bottleButtonLabel)
 
-      val cupBroadcast = PendingIntent.getBroadcast(
-        context,
-        appWidgetId * 10 + 1,
-        Intent(context, PingoWidgetProvider::class.java).apply {
-          action = ACTION_LOG_CUP
-        },
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-      )
-
-      val bottleBroadcast = PendingIntent.getBroadcast(
-        context,
-        appWidgetId * 10 + 2,
-        Intent(context, PingoWidgetProvider::class.java).apply {
-          action = ACTION_LOG_BOTTLE
-        },
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-      )
-
       val openAppIntent = PendingIntent.getActivity(
         context,
         appWidgetId * 10 + 3,
@@ -501,8 +509,31 @@ class PingoWidgetProvider : AppWidgetProvider() {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
       )
 
-      views.setOnClickPendingIntent(R.id.pingo_widget_log_cup_btn, cupBroadcast)
-      views.setOnClickPendingIntent(R.id.pingo_widget_log_bottle_btn, bottleBroadcast)
+      if (isSignedIn) {
+        val cupBroadcast = PendingIntent.getBroadcast(
+          context,
+          appWidgetId * 10 + 1,
+          Intent(context, PingoWidgetProvider::class.java).apply {
+            action = ACTION_LOG_CUP
+          },
+          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val bottleBroadcast = PendingIntent.getBroadcast(
+          context,
+          appWidgetId * 10 + 2,
+          Intent(context, PingoWidgetProvider::class.java).apply {
+            action = ACTION_LOG_BOTTLE
+          },
+          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        views.setOnClickPendingIntent(R.id.pingo_widget_log_cup_btn, cupBroadcast)
+        views.setOnClickPendingIntent(R.id.pingo_widget_log_bottle_btn, bottleBroadcast)
+      } else {
+        views.setOnClickPendingIntent(R.id.pingo_widget_log_cup_btn, openAppIntent)
+        views.setOnClickPendingIntent(R.id.pingo_widget_log_bottle_btn, openAppIntent)
+      }
       views.setOnClickPendingIntent(R.id.pingo_widget_root, openAppIntent)
 
       appWidgetManager.updateAppWidget(appWidgetId, views)
@@ -566,6 +597,21 @@ class PingoWidgetBridgeModule(private val reactContext: ReactApplicationContext)
       promise.resolve(null)
     } catch (e: Exception) {
       promise.reject("WIDGET_CLEAR_TAPS_ERROR", e)
+    }
+  }
+
+  @ReactMethod
+  fun clearSnapshot(promise: Promise) {
+    try {
+      val prefs = reactContext.getSharedPreferences("${WIDGET_PREFS_NAME}", Context.MODE_PRIVATE)
+      prefs.edit()
+        .remove("snapshot_json")
+        .remove("pending_taps_json")
+        .apply()
+      reloadWidgets()
+      promise.resolve(null)
+    } catch (e: Exception) {
+      promise.reject("WIDGET_CLEAR_SNAPSHOT_ERROR", e)
     }
   }
 
@@ -746,6 +792,10 @@ function withPingoWidgets(config) {
       writeFileEnsuringDir(path.join(resDir, 'xml', 'shortcuts.xml'), SHORTCUTS_XML);
       writeFileEnsuringDir(path.join(resDir, 'xml', 'pingo_widget_info.xml'), WIDGET_INFO_XML);
       writeFileEnsuringDir(path.join(resDir, 'values', 'pingo_widgets.xml'), SHORTCUT_STRINGS_XML);
+      writeFileEnsuringDir(
+        path.join(resDir, 'values-en', 'pingo_widgets.xml'),
+        SHORTCUT_STRINGS_EN_XML,
+      );
       writeFileEnsuringDir(path.join(resDir, 'layout', 'pingo_widget.xml'), WIDGET_LAYOUT_XML);
       writeFileEnsuringDir(
         path.join(resDir, 'drawable', 'pingo_widget_bg.xml'),
@@ -770,6 +820,18 @@ function withPingoWidgets(config) {
       writeFileEnsuringDir(
         path.join(resDir, 'drawable', 'ic_pingo_drop.xml'),
         WIDGET_PET_DROP_VECTOR,
+      );
+      writeFileEnsuringDir(
+        path.join(resDir, 'drawable', 'ic_pingo_drop_teal.xml'),
+        WIDGET_PET_DROP_TEAL_VECTOR,
+      );
+      writeFileEnsuringDir(
+        path.join(resDir, 'drawable', 'ic_pingo_drop_lilac.xml'),
+        WIDGET_PET_DROP_LILAC_VECTOR,
+      );
+      writeFileEnsuringDir(
+        path.join(resDir, 'drawable', 'ic_pingo_drop_orange.xml'),
+        WIDGET_PET_DROP_ORANGE_VECTOR,
       );
       writeFileEnsuringDir(
         path.join(packageDir, 'PingoWidgetProvider.kt'),
