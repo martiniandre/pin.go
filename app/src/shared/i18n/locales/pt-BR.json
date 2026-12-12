@@ -343,6 +343,7 @@
       "cosmetics": "Visuais do Pingo",
       "loginMethods": "Métodos de entrada",
       "timezone": "Fuso horário",
+      "language": "Idioma",
       "healthNotice": "Aviso de saúde",
       "exportData": "Exportar meus dados",
       "deleteAccount": "Excluir conta",
@@ -361,6 +362,12 @@
       "errorTitle": "Não foi possível exportar agora"
     },
     "signOutConfirm": "Sair da conta",
+    "languageModal": {
+      "title": "Idioma do app",
+      "subtitle": "Escolha o idioma usado no app e no widget da tela inicial.",
+      "ptBR": "Português (Brasil)",
+      "en": "English"
+    },
     "loadError": "Não foi possível atualizar seu perfil agora.",
     "remindersSummaryOff": "Desligados",
     "remindersSummaryCount": "{{count}} por dia",

@@ -12,9 +12,10 @@ import {
 } from '@/features/water-log/hooks/useWaterLog';
 import { formatVolumeNumber } from '@/features/water-log/utils/formatters';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
+import { normalizeLanguage, setAppLanguage, type SupportedLanguage } from '@/shared/i18n';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { theme } from '@/shared/theme/tokens';
-import { Card, Chip, ListRow, NoticeBanner, SkeletonBlock } from '@/shared/ui';
+import { AppModal, Button, Card, Chip, ListRow, NoticeBanner, SkeletonBlock } from '@/shared/ui';
 
 import { HealthNoticeModal } from '../components/HealthNoticeModal';
 import { LoginMethodsModal } from '../components/LoginMethodsModal';
@@ -92,6 +93,7 @@ export function ProfileScreen({
   const [goalModalVisible, setGoalModalVisible] = useState(false);
   const [containersModalVisible, setContainersModalVisible] = useState(false);
   const [timezoneModalVisible, setTimezoneModalVisible] = useState(false);
+  const [languageModalVisible, setLanguageModalVisible] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [topFeedback, setTopFeedback] = useState<Omit<FeedbackState, 'retryTarget'> | null>(null);
@@ -373,6 +375,18 @@ export function ProfileScreen({
             testID="profile-row-timezone"
           />
           <ListRow
+            label={t('profile.rows.language')}
+            leftIcon={<GlobeIcon />}
+            value={
+              normalizeLanguage(i18n.language) === 'en'
+                ? t('profile.languageModal.en')
+                : t('profile.languageModal.ptBR')
+            }
+            showDivider
+            onPress={() => setLanguageModalVisible(true)}
+            testID="profile-row-language"
+          />
+          <ListRow
             label={t('profile.rows.healthNotice')}
             leftIcon={<InfoCircleIcon />}
             showDivider
@@ -439,6 +453,39 @@ export function ProfileScreen({
         visible={healthNoticeVisible}
         onClose={() => setHealthNoticeVisible(false)}
       />
+
+      <AppModal
+        visible={languageModalVisible}
+        title={t('profile.languageModal.title')}
+        closeLabel={t('common.close')}
+        onClose={() => setLanguageModalVisible(false)}
+        testID="language-modal"
+      >
+        <Text style={styles.languageSubtitle}>{t('profile.languageModal.subtitle')}</Text>
+        <View style={styles.languageOptions}>
+          {(['pt-BR', 'en'] as SupportedLanguage[]).map((lang) => {
+            const selected = normalizeLanguage(i18n.language) === lang;
+            return (
+              <Button
+                key={lang}
+                label={
+                  lang === 'pt-BR'
+                    ? t('profile.languageModal.ptBR')
+                    : t('profile.languageModal.en')
+                }
+                variant={selected ? 'primary' : 'secondary'}
+                fullWidth
+                onPress={() => {
+                  void setAppLanguage(lang).finally(() => {
+                    setLanguageModalVisible(false);
+                  });
+                }}
+                testID={`language-option-${lang}`}
+              />
+            );
+          })}
+        </View>
+      </AppModal>
 
       <GoalEditModal
         visible={goalModalVisible}
@@ -550,5 +597,12 @@ const styles = StyleSheet.create({
   userPlan: {
     ...theme.typography.label,
     color: theme.colors.mutedForeground,
+  },
+  languageSubtitle: {
+    ...theme.typography.bodySmall,
+    color: theme.colors.mutedForeground,
+  },
+  languageOptions: {
+    gap: theme.spacing.sm,
   },
 });

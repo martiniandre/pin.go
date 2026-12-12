@@ -419,39 +419,60 @@ class PingoWidgetProvider : AppWidgetProvider() {
     val goalMl = (json?.optInt("goalMl", 2000) ?: 2000).coerceAtLeast(1)
     val cupMl = (json?.optInt("defaultCupMl", 250) ?: 250).coerceAtLeast(50)
 
-    val stateLabel = when (petState) {
-      "tired" -> "CANSADO"
-      "sleepy" -> "COM SONO"
-      "fainted" -> "DESMAIADO"
-      "paused" -> "PAUSADO"
-      else -> "ANIMADO"
+    val savedLang = json?.optString("language", "") ?: ""
+    val isEnglish = if (savedLang.isNotBlank()) {
+      savedLang.startsWith("en", ignoreCase = true)
+    } else {
+      Locale.getDefault().language.equals("en", ignoreCase = true)
     }
 
-    val ptBr = Locale("pt", "BR")
-    val formatter = NumberFormat.getIntegerInstance(ptBr)
+    val stateLabel = if (isEnglish) {
+      when (petState) {
+        "tired" -> "TIRED"
+        "sleepy" -> "SLEEPY"
+        "fainted" -> "FAINTED"
+        "paused" -> "PAUSED"
+        else -> "HAPPY"
+      }
+    } else {
+      when (petState) {
+        "tired" -> "CANSADO"
+        "sleepy" -> "COM SONO"
+        "fainted" -> "DESMAIADO"
+        "paused" -> "PAUSADO"
+        else -> "ANIMADO"
+      }
+    }
+
+    val displayLocale = if (isEnglish) Locale.US else Locale("pt", "BR")
+    val formatter = NumberFormat.getIntegerInstance(displayLocale)
     val formattedToday = formatter.format(todayMl)
     val formattedGoal = formatter.format(goalMl)
     val formattedCup = formatter.format(cupMl)
+    val submetaText = if (isEnglish) {
+      "of $formattedGoal ml · $lives of $maxLives lives"
+    } else {
+      "de $formattedGoal ml · $lives de $maxLives vidas"
+    }
+    val cupButtonLabel = if (isEnglish) "+ Cup $formattedCup ml" else "+ Copo $formattedCup ml"
+    val bottleButtonLabel = if (isEnglish) "+ Bottle" else "+ Garrafa"
 
     for (appWidgetId in appWidgetIds) {
       val views = RemoteViews(context.packageName, R.layout.pingo_widget)
       views.setTextViewText(
         R.id.pingo_widget_header,
-        "\${petName.uppercase(ptBr)} · $stateLabel"
+        "\${petName.uppercase(displayLocale)} · $stateLabel"
       )
       views.setTextViewText(R.id.pingo_widget_volume, "$formattedToday ml")
-      views.setTextViewText(
-        R.id.pingo_widget_submeta,
-        "de $formattedGoal ml · $lives de $maxLives vidas"
-      )
+      views.setTextViewText(R.id.pingo_widget_submeta, submetaText)
       views.setProgressBar(
         R.id.pingo_widget_progress,
         goalMl,
         todayMl.coerceAtMost(goalMl),
         false
       )
-      views.setTextViewText(R.id.pingo_widget_log_cup_btn, "+ Copo $formattedCup ml")
-      views.setTextViewText(R.id.pingo_widget_log_bottle_btn, "+ Garrafa")
+      views.setTextViewText(R.id.pingo_widget_log_cup_btn, cupButtonLabel)
+      views.setTextViewText(R.id.pingo_widget_log_bottle_btn, bottleButtonLabel)
 
       val cupBroadcast = PendingIntent.getBroadcast(
         context,

@@ -16,6 +16,7 @@ export interface WidgetSnapshot {
   goalMl: number;
   defaultCupMl: number;
   defaultBottleMl: number;
+  language?: 'pt-BR' | 'en';
   updatedAt: string;
 }
 

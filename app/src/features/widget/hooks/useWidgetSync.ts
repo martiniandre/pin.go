@@ -18,7 +18,7 @@ export function useWidgetSync(options?: {
   widgetBridge?: WidgetBridgePort;
   quickActions?: QuickActionsPort;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const widgetBridge = options?.widgetBridge ?? defaultWidgetBridge;
   const quickActions = options?.quickActions ?? defaultQuickActionsAdapter;
   const petQuery = usePetQuery();
@@ -65,6 +65,9 @@ export function useWidgetSync(options?: {
     const bottleMl =
       containersQuery.data?.items.find((item) => item.kind === 'bottle')?.volume_ml ?? 500;
 
+    const activeLanguage: 'pt-BR' | 'en' = i18n.language.toLowerCase().startsWith('en')
+      ? 'en'
+      : 'pt-BR';
     const snapshot: WidgetSnapshot = {
       petName: petQuery.data.name,
       petColor: petQuery.data.color,
@@ -75,6 +78,7 @@ export function useWidgetSync(options?: {
       goalMl: petQuery.data.today.goal_ml,
       defaultCupMl: cupMl,
       defaultBottleMl: bottleMl,
+      language: activeLanguage,
       updatedAt: new Date().toISOString(),
     };
 
@@ -87,7 +91,7 @@ export function useWidgetSync(options?: {
         bottleMl,
       }),
     );
-  }, [containersQuery.data, petQuery.data, quickActions, t, widgetBridge]);
+  }, [containersQuery.data, i18n.language, petQuery.data, quickActions, t, widgetBridge]);
 
   return { drainAndSyncWidgetTaps };
 }
