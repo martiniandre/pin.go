@@ -180,6 +180,7 @@ class EmailOtpRequest(BaseModel):
 
     email: EmailAddress
     purpose: EmailOtpPurpose = "login"
+    locale: Literal["pt-BR", "en"] = "pt-BR"
 
 
 class EmailOtpRequestResponse(BaseModel):

@@ -2,6 +2,7 @@ import { Redirect, Tabs } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useLocalRemindersSync } from '@/features/reminders/hooks/useReminders';
 import { useContainersQuery, usePetQuery } from '@/features/water-log/hooks/useWaterLog';
 import { useWidgetSync } from '@/features/widget/hooks/useWidgetSync';
 import { useAuth } from '@/shared/providers/AuthProvider';
@@ -50,6 +51,7 @@ export default function TabsLayout() {
   // Prefetch container presets in parallel with /v1/pet to avoid a cold-start waterfall.
   useContainersQuery({ enabled: status === 'authenticated' });
   useWidgetSync();
+  useLocalRemindersSync();
 
   if (status === 'unauthenticated') {
     return <Redirect href="/(auth)/sign-in" />;

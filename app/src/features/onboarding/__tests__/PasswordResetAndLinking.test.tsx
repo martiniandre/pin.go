@@ -42,9 +42,9 @@ describe('Account linking & password recovery modals (RF-05)', () => {
     await waitFor(() => expect(onResetComplete).toHaveBeenCalledWith('ana@example.com'));
   });
 
-  it('links email+password to an OAuth account in LoginMethodsModal', async () => {
+  it('displays account email without password form and links Google in LoginMethodsModal', async () => {
     const user = buildFakeUser({
-      auth_provider: 'google',
+      auth_provider: 'email',
       email: 'ana@gmail.com',
       consents: buildDefaultConsents(),
       has_required_consents: true,
@@ -55,20 +55,23 @@ describe('Account linking & password recovery modals (RF-05)', () => {
     await render(
       <AppProviders
         apiClient={apiClient}
+        oauthProvider={{
+          getAppleIdToken: jest.fn(async () => 'apple-token'),
+          getGoogleIdToken: jest.fn(async () => 'google-token'),
+        }}
         initialAuthSnapshot={{ status: 'authenticated', user }}
       >
         <LoginMethodsModal visible onClose={jest.fn()} onLinkedSuccess={onLinkedSuccess} />
       </AppProviders>,
     );
 
-    expect(await screen.findByTestId('linked-method-google')).toBeOnTheScreen();
+    expect(await screen.findByTestId('linked-method-email')).toBeOnTheScreen();
+    expect(screen.getByTestId('login-methods-email-info')).toBeOnTheScreen();
+    expect(screen.queryByTestId('link-password-input')).toBeNull();
 
-    await fireEvent.press(screen.getByTestId('link-email-open'));
-    await fireEvent.changeText(screen.getByTestId('link-email-input'), 'ana@gmail.com');
-    await fireEvent.changeText(screen.getByTestId('link-password-input'), 'backup-pass-123');
-    await fireEvent.press(screen.getByTestId('link-email-submit'));
+    await fireEvent.press(screen.getByTestId('link-google-button'));
 
     await waitFor(() => expect(onLinkedSuccess).toHaveBeenCalledTimes(1));
-    expect(await screen.findByTestId('linked-method-email')).toBeOnTheScreen();
+    expect(await screen.findByTestId('linked-method-google')).toBeOnTheScreen();
   });
 });

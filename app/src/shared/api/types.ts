@@ -64,6 +64,7 @@ export type EmailOtpPurpose = 'login' | 'signup';
 export interface EmailOtpRequest {
   email: string;
   purpose: EmailOtpPurpose;
+  locale?: 'pt-BR' | 'en';
 }
 
 export interface EmailOtpRequestResponse {

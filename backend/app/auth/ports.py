@@ -45,6 +45,7 @@ class EmailSenderPort(Protocol):
         to_email: str,
         code: str,
         purpose: str,
+        locale: str = "pt-BR",
     ) -> None: ...
 
 

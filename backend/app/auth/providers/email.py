@@ -71,7 +71,9 @@ class FakeEmailSender:
         to_email: str,
         code: str,
         purpose: str,
+        locale: str = "pt-BR",
     ) -> None:
+        _ = locale
         self.sent_otp_codes.append(
             SentVerificationEmail(
                 to_email=to_email,
@@ -110,8 +112,9 @@ class LoggingEmailSender:
         to_email: str,
         code: str,
         purpose: str,
+        locale: str = "pt-BR",
     ) -> None:
-        _ = (to_email, code, purpose)
+        _ = (to_email, code, purpose, locale)
         logger.info("auth.otp_email.queued")
 
 
@@ -217,15 +220,27 @@ class ResendEmailSender:
         to_email: str,
         code: str,
         purpose: str,
+        locale: str = "pt-BR",
     ) -> None:
-        action_label = "criar sua conta" if purpose == "signup" else "entrar"
-        subject = f"{code} é o seu código de acesso no pin.go"
-        text_body = (
-            "Olá!\n\n"
-            f"Use o código abaixo para {action_label} no pin.go (válido por 10 minutos):\n\n"
-            f"{code}\n\n"
-            "Se você não pediu este código, basta ignorar este e-mail."
-        )
+        is_english = locale.lower().startswith("en")
+        if is_english:
+            action_label = "create your account" if purpose == "signup" else "sign in"
+            subject = f"{code} is your pin.go access code"
+            text_body = (
+                "Hi!\n\n"
+                f"Use the code below to {action_label} on pin.go (valid for 10 minutes):\n\n"
+                f"{code}\n\n"
+                "If you didn't request this code, you can safely ignore this email."
+            )
+        else:
+            action_label = "criar sua conta" if purpose == "signup" else "entrar"
+            subject = f"{code} é o seu código de acesso no pin.go"
+            text_body = (
+                "Olá!\n\n"
+                f"Use o código abaixo para {action_label} no pin.go (válido por 10 minutos):\n\n"
+                f"{code}\n\n"
+                "Se você não pediu este código, basta ignorar este e-mail."
+            )
         payload = {
             "from": self._from_email,
             "to": [to_email],

@@ -199,6 +199,7 @@ class AuthService:
             to_email=payload.email,
             code=code,
             purpose=payload.purpose,
+            locale=payload.locale,
         )
         logger.info("auth.email_otp.requested", extra={"purpose": payload.purpose})
         return EmailOtpRequestResponse(sent=True, expires_in_seconds=_OTP_TTL_SECONDS)

@@ -28,8 +28,11 @@ import type {
   PasswordResetConfirmResponse,
   PasswordResetRequestResponse,
 } from '@/shared/api/types';
-import { createNativeOAuthProvider } from '@/shared/lib/oauth';
+import { cancelAllLocalReminders } from '@/features/reminders/lib/localReminders';
+import { clearPendingLogs } from '@/features/water-log/lib/offlineQueue';
 import { defaultWidgetBridge } from '@/features/widget/providers/nativeWidgetBridge';
+import i18n, { normalizeLanguage } from '@/shared/i18n';
+import { createNativeOAuthProvider } from '@/shared/lib/oauth';
 import {
   createSecureSessionTokenStore,
   hasStoredWebTokensSync,
@@ -179,6 +182,8 @@ export function AuthProvider({
   const handleSessionExpired = useCallback(() => {
     void oauthProvider.signOutGoogle?.().catch(() => undefined);
     void defaultWidgetBridge.clearSnapshot().catch(() => undefined);
+    void cancelAllLocalReminders().catch(() => undefined);
+    clearPendingLogs();
     queryClient.clear();
     setUser(null);
     setReactivationCanceled(false);
@@ -368,6 +373,7 @@ export function AuthProvider({
       return apiClient.requestEmailOtp({
         email: email.trim(),
         purpose,
+        locale: normalizeLanguage(i18n.language),
       });
     },
     [apiClient],
@@ -451,6 +457,8 @@ export function AuthProvider({
     } finally {
       await oauthProvider.signOutGoogle?.().catch(() => undefined);
       await defaultWidgetBridge.clearSnapshot().catch(() => undefined);
+      await cancelAllLocalReminders().catch(() => undefined);
+      clearPendingLogs();
       await tokenStore.clearTokens();
       queryClient.clear();
       setUser(null);
@@ -464,6 +472,8 @@ export function AuthProvider({
     const result = await apiClient.deleteAccount();
     await oauthProvider.signOutGoogle?.().catch(() => undefined);
     await defaultWidgetBridge.clearSnapshot().catch(() => undefined);
+    await cancelAllLocalReminders().catch(() => undefined);
+    clearPendingLogs();
     await tokenStore.clearTokens();
     queryClient.clear();
     setUser(null);

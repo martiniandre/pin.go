@@ -6,7 +6,7 @@ import { mapErrorToTranslationKey } from '@/shared/api/client';
 import type { AuthMethodName } from '@/shared/api/types';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { theme } from '@/shared/theme/tokens';
-import { AppModal, Button, Chip, NoticeBanner, TextField } from '@/shared/ui';
+import { AppModal, Button, Chip, NoticeBanner } from '@/shared/ui';
 
 export interface LoginMethodsModalProps {
   visible: boolean;
@@ -14,10 +14,9 @@ export interface LoginMethodsModalProps {
   onLinkedSuccess: () => void;
 }
 
-const SIMPLE_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 /**
- * Allows linking an additional login method (email+password, Google, or Apple) for account recovery (RF-05).
+ * Displays active sign-in methods and allows linking Google Sign-In alongside
+ * passwordless 6-digit email OTP access (RF-05).
  */
 export function LoginMethodsModal({
   visible,
@@ -25,15 +24,12 @@ export function LoginMethodsModal({
   onLinkedSuccess,
 }: LoginMethodsModalProps) {
   const { t } = useTranslation();
-  const { user, getLinkedAuthMethods, linkEmailPassword, linkGoogleAccount } = useAuth();
+  const { user, getLinkedAuthMethods, linkGoogleAccount } = useAuth();
   const googleSignInEnabled =
     Boolean(process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID) || process.env.NODE_ENV === 'test';
   const [methods, setMethods] = useState<AuthMethodName[]>(
     user?.auth_provider ? [user.auth_provider] : [],
   );
-  const [showEmailForm, setShowEmailForm] = useState(false);
-  const [email, setEmail] = useState(user?.email ?? '');
-  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -60,34 +56,7 @@ export function LoginMethodsModal({
 
   const handleClose = () => {
     setErrorMsg(null);
-    setShowEmailForm(false);
-    setPassword('');
     onClose();
-  };
-
-  const handleLinkEmail = async () => {
-    const trimmed = email.trim();
-    if (!SIMPLE_EMAIL_REGEX.test(trimmed)) {
-      setErrorMsg(t('auth.signIn.validationEmail'));
-      return;
-    }
-    if (password.trim().length < 8) {
-      setErrorMsg(t('auth.signIn.validationPassword'));
-      return;
-    }
-    setBusy(true);
-    setErrorMsg(null);
-    try {
-      const res = await linkEmailPassword({ email: trimmed, password });
-      setMethods(res.methods);
-      setShowEmailForm(false);
-      setPassword('');
-      onLinkedSuccess();
-    } catch (error) {
-      setErrorMsg(t(mapErrorToTranslationKey(error)));
-    } finally {
-      setBusy(false);
-    }
   };
 
   const handleLinkGoogle = async () => {
@@ -104,7 +73,6 @@ export function LoginMethodsModal({
     }
   };
 
-  const hasEmail = methods.includes('email');
   const hasGoogle = methods.includes('google');
 
   return (
@@ -134,51 +102,11 @@ export function LoginMethodsModal({
           ))}
         </View>
 
-        {!hasEmail ? (
-          showEmailForm ? (
-            <View style={styles.emailForm}>
-              <TextField
-                label={t('auth.signIn.emailLabel')}
-                placeholder={t('auth.signIn.emailPlaceholder')}
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                editable={!busy}
-                testID="link-email-input"
-              />
-              <TextField
-                label={t('auth.signIn.passwordLabel')}
-                placeholder={t('auth.signIn.passwordPlaceholder')}
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoCapitalize="none"
-                editable={!busy}
-                helperText={t('auth.signIn.passwordHelper')}
-                testID="link-password-input"
-              />
-              <Button
-                label={t('profile.loginMethods.saveEmailButton')}
-                variant="primary"
-                fullWidth
-                loading={busy}
-                onPress={() => {
-                  void handleLinkEmail();
-                }}
-                testID="link-email-submit"
-              />
-            </View>
-          ) : (
-            <Button
-              label={t('profile.loginMethods.linkEmailButton')}
-              variant="secondary"
-              fullWidth
-              disabled={busy}
-              onPress={() => setShowEmailForm(true)}
-              testID="link-email-open"
-            />
-          )
+        {user?.email ? (
+          <View style={styles.emailInfoBox} testID="login-methods-email-info">
+            <Text style={styles.emailInfoLabel}>{t('auth.signIn.emailLabel')}</Text>
+            <Text style={styles.emailInfoValue}>{user.email}</Text>
+          </View>
         ) : null}
 
         {!hasGoogle && googleSignInEnabled ? (
@@ -211,7 +139,21 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: theme.spacing.xs,
   },
-  emailForm: {
-    gap: theme.spacing.sm,
+  emailInfoBox: {
+    backgroundColor: theme.colors.background,
+    borderRadius: theme.radii.input,
+    borderWidth: theme.sizes.borderWidthThin,
+    borderColor: theme.colors.border,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    gap: theme.spacing.xxxs,
+  },
+  emailInfoLabel: {
+    ...theme.typography.caption,
+    color: theme.colors.mutedForeground,
+  },
+  emailInfoValue: {
+    ...theme.typography.bodyBold,
+    color: theme.colors.foreground,
   },
 });
