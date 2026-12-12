@@ -16,6 +16,14 @@ import type {
   WaterLogCreateRequest,
   WaterLogCreateResponse,
 } from '@/shared/api/types';
+import {
+  getCachedContainers,
+  getCachedGoal,
+  getCachedPet,
+  setCachedContainers,
+  setCachedGoal,
+  setCachedPet,
+} from '@/shared/lib/sessionCache';
 import { useAuth } from '@/shared/providers/AuthProvider';
 
 import {
@@ -71,7 +79,13 @@ export function usePetQuery(options: { enabled?: boolean } = {}) {
 
   return useQuery<PetResponse>({
     queryKey: waterLogQueryKeys.pet,
-    queryFn: () => apiClient.getPet(),
+    queryFn: async () => {
+      const pet = await apiClient.getPet();
+      setCachedPet(pet);
+      return pet;
+    },
+    initialData: () => (isReady ? (getCachedPet() ?? undefined) : undefined),
+    initialDataUpdatedAt: 0,
     enabled: isReady,
   });
 }
@@ -82,7 +96,13 @@ export function useGoalQuery(options: { enabled?: boolean } = {}) {
 
   return useQuery<GoalResponse>({
     queryKey: waterLogQueryKeys.goal,
-    queryFn: () => apiClient.getGoal(),
+    queryFn: async () => {
+      const goal = await apiClient.getGoal();
+      setCachedGoal(goal);
+      return goal;
+    },
+    initialData: () => (isReady ? (getCachedGoal() ?? undefined) : undefined),
+    initialDataUpdatedAt: 0,
     enabled: isReady,
   });
 }
@@ -93,7 +113,13 @@ export function useContainersQuery(options: { enabled?: boolean } = {}) {
 
   return useQuery<ContainerPresetsResponse>({
     queryKey: waterLogQueryKeys.containers,
-    queryFn: () => apiClient.getContainers(),
+    queryFn: async () => {
+      const containers = await apiClient.getContainers();
+      setCachedContainers(containers);
+      return containers;
+    },
+    initialData: () => (isReady ? (getCachedContainers() ?? undefined) : undefined),
+    initialDataUpdatedAt: 0,
     enabled: isReady,
   });
 }

@@ -34,6 +34,11 @@ import { defaultWidgetBridge } from '@/features/widget/providers/nativeWidgetBri
 import i18n, { normalizeLanguage } from '@/shared/i18n';
 import { createNativeOAuthProvider } from '@/shared/lib/oauth';
 import {
+  clearSessionCache,
+  getCachedUser,
+  setCachedUser,
+} from '@/shared/lib/sessionCache';
+import {
   createSecureSessionTokenStore,
   hasStoredWebTokensSync,
   secureTokenStorage,
@@ -184,6 +189,7 @@ export function AuthProvider({
     void defaultWidgetBridge.clearSnapshot().catch(() => undefined);
     void cancelAllLocalReminders().catch(() => undefined);
     clearPendingLogs();
+    clearSessionCache();
     queryClient.clear();
     setUser(null);
     setReactivationCanceled(false);
@@ -201,63 +207,91 @@ export function AuthProvider({
     [injectedClient, tokenStore, handleSessionExpired],
   );
 
-  const fetchHydrationOutcome = useCallback(async (): Promise<{
-    status: AuthStatus;
-    user: AccountProfileResponse | null;
-    hydrationError: unknown | null;
-    resetReactivation: boolean;
-  }> => {
-    try {
-      const { accessToken, refreshToken } = await tokenStore.getTokens();
-      if (!accessToken && !refreshToken) {
+  const fetchHydrationOutcome = useCallback(
+    async (options?: {
+      onOptimisticUser?: (cachedUser: AccountProfileResponse) => void;
+    }): Promise<{
+      status: AuthStatus;
+      user: AccountProfileResponse | null;
+      hydrationError: unknown | null;
+      resetReactivation: boolean;
+    }> => {
+      let hydratedFromCache = false;
+      let cachedUser: AccountProfileResponse | null = null;
+      try {
+        const { accessToken, refreshToken } = await tokenStore.getTokens();
+        if (!accessToken && !refreshToken) {
+          clearSessionCache();
+          return {
+            status: 'unauthenticated',
+            user: null,
+            hydrationError: null,
+            resetReactivation: false,
+          };
+        }
+
+        cachedUser = getCachedUser();
+        if (cachedUser && options?.onOptimisticUser) {
+          hydratedFromCache = true;
+          options.onOptimisticUser(cachedUser);
+        }
+
+        let profile = await apiClient.getMe();
+        if (!profile.has_required_consents) {
+          const consentResp = await apiClient.submitConsents({
+            consents: [{ document: 'terms_privacy', version: CONSENT_VERSION }],
+          });
+          profile = {
+            ...profile,
+            has_required_consents: consentResp.has_required_consents,
+            consents: consentResp.consents,
+          };
+        }
+        setCachedUser(profile);
         return {
-          status: 'unauthenticated',
-          user: null,
+          status: 'authenticated',
+          user: profile,
           hydrationError: null,
           resetReactivation: false,
         };
-      }
+      } catch (error) {
+        if (isTerminalAuthError(error)) {
+          await tokenStore.clearTokens();
+          clearSessionCache();
+          clearPendingLogs();
+          void defaultWidgetBridge.clearSnapshot().catch(() => undefined);
+          void cancelAllLocalReminders().catch(() => undefined);
+          queryClient.clear();
+          return {
+            status: 'unauthenticated',
+            user: null,
+            hydrationError: null,
+            resetReactivation: true,
+          };
+        }
 
-      let profile = await apiClient.getMe();
-      if (!profile.has_required_consents) {
-        const consentResp = await apiClient.submitConsents({
-          consents: [{ document: 'terms_privacy', version: CONSENT_VERSION }],
-        });
-        profile = {
-          ...profile,
-          has_required_consents: consentResp.has_required_consents,
-          consents: consentResp.consents,
-        };
-      }
-      return {
-        status: 'authenticated',
-        user: profile,
-        hydrationError: null,
-        resetReactivation: false,
-      };
-    } catch (error) {
-      if (isTerminalAuthError(error)) {
-        await tokenStore.clearTokens();
-        queryClient.clear();
+        if (hydratedFromCache && cachedUser) {
+          return {
+            status: 'authenticated',
+            user: cachedUser,
+            hydrationError: null,
+            resetReactivation: false,
+          };
+        }
+
         return {
-          status: 'unauthenticated',
+          status: 'loading',
           user: null,
-          hydrationError: null,
-          resetReactivation: true,
+          hydrationError:
+            isNetworkError(error) || error instanceof ApiError
+              ? error
+              : new ApiError(0, 'UNKNOWN_ERROR', 'Unable to hydrate session.'),
+          resetReactivation: false,
         };
       }
-
-      return {
-        status: 'loading',
-        user: null,
-        hydrationError:
-          isNetworkError(error) || error instanceof ApiError
-            ? error
-            : new ApiError(0, 'UNKNOWN_ERROR', 'Unable to hydrate session.'),
-        resetReactivation: false,
-      };
-    }
-  }, [apiClient, queryClient, tokenStore]);
+    },
+    [apiClient, queryClient, tokenStore],
+  );
 
   useEffect(() => {
     if (initialSnapshot || initialStatus === 'unauthenticated') {
@@ -267,7 +301,16 @@ export function AuthProvider({
       return;
     }
     let cancelled = false;
-    void fetchHydrationOutcome().then((outcome) => {
+    void fetchHydrationOutcome({
+      onOptimisticUser: (cachedUser) => {
+        if (cancelled) {
+          return;
+        }
+        setUser(cachedUser);
+        setHydrationError(null);
+        setStatus('authenticated');
+      },
+    }).then((outcome) => {
       if (cancelled) {
         return;
       }
@@ -302,6 +345,7 @@ export function AuthProvider({
         refreshToken: session.refresh_token,
       });
 
+      setCachedUser(session.user);
       setUser(session.user);
       setReactivationCanceled(Boolean(session.reactivation_canceled));
       setHydrationError(null);
@@ -428,6 +472,7 @@ export function AuthProvider({
 
   const refreshProfile = useCallback(async () => {
     const profile = await apiClient.getMe();
+    setCachedUser(profile);
     setUser(profile);
     setStatus('authenticated');
     return profile;
@@ -436,6 +481,7 @@ export function AuthProvider({
   const updateAccountProfile = useCallback(
     async (input: AccountProfileUpdateRequest) => {
       const updatedUser = await apiClient.updateAccountProfile(input);
+      setCachedUser(updatedUser);
       setUser(updatedUser);
       return updatedUser;
     },
@@ -459,6 +505,7 @@ export function AuthProvider({
       await defaultWidgetBridge.clearSnapshot().catch(() => undefined);
       await cancelAllLocalReminders().catch(() => undefined);
       clearPendingLogs();
+      clearSessionCache();
       await tokenStore.clearTokens();
       queryClient.clear();
       setUser(null);
@@ -474,6 +521,7 @@ export function AuthProvider({
     await defaultWidgetBridge.clearSnapshot().catch(() => undefined);
     await cancelAllLocalReminders().catch(() => undefined);
     clearPendingLogs();
+    clearSessionCache();
     await tokenStore.clearTokens();
     queryClient.clear();
     setUser(null);

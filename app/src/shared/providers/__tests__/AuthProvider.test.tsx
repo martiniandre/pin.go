@@ -12,6 +12,7 @@ import {
 import i18n from '@/shared/i18n';
 import { offlineStorage } from '@/shared/lib/offlineStorage';
 import { SECURE_STORAGE_KEYS, type SecureTokenStorage } from '@/shared/lib/secureStorage';
+import { getCachedUser, setCachedUser } from '@/shared/lib/sessionCache';
 import {
   AuthProvider,
   useAuth,
@@ -204,7 +205,34 @@ describe('AuthProvider', () => {
 
     expect(result.current.status).toBe('unauthenticated');
     expect(signOutGoogle).toHaveBeenCalledTimes(1);
+    expect(getCachedUser()).toBeNull();
     expect(tokenStorage.store.get(SECURE_STORAGE_KEYS.accessToken)).toBeUndefined();
     expect(tokenStorage.store.get(SECURE_STORAGE_KEYS.refreshToken)).toBeUndefined();
+  });
+
+  it('hydrates immediately from cached user while offline when tokens exist in SecureStore', async () => {
+    const cachedUser = buildFakeUser({
+      display_name: 'Cached Andre',
+      consents: buildDefaultConsents(),
+      has_required_consents: true,
+    });
+    setCachedUser(cachedUser);
+
+    const tokenStorage = createMemorySecureStorage({
+      [SECURE_STORAGE_KEYS.accessToken]: 'stored-access',
+      [SECURE_STORAGE_KEYS.refreshToken]: 'stored-refresh',
+    });
+    const apiClient = new FakeAccountApiClient({
+      initialUser: cachedUser,
+      simulatedError: new ApiError(0, 'NETWORK_ERROR', 'Offline'),
+    });
+
+    const { result } = await renderHook(() => useAuth(), {
+      wrapper: createWrapper({ apiClient, tokenStorage }),
+    });
+
+    await waitFor(() => expect(result.current.status).toBe('authenticated'));
+    expect(result.current.user?.display_name).toBe('Cached Andre');
+    expect(result.current.hydrationError).toBeNull();
   });
 });
