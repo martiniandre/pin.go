@@ -79,6 +79,7 @@ export function useWidgetSync(options?: {
       defaultCupMl: cupMl,
       defaultBottleMl: bottleMl,
       language: activeLanguage,
+      snapshotDate: petQuery.data.today.date,
       updatedAt: new Date().toISOString(),
     };
 

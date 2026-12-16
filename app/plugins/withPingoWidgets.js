@@ -1,8 +1,8 @@
 /**
  * Expo Config Plugin configuring:
  * 1) iOS App Group + Home Icon Quick Actions (UIApplicationShortcutItems)
- * 2) Android AppWidget (PingoWidgetProvider.kt + layout + widget info + SharedPreferences bridge)
- * 3) Android App Icon Long-Press Shortcuts (res/xml/shortcuts.xml + MainActivity meta-data)
+ * 2) Android AppWidget (PingoWidgetProvider.kt + zero-clip layout + pressed states + direct broadcast logging + midnight rollover + direct AppWidgetManager updates)
+ * 3) Android App Icon Long-Press Shortcuts (res/xml/shortcuts.xml + MainActivity meta-data + EN/PT-BR strings)
  * Covers RF-25 and RF-26 for native Android & iOS builds.
  */
 const fs = require('node:fs');
@@ -47,7 +47,7 @@ const SHORTCUT_STRINGS_XML = `<?xml version="1.0" encoding="utf-8"?>
   <string name="pingo_shortcut_cup_long">Registrar copo no pin.go</string>
   <string name="pingo_shortcut_bottle_short">Registrar garrafa</string>
   <string name="pingo_shortcut_bottle_long">Registrar garrafa no pin.go</string>
-  <string name="pingo_widget_description">Mostra seu pet e registra 1 copo com um toque</string>
+  <string name="pingo_widget_description">Mostra seu pet e registra água direto da tela inicial</string>
 </resources>
 `;
 
@@ -57,16 +57,16 @@ const SHORTCUT_STRINGS_EN_XML = `<?xml version="1.0" encoding="utf-8"?>
   <string name="pingo_shortcut_cup_long">Log a cup in pin.go</string>
   <string name="pingo_shortcut_bottle_short">Log bottle</string>
   <string name="pingo_shortcut_bottle_long">Log a bottle in pin.go</string>
-  <string name="pingo_widget_description">Shows your pet and logs 1 cup with one tap</string>
+  <string name="pingo_widget_description">Shows your pet and logs water right from your home screen</string>
 </resources>
 `;
 
 const WIDGET_INFO_XML = `<?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
   android:minWidth="250dp"
-  android:minHeight="130dp"
+  android:minHeight="110dp"
   android:minResizeWidth="180dp"
-  android:minResizeHeight="110dp"
+  android:minResizeHeight="104dp"
   android:targetCellWidth="4"
   android:targetCellHeight="2"
   android:updatePeriodMillis="1800000"
@@ -79,29 +79,34 @@ const WIDGET_INFO_XML = `<?xml version="1.0" encoding="utf-8"?>
 
 const WIDGET_LAYOUT_XML = `<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-  android:id="@+id/pingo_widget_root"
+  android:id="@android:id/background"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
   android:orientation="vertical"
   android:gravity="center_vertical"
-  android:padding="14dp"
+  android:paddingLeft="12dp"
+  android:paddingRight="12dp"
+  android:paddingTop="10dp"
+  android:paddingBottom="10dp"
   android:background="@drawable/pingo_widget_bg">
 
   <LinearLayout
+    android:id="@+id/pingo_widget_header_area"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical">
 
     <FrameLayout
-      android:layout_width="64dp"
-      android:layout_height="64dp"
-      android:background="@drawable/pingo_widget_pet_box">
+      android:id="@+id/pingo_widget_pet_box"
+      android:layout_width="54dp"
+      android:layout_height="54dp"
+      android:background="@drawable/pingo_widget_pet_box_happy">
 
       <ImageView
         android:id="@+id/pingo_widget_pet_icon"
-        android:layout_width="46dp"
-        android:layout_height="46dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
         android:layout_gravity="center"
         android:contentDescription="Pingo"
         android:scaleType="fitCenter"
@@ -112,7 +117,7 @@ const WIDGET_LAYOUT_XML = `<?xml version="1.0" encoding="utf-8"?>
       android:layout_width="0dp"
       android:layout_height="wrap_content"
       android:layout_weight="1"
-      android:layout_marginStart="12dp"
+      android:layout_marginStart="10dp"
       android:orientation="vertical">
 
       <TextView
@@ -120,41 +125,44 @@ const WIDGET_LAYOUT_XML = `<?xml version="1.0" encoding="utf-8"?>
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:ellipsize="end"
+        android:includeFontPadding="false"
         android:maxLines="1"
         android:text="PINGO · ANIMADO"
         android:textColor="#556070"
-        android:textSize="11sp"
+        android:textSize="10sp"
         android:textStyle="bold" />
 
       <TextView
         android:id="@+id/pingo_widget_volume"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="1dp"
+        android:layout_marginTop="2dp"
         android:ellipsize="end"
+        android:includeFontPadding="false"
         android:maxLines="1"
         android:text="0 ml"
         android:textColor="#14202E"
-        android:textSize="20sp"
+        android:textSize="18sp"
         android:textStyle="bold" />
 
       <TextView
         android:id="@+id/pingo_widget_submeta"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="1dp"
+        android:layout_marginTop="2dp"
         android:ellipsize="end"
+        android:includeFontPadding="false"
         android:maxLines="1"
         android:text="de 2.000 ml · 2 de 4 vidas"
         android:textColor="#556070"
-        android:textSize="12sp" />
+        android:textSize="11sp" />
 
       <ProgressBar
         android:id="@+id/pingo_widget_progress"
         style="@android:style/Widget.ProgressBar.Horizontal"
         android:layout_width="match_parent"
-        android:layout_height="8dp"
-        android:layout_marginTop="6dp"
+        android:layout_height="7dp"
+        android:layout_marginTop="5dp"
         android:max="2000"
         android:progress="0"
         android:progressDrawable="@drawable/pingo_widget_progress" />
@@ -164,40 +172,44 @@ const WIDGET_LAYOUT_XML = `<?xml version="1.0" encoding="utf-8"?>
   <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="12dp"
+    android:layout_marginTop="8dp"
     android:orientation="horizontal">
 
     <TextView
       android:id="@+id/pingo_widget_log_cup_btn"
       android:layout_width="0dp"
-      android:layout_height="42dp"
+      android:layout_height="36dp"
       android:layout_weight="1"
       android:background="@drawable/pingo_widget_btn_primary_bg"
+      android:clickable="true"
       android:ellipsize="end"
       android:gravity="center"
+      android:includeFontPadding="false"
       android:maxLines="1"
-      android:paddingLeft="8dp"
-      android:paddingRight="8dp"
+      android:paddingLeft="6dp"
+      android:paddingRight="6dp"
       android:text="+ Copo 250 ml"
       android:textColor="#FFFFFF"
-      android:textSize="13sp"
+      android:textSize="12sp"
       android:textStyle="bold" />
 
     <TextView
       android:id="@+id/pingo_widget_log_bottle_btn"
       android:layout_width="0dp"
-      android:layout_height="42dp"
+      android:layout_height="36dp"
       android:layout_marginStart="8dp"
       android:layout_weight="1"
       android:background="@drawable/pingo_widget_btn_secondary_bg"
+      android:clickable="true"
       android:ellipsize="end"
       android:gravity="center"
+      android:includeFontPadding="false"
       android:maxLines="1"
-      android:paddingLeft="8dp"
-      android:paddingRight="8dp"
-      android:text="+ Garrafa"
+      android:paddingLeft="6dp"
+      android:paddingRight="6dp"
+      android:text="+ Garrafa 500 ml"
       android:textColor="#14202E"
-      android:textSize="13sp"
+      android:textSize="12sp"
       android:textStyle="bold" />
   </LinearLayout>
 </LinearLayout>
@@ -207,30 +219,65 @@ const WIDGET_BG_DRAWABLE = `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
   <solid android:color="#FFFFFF" />
   <stroke android:width="1dp" android:color="#D9E2EC" />
-  <corners android:radius="24dp" />
+  <corners android:radius="22dp" />
 </shape>
 `;
 
-const WIDGET_PET_BOX_DRAWABLE = `<?xml version="1.0" encoding="utf-8"?>
+const WIDGET_PET_BOX_HAPPY_DRAWABLE = `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
   <solid android:color="#E3F0FC" />
-  <corners android:radius="18dp" />
+  <corners android:radius="16dp" />
+</shape>
+`;
+
+const WIDGET_PET_BOX_TIRED_DRAWABLE = `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="#FFF4DB" />
+  <corners android:radius="16dp" />
+</shape>
+`;
+
+const WIDGET_PET_BOX_MUTED_DRAWABLE = `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="#EEF2F6" />
+  <corners android:radius="16dp" />
 </shape>
 `;
 
 const WIDGET_BTN_PRIMARY_DRAWABLE = `<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-  <solid android:color="#0B6BCB" />
-  <corners android:radius="14dp" />
-</shape>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:state_pressed="true">
+    <shape android:shape="rectangle">
+      <solid android:color="#0959AA" />
+      <corners android:radius="12dp" />
+    </shape>
+  </item>
+  <item>
+    <shape android:shape="rectangle">
+      <solid android:color="#0B6BCB" />
+      <corners android:radius="12dp" />
+    </shape>
+  </item>
+</selector>
 `;
 
 const WIDGET_BTN_SECONDARY_DRAWABLE = `<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-  <solid android:color="#FFFFFF" />
-  <stroke android:width="1dp" android:color="#D9E2EC" />
-  <corners android:radius="14dp" />
-</shape>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:state_pressed="true">
+    <shape android:shape="rectangle">
+      <solid android:color="#EEF3F8" />
+      <stroke android:width="1dp" android:color="#C9D3DE" />
+      <corners android:radius="12dp" />
+    </shape>
+  </item>
+  <item>
+    <shape android:shape="rectangle">
+      <solid android:color="#FFFFFF" />
+      <stroke android:width="1dp" android:color="#D9E2EC" />
+      <corners android:radius="12dp" />
+    </shape>
+  </item>
+</selector>
 `;
 
 const WIDGET_PROGRESS_DRAWABLE = `<?xml version="1.0" encoding="utf-8"?>
@@ -330,6 +377,167 @@ class PingoWidgetProvider : AppWidgetProvider() {
     const val ACTION_LOG_BOTTLE = "${packageName}.widget.ACTION_LOG_BOTTLE"
     private const val SNAPSHOT_KEY = "snapshot_json"
     private const val PENDING_TAPS_KEY = "pending_taps_json"
+
+    private fun localTodayDate(): String =
+      SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    fun updateAllWidgets(context: Context) {
+      val manager = AppWidgetManager.getInstance(context)
+      val component = ComponentName(context, PingoWidgetProvider::class.java)
+      val ids = manager.getAppWidgetIds(component)
+      if (ids.isNotEmpty()) {
+        renderWidgets(context, manager, ids)
+      }
+    }
+
+    private fun renderWidgets(
+      context: Context,
+      appWidgetManager: AppWidgetManager,
+      appWidgetIds: IntArray
+    ) {
+      val prefs = context.getSharedPreferences("${WIDGET_PREFS_NAME}", Context.MODE_PRIVATE)
+      val raw = prefs.getString(SNAPSHOT_KEY, null)
+      val json = try {
+        if (raw != null) JSONObject(raw) else null
+      } catch (_: Exception) {
+        null
+      }
+
+      val isSignedIn = json != null
+      val savedLang = json?.optString("language", "") ?: ""
+      val isEnglish = if (savedLang.isNotBlank()) {
+        savedLang.startsWith("en", ignoreCase = true)
+      } else {
+        Locale.getDefault().language.equals("en", ignoreCase = true)
+      }
+      val displayLocale = if (isEnglish) Locale.US else Locale("pt", "BR")
+      val formatter = NumberFormat.getIntegerInstance(displayLocale)
+
+      val petName = (json?.optString("petName", "Pingo") ?: "Pingo").ifBlank { "Pingo" }
+      val petColor = json?.optString("petColor", "blue") ?: "blue"
+      val petState = json?.optString("petState", "happy") ?: "happy"
+      val petDrawableRes = when (petColor) {
+        "teal" -> R.drawable.ic_pingo_drop_teal
+        "lilac" -> R.drawable.ic_pingo_drop_lilac
+        "orange" -> R.drawable.ic_pingo_drop_orange
+        else -> R.drawable.ic_pingo_drop
+      }
+      val petBoxBgRes = when {
+        !isSignedIn -> R.drawable.pingo_widget_pet_box_happy
+        petState == "tired" || petState == "sleepy" -> R.drawable.pingo_widget_pet_box_tired
+        petState == "fainted" || petState == "paused" -> R.drawable.pingo_widget_pet_box_muted
+        else -> R.drawable.pingo_widget_pet_box_happy
+      }
+
+      val lives = json?.optInt("lives", 2) ?: 2
+      val maxLives = json?.optInt("maxLives", 4) ?: 4
+      val snapshotDate = json?.optString("snapshotDate", "") ?: ""
+      val isStaleDay = snapshotDate.isNotBlank() && snapshotDate != localTodayDate()
+      val todayMl = if (isStaleDay) 0 else (json?.optInt("todayMl", 0) ?: 0).coerceAtLeast(0)
+      val goalMl = (json?.optInt("goalMl", 2000) ?: 2000).coerceAtLeast(1)
+      val cupMl = (json?.optInt("defaultCupMl", 250) ?: 250).coerceAtLeast(50)
+      val bottleMl = (json?.optInt("defaultBottleMl", 500) ?: 500).coerceAtLeast(100)
+
+      val stateLabel = if (isEnglish) {
+        when (petState) {
+          "tired" -> "TIRED"
+          "sleepy" -> "SLEEPY"
+          "fainted" -> "FAINTED"
+          "paused" -> "PAUSED"
+          else -> "HAPPY"
+        }
+      } else {
+        when (petState) {
+          "tired" -> "CANSADO"
+          "sleepy" -> "COM SONO"
+          "fainted" -> "DESMAIADO"
+          "paused" -> "PAUSADO"
+          else -> "ANIMADO"
+        }
+      }
+
+      val formattedToday = formatter.format(todayMl)
+      val formattedGoal = formatter.format(goalMl)
+      val formattedCup = formatter.format(cupMl)
+      val formattedBottle = formatter.format(bottleMl)
+
+      val headerText = if (isSignedIn) {
+        "\${petName.uppercase(displayLocale)} · $stateLabel"
+      } else {
+        "PIN.GO"
+      }
+      val volumeText = if (isSignedIn) {
+        "$formattedToday ml"
+      } else if (isEnglish) {
+        "Tap to sign in"
+      } else {
+        "Toque para entrar"
+      }
+      val submetaText = if (!isSignedIn) {
+        if (isEnglish) "Keep your pet hydrated" else "Cuide da sua gota todo dia"
+      } else if (isEnglish) {
+        "of $formattedGoal ml · $lives of $maxLives lives"
+      } else {
+        "de $formattedGoal ml · $lives de $maxLives vidas"
+      }
+      val cupButtonLabel = if (isEnglish) "+ Cup $formattedCup ml" else "+ Copo $formattedCup ml"
+      val bottleButtonLabel = if (isEnglish) "+ Bottle $formattedBottle ml" else "+ Garrafa $formattedBottle ml"
+
+      for (appWidgetId in appWidgetIds) {
+        val views = RemoteViews(context.packageName, R.layout.pingo_widget)
+        views.setInt(R.id.pingo_widget_pet_box, "setBackgroundResource", petBoxBgRes)
+        views.setImageViewResource(R.id.pingo_widget_pet_icon, petDrawableRes)
+        views.setTextViewText(R.id.pingo_widget_header, headerText)
+        views.setTextViewText(R.id.pingo_widget_volume, volumeText)
+        views.setTextViewText(R.id.pingo_widget_submeta, submetaText)
+        views.setProgressBar(
+          R.id.pingo_widget_progress,
+          goalMl,
+          if (isSignedIn) todayMl.coerceAtMost(goalMl) else 0,
+          false
+        )
+        views.setTextViewText(R.id.pingo_widget_log_cup_btn, cupButtonLabel)
+        views.setTextViewText(R.id.pingo_widget_log_bottle_btn, bottleButtonLabel)
+
+        val openAppIntent = PendingIntent.getActivity(
+          context,
+          appWidgetId * 10 + 3,
+          Intent(Intent.ACTION_VIEW, Uri.parse("pingo://")).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+          },
+          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        if (isSignedIn) {
+          val cupBroadcast = PendingIntent.getBroadcast(
+            context,
+            appWidgetId * 10 + 1,
+            Intent(context, PingoWidgetProvider::class.java).apply {
+              action = ACTION_LOG_CUP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+          )
+
+          val bottleBroadcast = PendingIntent.getBroadcast(
+            context,
+            appWidgetId * 10 + 2,
+            Intent(context, PingoWidgetProvider::class.java).apply {
+              action = ACTION_LOG_BOTTLE
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+          )
+
+          views.setOnClickPendingIntent(R.id.pingo_widget_log_cup_btn, cupBroadcast)
+          views.setOnClickPendingIntent(R.id.pingo_widget_log_bottle_btn, bottleBroadcast)
+        } else {
+          views.setOnClickPendingIntent(R.id.pingo_widget_log_cup_btn, openAppIntent)
+          views.setOnClickPendingIntent(R.id.pingo_widget_log_bottle_btn, openAppIntent)
+        }
+        views.setOnClickPendingIntent(R.id.pingo_widget_header_area, openAppIntent)
+
+        appWidgetManager.updateAppWidget(appWidgetId, views)
+      }
+    }
   }
 
   override fun onReceive(context: Context, intent: Intent) {
@@ -354,15 +562,6 @@ class PingoWidgetProvider : AppWidgetProvider() {
     renderWidgets(context, appWidgetManager, appWidgetIds)
   }
 
-  private fun updateAllWidgets(context: Context) {
-    val manager = AppWidgetManager.getInstance(context)
-    val component = ComponentName(context, PingoWidgetProvider::class.java)
-    val ids = manager.getAppWidgetIds(component)
-    if (ids.isNotEmpty()) {
-      renderWidgets(context, manager, ids)
-    }
-  }
-
   private fun recordDirectTap(context: Context, container: String) {
     val prefs = context.getSharedPreferences("${WIDGET_PREFS_NAME}", Context.MODE_PRIVATE)
     val raw = prefs.getString(SNAPSHOT_KEY, null) ?: return
@@ -372,11 +571,18 @@ class PingoWidgetProvider : AppWidgetProvider() {
       return
     }
 
+    val todayStr = localTodayDate()
+    val snapshotDate = snapshot.optString("snapshotDate", "")
+    val baseTodayMl = if (snapshotDate.isNotBlank() && snapshotDate != todayStr) {
+      0
+    } else {
+      snapshot.optInt("todayMl", 0).coerceAtLeast(0)
+    }
+
     val cupMl = snapshot.optInt("defaultCupMl", 250).coerceAtLeast(50)
     val bottleMl = snapshot.optInt("defaultBottleMl", 500).coerceAtLeast(100)
     val volumeMl = if (container == "bottle") bottleMl else cupMl
-    val currentToday = snapshot.optInt("todayMl", 0).coerceAtLeast(0)
-    val nextToday = currentToday + volumeMl
+    val nextToday = baseTodayMl + volumeMl
 
     val isoFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
       timeZone = TimeZone.getTimeZone("UTC")
@@ -384,6 +590,7 @@ class PingoWidgetProvider : AppWidgetProvider() {
     val nowIso = isoFormat.format(Date())
 
     snapshot.put("todayMl", nextToday)
+    snapshot.put("snapshotDate", todayStr)
     snapshot.put("updatedAt", nowIso)
     val currentState = snapshot.optString("petState", "happy")
     if (currentState == "fainted") {
@@ -412,132 +619,7 @@ class PingoWidgetProvider : AppWidgetProvider() {
     prefs.edit()
       .putString(SNAPSHOT_KEY, snapshot.toString())
       .putString(PENDING_TAPS_KEY, pending.toString())
-      .apply()
-  }
-
-  private fun renderWidgets(
-    context: Context,
-    appWidgetManager: AppWidgetManager,
-    appWidgetIds: IntArray
-  ) {
-    val prefs = context.getSharedPreferences("${WIDGET_PREFS_NAME}", Context.MODE_PRIVATE)
-    val raw = prefs.getString(SNAPSHOT_KEY, null)
-    val json = try {
-      if (raw != null) JSONObject(raw) else null
-    } catch (_: Exception) {
-      null
-    }
-
-    val petName = (json?.optString("petName", "Pingo") ?: "Pingo").ifBlank { "Pingo" }
-    val petColor = json?.optString("petColor", "blue") ?: "blue"
-    val petState = json?.optString("petState", "happy") ?: "happy"
-    val isSignedIn = json != null
-    val petDrawableRes = when (petColor) {
-      "teal" -> R.drawable.ic_pingo_drop_teal
-      "lilac" -> R.drawable.ic_pingo_drop_lilac
-      "orange" -> R.drawable.ic_pingo_drop_orange
-      else -> R.drawable.ic_pingo_drop
-    }
-    val lives = json?.optInt("lives", 2) ?: 2
-    val maxLives = json?.optInt("maxLives", 4) ?: 4
-    val todayMl = (json?.optInt("todayMl", 0) ?: 0).coerceAtLeast(0)
-    val goalMl = (json?.optInt("goalMl", 2000) ?: 2000).coerceAtLeast(1)
-    val cupMl = (json?.optInt("defaultCupMl", 250) ?: 250).coerceAtLeast(50)
-
-    val savedLang = json?.optString("language", "") ?: ""
-    val isEnglish = if (savedLang.isNotBlank()) {
-      savedLang.startsWith("en", ignoreCase = true)
-    } else {
-      Locale.getDefault().language.equals("en", ignoreCase = true)
-    }
-
-    val stateLabel = if (isEnglish) {
-      when (petState) {
-        "tired" -> "TIRED"
-        "sleepy" -> "SLEEPY"
-        "fainted" -> "FAINTED"
-        "paused" -> "PAUSED"
-        else -> "HAPPY"
-      }
-    } else {
-      when (petState) {
-        "tired" -> "CANSADO"
-        "sleepy" -> "COM SONO"
-        "fainted" -> "DESMAIADO"
-        "paused" -> "PAUSADO"
-        else -> "ANIMADO"
-      }
-    }
-
-    val displayLocale = if (isEnglish) Locale.US else Locale("pt", "BR")
-    val formatter = NumberFormat.getIntegerInstance(displayLocale)
-    val formattedToday = formatter.format(todayMl)
-    val formattedGoal = formatter.format(goalMl)
-    val formattedCup = formatter.format(cupMl)
-    val submetaText = if (isEnglish) {
-      "of $formattedGoal ml · $lives of $maxLives lives"
-    } else {
-      "de $formattedGoal ml · $lives de $maxLives vidas"
-    }
-    val cupButtonLabel = if (isEnglish) "+ Cup $formattedCup ml" else "+ Copo $formattedCup ml"
-    val bottleButtonLabel = if (isEnglish) "+ Bottle" else "+ Garrafa"
-
-    for (appWidgetId in appWidgetIds) {
-      val views = RemoteViews(context.packageName, R.layout.pingo_widget)
-      views.setImageViewResource(R.id.pingo_widget_pet_icon, petDrawableRes)
-      views.setTextViewText(
-        R.id.pingo_widget_header,
-        "\${petName.uppercase(displayLocale)} · $stateLabel"
-      )
-      views.setTextViewText(R.id.pingo_widget_volume, "$formattedToday ml")
-      views.setTextViewText(R.id.pingo_widget_submeta, submetaText)
-      views.setProgressBar(
-        R.id.pingo_widget_progress,
-        goalMl,
-        todayMl.coerceAtMost(goalMl),
-        false
-      )
-      views.setTextViewText(R.id.pingo_widget_log_cup_btn, cupButtonLabel)
-      views.setTextViewText(R.id.pingo_widget_log_bottle_btn, bottleButtonLabel)
-
-      val openAppIntent = PendingIntent.getActivity(
-        context,
-        appWidgetId * 10 + 3,
-        Intent(Intent.ACTION_VIEW, Uri.parse("pingo://")).apply {
-          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        },
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-      )
-
-      if (isSignedIn) {
-        val cupBroadcast = PendingIntent.getBroadcast(
-          context,
-          appWidgetId * 10 + 1,
-          Intent(context, PingoWidgetProvider::class.java).apply {
-            action = ACTION_LOG_CUP
-          },
-          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val bottleBroadcast = PendingIntent.getBroadcast(
-          context,
-          appWidgetId * 10 + 2,
-          Intent(context, PingoWidgetProvider::class.java).apply {
-            action = ACTION_LOG_BOTTLE
-          },
-          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        views.setOnClickPendingIntent(R.id.pingo_widget_log_cup_btn, cupBroadcast)
-        views.setOnClickPendingIntent(R.id.pingo_widget_log_bottle_btn, bottleBroadcast)
-      } else {
-        views.setOnClickPendingIntent(R.id.pingo_widget_log_cup_btn, openAppIntent)
-        views.setOnClickPendingIntent(R.id.pingo_widget_log_bottle_btn, openAppIntent)
-      }
-      views.setOnClickPendingIntent(R.id.pingo_widget_root, openAppIntent)
-
-      appWidgetManager.updateAppWidget(appWidgetId, views)
-    }
+      .commit()
   }
 }
 `;
@@ -546,10 +628,7 @@ class PingoWidgetProvider : AppWidgetProvider() {
 function buildWidgetBridgeModuleKt(packageName) {
   return `package ${packageName}
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.Promise
@@ -571,7 +650,7 @@ class PingoWidgetBridgeModule(private val reactContext: ReactApplicationContext)
       val hasPendingTaps = !pendingRaw.isNullOrBlank() && pendingRaw != "[]"
       if (!hasPendingTaps) {
         prefs.edit().putString("snapshot_json", json).apply()
-        reloadWidgets()
+        PingoWidgetProvider.updateAllWidgets(reactContext)
       }
       promise.resolve(null)
     } catch (e: Exception) {
@@ -608,7 +687,7 @@ class PingoWidgetBridgeModule(private val reactContext: ReactApplicationContext)
         .remove("snapshot_json")
         .remove("pending_taps_json")
         .apply()
-      reloadWidgets()
+      PingoWidgetProvider.updateAllWidgets(reactContext)
       promise.resolve(null)
     } catch (e: Exception) {
       promise.reject("WIDGET_CLEAR_SNAPSHOT_ERROR", e)
@@ -618,23 +697,10 @@ class PingoWidgetBridgeModule(private val reactContext: ReactApplicationContext)
   @ReactMethod
   fun reloadAllTimelines(promise: Promise) {
     try {
-      reloadWidgets()
+      PingoWidgetProvider.updateAllWidgets(reactContext)
       promise.resolve(null)
     } catch (e: Exception) {
       promise.reject("WIDGET_RELOAD_ERROR", e)
-    }
-  }
-
-  private fun reloadWidgets() {
-    val manager = AppWidgetManager.getInstance(reactContext)
-    val component = ComponentName(reactContext, PingoWidgetProvider::class.java)
-    val ids = manager.getAppWidgetIds(component)
-    if (ids.isNotEmpty()) {
-      val intent = Intent(reactContext, PingoWidgetProvider::class.java).apply {
-        action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-        putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-      }
-      reactContext.sendBroadcast(intent)
     }
   }
 }
@@ -765,13 +831,28 @@ function withPingoWidgets(config) {
 
   nextConfig = withMainApplication(nextConfig, (mod) => {
     const src = mod.modResults.contents;
-    if (!src.includes('PingoWidgetBridgePackage()')) {
+    if (src.includes('PingoWidgetBridgePackage()')) {
+      return mod;
+    }
+    const applyPattern = /PackageList\(this\)\.packages\.apply\s*\{/;
+    if (applyPattern.test(src)) {
       mod.modResults.contents = src.replace(
-        'PackageList(this).packages.apply {',
+        applyPattern,
         'PackageList(this).packages.apply {\n              add(PingoWidgetBridgePackage())',
       );
+      return mod;
     }
-    return mod;
+    const plainPattern = /PackageList\(this\)\.packages\b/;
+    if (plainPattern.test(src)) {
+      mod.modResults.contents = src.replace(
+        plainPattern,
+        'PackageList(this).packages.apply { add(PingoWidgetBridgePackage()) }',
+      );
+      return mod;
+    }
+    throw new Error(
+      '[withPingoWidgets] Failed to register PingoWidgetBridgePackage in MainApplication.kt',
+    );
   });
 
   nextConfig = withDangerousMod(nextConfig, [
@@ -802,8 +883,16 @@ function withPingoWidgets(config) {
         WIDGET_BG_DRAWABLE,
       );
       writeFileEnsuringDir(
-        path.join(resDir, 'drawable', 'pingo_widget_pet_box.xml'),
-        WIDGET_PET_BOX_DRAWABLE,
+        path.join(resDir, 'drawable', 'pingo_widget_pet_box_happy.xml'),
+        WIDGET_PET_BOX_HAPPY_DRAWABLE,
+      );
+      writeFileEnsuringDir(
+        path.join(resDir, 'drawable', 'pingo_widget_pet_box_tired.xml'),
+        WIDGET_PET_BOX_TIRED_DRAWABLE,
+      );
+      writeFileEnsuringDir(
+        path.join(resDir, 'drawable', 'pingo_widget_pet_box_muted.xml'),
+        WIDGET_PET_BOX_MUTED_DRAWABLE,
       );
       writeFileEnsuringDir(
         path.join(resDir, 'drawable', 'pingo_widget_btn_primary_bg.xml'),
