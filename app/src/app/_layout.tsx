@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { AppProviders } from '@/shared/providers/AppProviders';
@@ -15,23 +15,32 @@ if (Platform.OS !== 'web' && process.env.NODE_ENV !== 'test') {
 }
 
 export default function RootLayout() {
-  const [fontsReady] = useAppFonts();
+  const [fontsReady, fontError] = useAppFonts();
+  const [fontTimedOut, setFontTimedOut] = useState(false);
+
+  const isNativeRuntime = Platform.OS !== 'web' && process.env.NODE_ENV !== 'test';
+  const canRenderApp = !isNativeRuntime || fontsReady || Boolean(fontError) || fontTimedOut;
 
   useEffect(() => {
-    if (Platform.OS === 'web' || process.env.NODE_ENV === 'test') {
+    if (!isNativeRuntime) {
       return;
     }
-    if (fontsReady) {
+    if (fontsReady || fontError) {
       void SplashScreen.hideAsync().catch(() => {});
       return;
     }
     const fallbackTimer = setTimeout(() => {
+      setFontTimedOut(true);
       void SplashScreen.hideAsync().catch(() => {});
     }, 1500);
     return () => {
       clearTimeout(fallbackTimer);
     };
-  }, [fontsReady]);
+  }, [fontError, fontsReady, isNativeRuntime]);
+
+  if (!canRenderApp) {
+    return null;
+  }
 
   const navigator = (
     <>

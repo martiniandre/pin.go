@@ -915,5 +915,8 @@ const styles = StyleSheet.create({
   otherAmountText: {
     ...theme.typography.rowTitle,
     color: theme.colors.link,
+    width: '100%',
+    textAlign: 'center',
+    includeFontPadding: false,
   },
 });
