@@ -1,8 +1,7 @@
-import { createStoreBillingPort } from '@/features/subscription/lib/billing';
 import { createNativeOAuthProvider } from '@/shared/lib/oauth';
 import { SentryClientAdapter } from '@/shared/lib/observability';
 
-describe('Native ports (OAuth, Billing, Sentry)', () => {
+describe('Native ports (OAuth, Sentry)', () => {
   it('returns Google ID token via native GoogleSignin adapter and maps cancel errors', async () => {
     const configure = jest.fn();
     const hasPlayServices = jest.fn().mockResolvedValue(true);
@@ -25,15 +24,6 @@ describe('Native ports (OAuth, Billing, Sentry)', () => {
 
     signIn.mockResolvedValueOnce({ type: 'cancelled' });
     await expect(provider.getGoogleIdToken()).rejects.toMatchObject({ code: 'OAUTH_CANCELLED' });
-  });
-
-  it('resolves store billing provider cleanly and forwards RevenueCat purchase when loaded', async () => {
-    const port = createStoreBillingPort(() => null);
-    const purchase = await port.purchasePlan('annual', 'user-1');
-    expect(['apple', 'google', 'stripe']).toContain(purchase.provider);
-
-    const restored = await port.restorePurchases('user-1');
-    expect(restored.receiptToken).toBe('user-1');
   });
 
   it('sanitizes PII before forwarding errors to Sentry SDK', () => {

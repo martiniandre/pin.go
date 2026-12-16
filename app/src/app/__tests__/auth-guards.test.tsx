@@ -8,6 +8,7 @@ import {
   buildFakeUser,
 } from '@/shared/api';
 import type { SecureTokenStorage } from '@/shared/lib/secureStorage';
+import { clearSessionCache } from '@/shared/lib/sessionCache';
 import { AppProviders } from '@/shared/providers/AppProviders';
 
 import GoalRoute from '../(auth)/goal';
@@ -47,6 +48,7 @@ function createStorage(): SecureTokenStorage {
 describe('Auth onboarding route guards', () => {
   afterEach(async () => {
     await cleanup();
+    clearSessionCache();
   });
 
   it('guards PetNameRoute for unauthenticated, loading, and authenticated states', async () => {
@@ -157,6 +159,7 @@ describe('Auth onboarding route guards', () => {
     );
     expect(await screen.findByTestId('auth-guard-redirect')).toHaveTextContent('/(auth)/pet-name');
     await cleanup();
+    clearSessionCache();
 
     await render(
       <AppProviders

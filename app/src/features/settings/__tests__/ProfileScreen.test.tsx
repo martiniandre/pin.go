@@ -65,7 +65,7 @@ describe('ProfileScreen (Tela 14 Perfil)', () => {
 
     expect(screen.getByRole('header', { name: 'Perfil' })).toBeOnTheScreen();
     expect(screen.getByText('André')).toBeOnTheScreen();
-    expect(screen.getByText('Plano grátis')).toBeOnTheScreen();
+    expect(screen.queryByTestId('profile-premium-chip')).toBeNull();
     expect(screen.getByText('São Paulo')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByTestId('profile-row-health'));

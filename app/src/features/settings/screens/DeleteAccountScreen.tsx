@@ -191,20 +191,6 @@ export function DeleteAccountScreen({
             </View>
             <Text style={styles.noticeText}>{t('deleteAccount.notices.gracePeriod')}</Text>
           </View>
-          <View style={styles.noticeRow}>
-            <View style={styles.noticeIcon}>
-              <InfoCircleIcon size={theme.sizes.iconBody} />
-            </View>
-            <Text style={styles.noticeText}>
-              {t('deleteAccount.notices.subscriptionCanceled')}
-            </Text>
-          </View>
-          <View style={styles.noticeRow}>
-            <View style={styles.noticeIcon}>
-              <InfoCircleIcon size={theme.sizes.iconBody} />
-            </View>
-            <Text style={styles.noticeText}>{t('deleteAccount.notices.fiscalReceipts')}</Text>
-          </View>
         </Card>
 
         <Button

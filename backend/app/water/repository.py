@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
@@ -8,6 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.water.models import ContainerPreset, WaterLog
 from app.water.schemas import ContainerPresetItem
+
+
+@dataclass(frozen=True, slots=True)
+class WaterLogProjection:
+    """Lightweight projection avoiding full ORM hydration for streak and summary calculations."""
+
+    logged_at: datetime
+    volume_ml: int
 
 
 class WaterRepository:
@@ -37,6 +46,19 @@ class WaterRepository:
         )
         result = await self._session.execute(stmt)
         return list(result.scalars().all())
+
+    async def list_projections_for_user(self, user_id: UUID) -> list[WaterLogProjection]:
+        """Fetch only (logged_at, volume_ml) without hydrating full ORM entities."""
+        stmt = (
+            select(WaterLog.logged_at, WaterLog.volume_ml)
+            .where(WaterLog.user_id == user_id)
+            .order_by(WaterLog.logged_at.asc())
+        )
+        result = await self._session.execute(stmt)
+        return [
+            WaterLogProjection(logged_at=row.logged_at, volume_ml=row.volume_ml)
+            for row in result.all()
+        ]
 
     async def list_in_range(
         self,

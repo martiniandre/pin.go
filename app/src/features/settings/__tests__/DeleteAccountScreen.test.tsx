@@ -75,10 +75,7 @@ describe('DeleteAccountScreen (Tela 16 Excluir conta)', () => {
     expect(
       screen.getByText('Você tem 30 dias para desistir entrando de novo'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Uma assinatura ativa é cancelada')).toBeOnTheScreen();
-    expect(
-      screen.getByText('Recibos ficam guardados por obrigação fiscal'),
-    ).toBeOnTheScreen();
+    expect(screen.queryByText('Uma assinatura ativa é cancelada')).toBeNull();
 
     const submitButton = screen.getByTestId('delete-account-submit');
     expect(submitButton).toBeDisabled();

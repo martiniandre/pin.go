@@ -185,7 +185,7 @@ describe('HistoryScreen (Tela 10)', () => {
     expect(onNavigateToHome).toHaveBeenCalledTimes(1);
   });
 
-  it('locks "30 dias e mais" tab on free plan with gentle Premium notice', async () => {
+  it('loads 30-day history freely without any paywall lock', async () => {
     const user = buildFakeUser({
       has_required_consents: true,
       consents: buildDefaultConsents(),
@@ -204,11 +204,8 @@ describe('HistoryScreen (Tela 10)', () => {
     expect(await screen.findByTestId('history-chart-card')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('history-tab-30d'));
 
-    expect(screen.getByTestId('history-premium-locked-card')).toBeOnTheScreen();
-    expect(screen.getByText('Painel de constância de 30 dias e mais')).toBeOnTheScreen();
-
-    await fireEvent.press(screen.getByTestId('history-premium-back-button'));
-    expect(screen.getByTestId('history-chart-card')).toBeOnTheScreen();
+    expect(screen.queryByTestId('history-premium-locked-card')).toBeNull();
+    expect(await screen.findByTestId('history-chart-card')).toBeOnTheScreen();
   });
 
   it('deletes a today log optimistically and restores it with new UUID when Desfazer is tapped within 5s', async () => {

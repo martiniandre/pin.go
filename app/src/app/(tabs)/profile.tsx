@@ -20,9 +20,6 @@ export default function ProfileTabRoute() {
       onNavigateToCosmetics={() => {
         router.push('/cosmetics');
       }}
-      onNavigateToPaywall={() => {
-        router.push('/paywall');
-      }}
       onNavigateToDeleteAccount={() => {
         router.push('/delete-account');
       }}

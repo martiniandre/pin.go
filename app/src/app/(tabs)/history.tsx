@@ -14,9 +14,6 @@ export default function HistoryTabRoute() {
       onNavigateToDashboard={() => {
         router.push('/dashboard');
       }}
-      onNavigateToPaywall={() => {
-        router.push('/paywall');
-      }}
     />
   );
 }

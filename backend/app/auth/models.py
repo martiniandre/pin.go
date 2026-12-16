@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import ForeignKey, Integer, String, UniqueConstraint, Uuid
+from sqlalchemy import ForeignKey, Index, Integer, String, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, UTCDateTime, utc_now
@@ -90,6 +90,9 @@ class EmailOtpCode(Base):
     """One-time 6-digit passwordless email code stored as a keyed SHA-256 hash (RF-01)."""
 
     __tablename__ = "email_otp_codes"
+    __table_args__ = (
+        Index("ix_email_otp_codes_lookup", "email", "purpose", "created_at"),
+    )
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
     email: Mapped[str] = mapped_column(String(320), nullable=False, index=True)

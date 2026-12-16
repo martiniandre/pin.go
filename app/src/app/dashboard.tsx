@@ -28,9 +28,6 @@ export default function DashboardRoute() {
           router.replace('/(tabs)/history');
         }
       }}
-      onRequirePremium={() => {
-        router.push('/paywall');
-      }}
     />
   );
 }

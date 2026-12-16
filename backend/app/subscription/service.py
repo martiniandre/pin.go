@@ -36,7 +36,6 @@ from app.subscription.schemas import (
     WebhookAckResponse,
     WebhookPayload,
 )
-from app.water.models import WaterLog
 from app.water.repository import WaterRepository
 
 logger = get_logger("subscription")
@@ -45,13 +44,9 @@ PeriodName = Literal["morning", "lunch", "afternoon", "evening"]
 
 
 async def is_user_premium(session: AsyncSession, user_id: UUID, now_utc: datetime) -> bool:
-    """Server-side authoritative Premium validation (never trust client)."""
-    sub = (
-        await session.execute(select(Subscription).where(Subscription.user_id == user_id))
-    ).scalar_one_or_none()
-    if sub is None or sub.status != "active":
-        return False
-    return not (sub.expires_at is not None and sub.expires_at <= now_utc)
+    """All features are currently unlocked free for v1 launch (no paid tier)."""
+    _ = (session, user_id, now_utc)
+    return True
 
 
 def _compute_best_streak(logged_days: set[date]) -> int:
@@ -340,7 +335,7 @@ class SubscriptionService:
         pet_response = await pet_service.get_pet(user, now_utc)
 
         water_repo = WaterRepository(self._session)
-        all_logs: list[WaterLog] = await water_repo.list_all_for_user(user.id)
+        all_logs = await water_repo.list_projections_for_user(user.id)
 
         all_logged_days: set[date] = set()
         month_logged_days: set[date] = set()

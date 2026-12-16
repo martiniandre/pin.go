@@ -4,12 +4,11 @@ import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDashboardQuery } from '@/features/subscription/hooks/usePremium';
-import { ApiError, isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
+import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { theme } from '@/shared/theme/tokens';
 import {
   Button,
   Card,
-  Chip,
   NoticeBanner,
   ProgressBar,
   ScreenHeader,
@@ -18,13 +17,12 @@ import {
 
 export interface DashboardScreenProps {
   onBack?: () => void;
-  onRequirePremium?: () => void;
 }
 
 /**
  * Screen 19 (Painel de constância): faithful to Dashboard.html (RF-51 to RF-53).
  */
-export function DashboardScreen({ onBack, onRequirePremium }: DashboardScreenProps) {
+export function DashboardScreen({ onBack }: DashboardScreenProps) {
   const { t } = useTranslation();
   const dashboardQuery = useDashboardQuery();
 
@@ -48,49 +46,23 @@ export function DashboardScreen({ onBack, onRequirePremium }: DashboardScreenPro
   }
 
   if (dashboardQuery.isError) {
-    const isPremiumRequired =
-      dashboardQuery.error instanceof ApiError && dashboardQuery.error.code === 'PREMIUM_REQUIRED';
     return (
       <SafeAreaView style={styles.safeArea}>
         <ScreenHeader
           title={t('premium.dashboard.title')}
           onBack={onBack}
           backLabel={t('common.back')}
-          rightSlot={
-            isPremiumRequired ? (
-              <Chip label={t('profile.premiumBadge')} variant="premium" />
-            ) : undefined
-          }
         />
-        <View style={[styles.content, isPremiumRequired && styles.premiumGateContent]}>
-          {isPremiumRequired ? (
-            <Card radius="default" padding="lg" style={styles.premiumGateCard} testID="dashboard-error-banner">
-              <Chip label={t('profile.premiumBadge')} variant="premium" />
-              <Text style={styles.premiumGateTitle}>{t('history.premiumTitle')}</Text>
-              <Text style={styles.premiumGateBody}>
-                {t(mapErrorToTranslationKey(dashboardQuery.error))}
-              </Text>
-              <Button
-                label={t('premium.paywall.subscribeButton')}
-                variant="primary"
-                fullWidth
-                onPress={() => {
-                  onRequirePremium?.();
-                }}
-                testID="dashboard-error-banner-action"
-              />
-            </Card>
-          ) : (
-            <NoticeBanner
-              variant={isNetworkError(dashboardQuery.error) ? 'warning' : 'error'}
-              message={t(mapErrorToTranslationKey(dashboardQuery.error))}
-              actionLabel={t('common.retry')}
-              onAction={() => {
-                void dashboardQuery.refetch();
-              }}
-              testID="dashboard-error-banner"
-            />
-          )}
+        <View style={styles.content}>
+          <NoticeBanner
+            variant={isNetworkError(dashboardQuery.error) ? 'warning' : 'error'}
+            message={t(mapErrorToTranslationKey(dashboardQuery.error))}
+            actionLabel={t('common.retry')}
+            onAction={() => {
+              void dashboardQuery.refetch();
+            }}
+            testID="dashboard-error-banner"
+          />
         </View>
       </SafeAreaView>
     );
@@ -118,7 +90,6 @@ export function DashboardScreen({ onBack, onRequirePremium }: DashboardScreenPro
         title={t('premium.dashboard.title')}
         onBack={onBack}
         backLabel={t('common.back')}
-        rightSlot={<Chip label={t('profile.premiumBadge')} variant="premium" />}
       />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.kpiGrid}>

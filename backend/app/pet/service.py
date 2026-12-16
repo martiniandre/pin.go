@@ -2,7 +2,6 @@ from collections.abc import Sequence
 from datetime import date, datetime
 from typing import cast
 
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,6 +28,7 @@ from app.pet.schemas import (
     PetUpdateRequest,
 )
 from app.water.models import WaterLog
+from app.water.repository import WaterLogProjection, WaterRepository
 
 logger = get_logger("pet")
 
@@ -130,7 +130,7 @@ class PetService:
         *,
         user: User,
         pet: Pet,
-        all_logs: Sequence[WaterLog],
+        all_logs: Sequence[WaterLog | WaterLogProjection],
         goal_ml: int,
         today: date,
     ) -> PetResponse:
@@ -278,11 +278,5 @@ class PetService:
             today=today,
         )
 
-    async def _list_user_logs(self, user_id: object) -> list[WaterLog]:
-        stmt = (
-            select(WaterLog)
-            .where(WaterLog.user_id == user_id)
-            .order_by(WaterLog.logged_at.asc(), WaterLog.created_at.asc())
-        )
-        result = await self._session.execute(stmt)
-        return list(result.scalars().all())
+    async def _list_user_logs(self, user_id: object) -> list[WaterLogProjection]:
+        return await WaterRepository(self._session).list_projections_for_user(user_id)  # type: ignore[arg-type]

@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.account.models import User
 from app.core.clock import FakeClock
-from app.core.errors import ErrorCode
 from app.core.worker import WorkerSettings
 from app.pet.jobs import run_day_rollover_for_session, run_day_rollover_job
 from app.pet.models import Pet
@@ -144,14 +143,14 @@ async def test_history_seven_days_empty_logged_life_lost_today_logs_and_premium_
     assert after_midnight["items"][-1]["is_today"] is True
     assert after_midnight["today_logs"] == []
 
-    # Premium gating for >7 days
-    premium_resp = await client.get("/v1/history?days=30", headers=headers)
-    assert premium_resp.status_code == 403
-    assert premium_resp.json()["code"] == ErrorCode.PREMIUM_REQUIRED.value
+    # Extended history (>7 days) is free and unlocked in v1
+    extended_resp = await client.get("/v1/history?days=30", headers=headers)
+    assert extended_resp.status_code == 200
+    assert len(extended_resp.json()["items"]) == 30
 
     eight_days = await client.get("/v1/history?days=8", headers=headers)
-    assert eight_days.status_code == 403
-    assert eight_days.json()["code"] == ErrorCode.PREMIUM_REQUIRED.value
+    assert eight_days.status_code == 200
+    assert len(eight_days.json()["items"]) == 8
 
 
 async def test_pet_events_ack_clears_selected_pending_events(

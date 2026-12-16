@@ -135,8 +135,8 @@ async def test_reminders_crud_push_tokens_profile_timezone_and_export(
             "max_per_day": 5,
         },
     )
-    assert smart.status_code == 403
-    assert smart.json()["code"] == "PREMIUM_REQUIRED"
+    assert smart.status_code == 200
+    assert smart.json()["kind"] == "smart"
 
     # Reject > 6 per day or > 6 times (RF-42)
     too_many = await client.put(

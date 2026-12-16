@@ -68,14 +68,6 @@ export default function RootLayout() {
           options={{ animation: 'slide_from_bottom', animationDuration: 240 }}
         />
         <Stack.Screen name="delete-account" />
-        <Stack.Screen
-          name="paywall"
-          options={{ animation: 'slide_from_bottom', animationDuration: 240 }}
-        />
-        <Stack.Screen
-          name="premium-active"
-          options={{ animation: 'fade', animationDuration: 200 }}
-        />
         <Stack.Screen name="dashboard" />
         <Stack.Screen name="pause" />
         <Stack.Screen name="cosmetics" />

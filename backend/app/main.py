@@ -3,6 +3,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -19,11 +20,7 @@ from app.goal.router import router as goal_router
 from app.observability.router import admin_router, flags_router
 from app.pet.router import router as pet_router
 from app.reminders.router import push_tokens_router, reminders_router
-from app.subscription.router import (
-    premium_features_router,
-    subscription_router,
-    webhooks_router,
-)
+from app.subscription.router import premium_features_router
 from app.water.router import containers_router, history_router, water_logs_router
 
 logger = get_logger("api")
@@ -124,6 +121,7 @@ def create_app() -> FastAPI:
         allow_methods=_ALLOWED_CORS_METHODS,
         allow_headers=_ALLOWED_CORS_HEADERS,
     )
+    application.add_middleware(GZipMiddleware, minimum_size=500)
     application.add_middleware(MaxBodySizeMiddleware)
     application.add_middleware(
         IpRateLimitMiddleware,
@@ -217,8 +215,6 @@ def create_app() -> FastAPI:
     application.include_router(push_tokens_router, prefix=settings.api_prefix)
     application.include_router(flags_router, prefix=settings.api_prefix)
     application.include_router(admin_router, prefix=settings.api_prefix)
-    application.include_router(subscription_router, prefix=settings.api_prefix)
-    application.include_router(webhooks_router, prefix=settings.api_prefix)
     application.include_router(premium_features_router, prefix=settings.api_prefix)
 
     return application

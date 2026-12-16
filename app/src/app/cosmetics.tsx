@@ -28,9 +28,6 @@ export default function CosmeticsRoute() {
           router.replace('/(tabs)/profile');
         }
       }}
-      onRequirePremium={() => {
-        router.push('/paywall');
-      }}
     />
   );
 }

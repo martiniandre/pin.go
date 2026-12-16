@@ -5,16 +5,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PetDrop } from '@/features/pet/components/PetDrop';
 import { usePetQuery } from '@/features/water-log/hooks/useWaterLog';
-import { ApiError, mapErrorToTranslationKey } from '@/shared/api/client';
+import { mapErrorToTranslationKey } from '@/shared/api/client';
 import type { PetAccessory, PetScene } from '@/shared/api/types';
 import { theme } from '@/shared/theme/tokens';
-import { Button, Card, Chip, NoticeBanner, ScreenHeader } from '@/shared/ui';
+import { Button, Card, NoticeBanner, ScreenHeader } from '@/shared/ui';
 
-import { useSubscriptionQuery, useUpdatePetCosmeticsMutation } from '../hooks/usePremium';
+import { useUpdatePetCosmeticsMutation } from '../hooks/usePremium';
 
 export interface CosmeticsScreenProps {
   onBack?: () => void;
-  onRequirePremium?: () => void;
 }
 
 const SCENE_OPTIONS: readonly PetScene[] = ['default', 'beach', 'forest', 'night'];
@@ -23,10 +22,9 @@ const ACCESSORY_OPTIONS: readonly PetAccessory[] = ['none', 'sunglasses', 'hat',
 /**
  * Pet cosmetics selector (RF-16): purely aesthetic scenes and accessories, Premium only.
  */
-export function CosmeticsScreen({ onBack, onRequirePremium }: CosmeticsScreenProps) {
+export function CosmeticsScreen({ onBack }: CosmeticsScreenProps) {
   const { t } = useTranslation();
   const petQuery = usePetQuery();
-  const subQuery = useSubscriptionQuery();
   const updateCosmetics = useUpdatePetCosmeticsMutation();
 
   const [selectedScene, setSelectedScene] = useState<PetScene | null>(null);
@@ -43,10 +41,6 @@ export function CosmeticsScreen({ onBack, onRequirePremium }: CosmeticsScreenPro
 
   const handleSave = async () => {
     setFeedback(null);
-    if (subQuery.data && !subQuery.data.is_premium) {
-      onRequirePremium?.();
-      return;
-    }
     try {
       await updateCosmetics.mutateAsync({
         scene: activeScene,
@@ -54,10 +48,6 @@ export function CosmeticsScreen({ onBack, onRequirePremium }: CosmeticsScreenPro
       });
       setFeedback({ variant: 'success', message: t('premium.cosmetics.savedNotice') });
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'PREMIUM_REQUIRED') {
-        onRequirePremium?.();
-        return;
-      }
       setFeedback({ variant: 'error', message: t(mapErrorToTranslationKey(error)) });
     }
   };
@@ -68,7 +58,6 @@ export function CosmeticsScreen({ onBack, onRequirePremium }: CosmeticsScreenPro
         title={t('premium.cosmetics.title', { name: petName })}
         onBack={onBack}
         backLabel={t('common.back')}
-        rightSlot={<Chip label={t('profile.premiumBadge')} variant="premium" />}
       />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <Card radius="default" padding="lg" style={styles.previewCard} testID="cosmetics-preview">

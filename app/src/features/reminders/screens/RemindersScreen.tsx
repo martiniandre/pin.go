@@ -154,7 +154,7 @@ function toPayload(settings: ReminderSettingsResponse): ReminderSettingsUpdateRe
 /**
  * Screen 15 (Lembretes): faithful to Reminders.html (RF-40 to RF-43).
  */
-export function RemindersScreen({ onBack, onNavigateToPaywall }: RemindersScreenProps) {
+export function RemindersScreen({ onBack }: RemindersScreenProps) {
   const { t } = useTranslation();
   const notificationPort = useNotificationPort();
   const remindersQuery = useRemindersQuery();
@@ -488,11 +488,7 @@ export function RemindersScreen({ onBack, onNavigateToPaywall }: RemindersScreen
         <Pressable
           accessibilityRole="button"
           onPress={() => {
-            if (onNavigateToPaywall) {
-              onNavigateToPaywall();
-            } else {
-              setSmartNoticeVisible((prev) => !prev);
-            }
+            setSmartNoticeVisible((prev) => !prev);
           }}
           style={styles.smartCard}
           testID="reminders-smart-card"
@@ -501,7 +497,6 @@ export function RemindersScreen({ onBack, onNavigateToPaywall }: RemindersScreen
           <View style={styles.smartBody}>
             <View style={styles.smartTitleRow}>
               <Text style={styles.smartTitle}>{t('reminders.smartTitle')}</Text>
-              <Chip label={t('profile.premiumBadge')} variant="premium" />
             </View>
             <Text style={styles.smartSubtitle}>{t('reminders.smartSubtitle')}</Text>
           </View>

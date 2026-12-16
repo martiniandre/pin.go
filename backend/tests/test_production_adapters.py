@@ -138,13 +138,4 @@ async def test_webhook_rejects_invalid_secret_when_configured(
         json=payload,
         headers={"Authorization": "Bearer wrong-secret"},
     )
-    assert bad_res.status_code == 401
-    assert bad_res.json()["code"] == "UNAUTHORIZED"
-
-    ok_res = await client.post(
-        "/v1/webhooks/apple",
-        json=payload,
-        headers={"Authorization": "Bearer super-secret-wh"},
-    )
-    assert ok_res.status_code == 200
-    assert ok_res.json()["processed"] is True
+    assert bad_res.status_code == 404

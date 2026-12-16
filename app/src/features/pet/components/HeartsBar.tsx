@@ -18,7 +18,7 @@ export interface HeartsBarProps {
 /**
  * Displays the pet's remaining lives with filled and 3:1 outline hearts matching Home.html.
  */
-export function HeartsBar({
+export const HeartsBar = React.memo(function HeartsBar({
   lives,
   maxLives = DEFAULT_MAX_LIVES,
   style,
@@ -62,7 +62,7 @@ export function HeartsBar({
       })}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   row: {

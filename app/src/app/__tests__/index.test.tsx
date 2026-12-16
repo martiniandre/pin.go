@@ -9,6 +9,7 @@ import {
   buildFakeUser,
 } from '@/shared/api';
 import { SECURE_STORAGE_KEYS, type SecureTokenStorage } from '@/shared/lib/secureStorage';
+import { clearSessionCache } from '@/shared/lib/sessionCache';
 import { AppProviders } from '@/shared/providers/AppProviders';
 
 import IndexScreen from '../index';
@@ -46,6 +47,7 @@ function createStorage(initial: Record<string, string> = {}): SecureTokenStorage
 describe('IndexScreen', () => {
   afterEach(async () => {
     await cleanup();
+    clearSessionCache();
     mockReplace.mockReset();
   });
 

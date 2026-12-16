@@ -6,18 +6,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PetDrop } from '@/features/pet/components/PetDrop';
 import {
   usePausePetMutation,
-  useSubscriptionQuery,
   useUnpausePetMutation,
 } from '@/features/subscription/hooks/usePremium';
 import { usePetQuery } from '@/features/water-log/hooks/useWaterLog';
-import { ApiError, mapErrorToTranslationKey } from '@/shared/api/client';
+import { mapErrorToTranslationKey } from '@/shared/api/client';
 import { theme } from '@/shared/theme/tokens';
-import { Button, Chip, NoticeBanner, ScreenHeader } from '@/shared/ui';
+import { Button, NoticeBanner, ScreenHeader } from '@/shared/ui';
 
 export interface PauseScreenProps {
   onBack?: () => void;
   onCompleted?: () => void;
-  onRequirePremium?: () => void;
 }
 
 const PAUSE_DAY_OPTIONS = [1, 3, 7] as const;
@@ -25,10 +23,9 @@ const PAUSE_DAY_OPTIONS = [1, 3, 7] as const;
 /**
  * Screen 20 (Pausar o pet): faithful to Pause.html (RF-15).
  */
-export function PauseScreen({ onBack, onCompleted, onRequirePremium }: PauseScreenProps) {
+export function PauseScreen({ onBack, onCompleted }: PauseScreenProps) {
   const { t, i18n } = useTranslation();
   const petQuery = usePetQuery();
-  const subQuery = useSubscriptionQuery();
   const pauseMutation = usePausePetMutation();
   const unpauseMutation = useUnpausePetMutation();
 
@@ -47,18 +44,10 @@ export function PauseScreen({ onBack, onCompleted, onRequirePremium }: PauseScre
 
   const handlePause = async () => {
     setErrorMessage(null);
-    if (subQuery.data && !subQuery.data.is_premium) {
-      onRequirePremium?.();
-      return;
-    }
     try {
       await pauseMutation.mutateAsync({ days: selectedDays });
       onCompleted?.();
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'PREMIUM_REQUIRED') {
-        onRequirePremium?.();
-        return;
-      }
       setErrorMessage(t(mapErrorToTranslationKey(error)));
     }
   };
@@ -79,7 +68,6 @@ export function PauseScreen({ onBack, onCompleted, onRequirePremium }: PauseScre
         title={t('premium.pause.title', { name: petName })}
         onBack={onBack}
         backLabel={t('common.back')}
-        rightSlot={<Chip label={t('profile.premiumBadge')} variant="premium" />}
       />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>

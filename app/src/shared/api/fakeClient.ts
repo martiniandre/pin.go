@@ -651,14 +651,6 @@ export class FakeAccountApiClient implements AccountApiClient {
     this.calls.push({ method: 'getHistory', payload: { days } });
     await this.maybeDelayOrThrow();
 
-    if (days > 7) {
-      throw new ApiError(
-        403,
-        'PREMIUM_REQUIRED',
-        'This feature requires an active Premium subscription.',
-      );
-    }
-
     const todayDate = this.pet.today.date;
     const anchorDate = parseLocalDateString(todayDate);
     const overrideByDate = new Map(
@@ -1037,8 +1029,8 @@ export class FakeAccountApiClient implements AccountApiClient {
 
   private subscription: SubscriptionResponse = {
     plan: 'free',
-    status: 'expired',
-    is_premium: false,
+    status: 'active',
+    is_premium: true,
     provider: 'fake',
     expires_at: null,
   };

@@ -15,7 +15,7 @@ import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { normalizeLanguage, setAppLanguage, type SupportedLanguage } from '@/shared/i18n';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { theme } from '@/shared/theme/tokens';
-import { AppModal, Button, Card, Chip, ListRow, NoticeBanner, SkeletonBlock } from '@/shared/ui';
+import { AppModal, Button, Card, ListRow, NoticeBanner, SkeletonBlock } from '@/shared/ui';
 
 import { HealthNoticeModal } from '../components/HealthNoticeModal';
 import { LoginMethodsModal } from '../components/LoginMethodsModal';
@@ -264,15 +264,12 @@ export function ProfileScreen({
             <Text numberOfLines={1} ellipsizeMode="tail" style={styles.userName}>
               {displayName}
             </Text>
-            <Text style={styles.userPlan}>{t('profile.freePlan')}</Text>
+            {user?.email ? (
+              <Text numberOfLines={1} ellipsizeMode="tail" style={styles.userPlan}>
+                {user.email}
+              </Text>
+            ) : null}
           </View>
-          <Chip
-            label={t('profile.premiumBadge')}
-            variant="premium"
-            icon={<SparkleIcon />}
-            onPress={onNavigateToPaywall}
-            testID="profile-premium-chip"
-          />
         </Card>
 
         <Card radius="md" padding="none">
@@ -321,13 +318,6 @@ export function ProfileScreen({
             label={t('profile.rows.pausePet')}
             leftIcon={<PauseIcon />}
             showDivider
-            trailing={
-              <Chip
-                label={t('profile.premiumBadge')}
-                variant="premium"
-                icon={<SparkleIcon />}
-              />
-            }
             onPress={() => {
               if (onNavigateToPause) {
                 onNavigateToPause();
@@ -341,13 +331,6 @@ export function ProfileScreen({
             label={t('profile.rows.cosmetics')}
             leftIcon={<SparkleIcon />}
             showDivider
-            trailing={
-              <Chip
-                label={t('profile.premiumBadge')}
-                variant="premium"
-                icon={<SparkleIcon />}
-              />
-            }
             onPress={() => {
               if (onNavigateToCosmetics) {
                 onNavigateToCosmetics();

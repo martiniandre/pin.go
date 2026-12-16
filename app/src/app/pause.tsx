@@ -31,9 +31,6 @@ export default function PauseRoute() {
       onCompleted={() => {
         router.replace('/(tabs)/home');
       }}
-      onRequirePremium={() => {
-        router.push('/paywall');
-      }}
     />
   );
 }

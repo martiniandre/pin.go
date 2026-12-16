@@ -64,7 +64,6 @@ function renderLogIcon(log: WaterLogItem) {
 export function HistoryScreen({
   onNavigateToHome,
   onNavigateToDashboard,
-  onNavigateToPaywall,
 }: HistoryScreenProps = {}) {
   const { t, i18n } = useTranslation();
 
@@ -72,10 +71,11 @@ export function HistoryScreen({
   const [undoLog, setUndoLog] = useState<WaterLogItem | null>(null);
   const [mutationError, setMutationError] = useState<unknown | null>(null);
 
-  const historyQuery = useHistoryQuery(7);
+  const activeDays = activeTab === '30d' ? 30 : 7;
+  const historyQuery = useHistoryQuery(activeDays);
   const petQuery = useHistoryPetQuery();
-  const deleteLogMutation = useDeleteHistoryLogMutation(7);
-  const undoDeleteMutation = useUndoDeleteHistoryLogMutation(7);
+  const deleteLogMutation = useDeleteHistoryLogMutation(activeDays);
+  const undoDeleteMutation = useUndoDeleteHistoryLogMutation(activeDays);
 
   useEffect(() => {
     if (!undoLog) {
@@ -260,33 +260,7 @@ export function HistoryScreen({
           </Pressable>
         </View>
 
-        {activeTab === '30d' ? (
-          <Card radius="default" padding="lg" style={styles.premiumCard} testID="history-premium-locked-card">
-            <View style={styles.premiumChipRow}>
-              <Chip label={t('history.premiumBadge')} variant="premium" />
-            </View>
-            <Text accessibilityRole="header" style={styles.premiumTitle}>
-              {t('history.premiumTitle')}
-            </Text>
-            <Text style={styles.premiumBody}>{t('history.premiumBody')}</Text>
-            {onNavigateToPaywall ? (
-              <Button
-                variant="primary"
-                fullWidth
-                label={t('premium.paywall.subscribeButton')}
-                onPress={onNavigateToPaywall}
-                testID="history-premium-subscribe-button"
-              />
-            ) : null}
-            <Button
-              variant="secondary"
-              fullWidth
-              label={t('history.premiumBackTo7Days')}
-              onPress={() => setActiveTab('7d')}
-              testID="history-premium-back-button"
-            />
-          </Card>
-        ) : historyQuery.isLoading && !history ? (
+        {historyQuery.isLoading && !history ? (
           <View style={styles.loadingBlock} testID="history-loading-skeleton">
             <SkeletonBlock
               height={theme.sizes.mascotHeroSize}

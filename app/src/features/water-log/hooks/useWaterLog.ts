@@ -226,6 +226,7 @@ export function useCreateWaterLogMutation() {
             },
           };
           queryClient.setQueryData(waterLogQueryKeys.pet, optimisticPet);
+          setCachedPet(optimisticPet);
         }
 
         return { previousPet };
@@ -263,6 +264,7 @@ export function useCreateWaterLogMutation() {
       onSuccess: (result) => {
         inFlightCreatesRef.current = Math.max(0, inFlightCreatesRef.current - 1);
         if (!result.offlineQueued && result.serverResponse) {
+          setCachedPet(result.serverResponse.pet);
           removePendingLog(result.request.id);
           if (inFlightCreatesRef.current === 0) {
             queryClient.setQueryData(waterLogQueryKeys.pet, result.serverResponse.pet);
