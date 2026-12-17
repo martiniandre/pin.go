@@ -4,6 +4,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
@@ -11,10 +12,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Line } from 'react-native-svg';
 
+import {
+  LogSheetModal,
+  type LogSheetSubmitPayload,
+} from '@/features/water-log/components/LogSheetModal';
+import { useCreateWaterLogMutation } from '@/features/water-log/hooks/useWaterLog';
 import { formatTimeHHmm, formatVolumeNumber } from '@/features/water-log/utils/formatters';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import type { HistoryDayItem, WaterLogItem } from '@/shared/api/types';
-import { triggerSelectionHaptic } from '@/shared/lib/haptics';
+import { triggerLightHaptic, triggerSelectionHaptic } from '@/shared/lib/haptics';
 import { theme } from '@/shared/theme/tokens';
 import { Button, Card, IconButton, NoticeBanner, SkeletonBlock } from '@/shared/ui';
 
@@ -89,6 +95,8 @@ export function HistoryScreen({
   const [undoLog, setUndoLog] = useState<WaterLogItem | null>(null);
   const [mutationError, setMutationError] = useState<unknown | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [retroDate, setRetroDate] = useState<string | null>(null);
+  const [weeklySummaryDismissed, setWeeklySummaryDismissed] = useState(false);
   const chartScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
 
   const activeDays = activeTab === '30d' ? 30 : 7;
@@ -96,6 +104,7 @@ export function HistoryScreen({
   const petQuery = useHistoryPetQuery();
   const deleteLogMutation = useDeleteHistoryLogMutation(activeDays);
   const undoDeleteMutation = useUndoDeleteHistoryLogMutation(activeDays);
+  const createWaterLogMutation = useCreateWaterLogMutation();
 
   useEffect(() => {
     if (!undoLog) {
@@ -138,6 +147,39 @@ export function HistoryScreen({
     } finally {
       setIsRefreshing(false);
     }
+  };
+
+  const handleRetroSubmit = async (payload: LogSheetSubmitPayload) => {
+    setRetroDate(null);
+    setMutationError(null);
+    try {
+      await createWaterLogMutation.logWater({
+        volume_ml: payload.volume_ml,
+        container: payload.container,
+        drink: payload.drink,
+        logged_at: payload.logged_at,
+        source: 'tap',
+        isToday: false,
+      });
+      triggerLightHaptic();
+      await Promise.all([historyQuery.refetch(), petQuery.refetch()]);
+    } catch (error) {
+      setMutationError(error);
+    }
+  };
+
+  const handleShareWeeklySummary = async () => {
+    if (!history) {
+      return;
+    }
+    await Share.share({
+      title: t('history.weeklySummaryTitle'),
+      message: t('history.weeklySummaryShare', {
+        count: history.logged_days_count,
+        total: history.days,
+        name: petName,
+      }),
+    });
   };
 
   const handleDeleteLog = async (log: WaterLogItem) => {
@@ -355,9 +397,20 @@ export function HistoryScreen({
             })}
           </Text>
         ) : (
-          <Text style={styles.selectedDayMetricsMuted}>
-            {day.is_today ? t('history.todayEmpty') : t('history.selectedDayEmpty')}
-          </Text>
+          <View style={styles.selectedDayEmptyRow}>
+            <Text style={styles.selectedDayMetricsMuted}>
+              {day.is_today ? t('history.todayEmpty') : t('history.selectedDayEmpty')}
+            </Text>
+            {!day.is_today ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setRetroDate(day.date)}
+                testID="history-retro-log-button"
+              >
+                <Text style={styles.retroLogLink}>{t('history.retroLogCta')}</Text>
+              </Pressable>
+            ) : null}
+          </View>
         )}
       </View>
     );
@@ -470,6 +523,36 @@ export function HistoryScreen({
                 onDismiss={() => setMutationError(null)}
                 testID="history-mutation-error"
               />
+            ) : null}
+
+            {activeTab === '7d' && history.logged_days_count > 0 && !weeklySummaryDismissed ? (
+              <View style={styles.weeklySummaryBanner} testID="history-weekly-summary">
+                <Text style={styles.weeklySummaryText}>
+                  {t('history.weeklySummaryBody', {
+                    count: history.logged_days_count,
+                    total: history.days,
+                    name: petName,
+                  })}
+                </Text>
+                <View style={styles.weeklySummaryActions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      void handleShareWeeklySummary();
+                    }}
+                    testID="history-weekly-share-button"
+                  >
+                    <Text style={styles.weeklySummaryLink}>{t('history.weeklySummaryShareCta')}</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setWeeklySummaryDismissed(true)}
+                    testID="history-weekly-dismiss-button"
+                  >
+                    <Text style={styles.weeklySummaryDismiss}>{t('common.close')}</Text>
+                  </Pressable>
+                </View>
+              </View>
             ) : null}
 
             <View style={styles.statsStrip} testID="history-stats-strip">
@@ -694,6 +777,16 @@ export function HistoryScreen({
           </>
         ) : null}
       </ScrollView>
+
+      <LogSheetModal
+        visible={Boolean(retroDate)}
+        fixedDate={retroDate}
+        isSubmitting={createWaterLogMutation.isPending}
+        onClose={() => setRetroDate(null)}
+        onSubmit={(payload) => {
+          void handleRetroSubmit(payload);
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -1009,6 +1102,42 @@ const styles = StyleSheet.create({
   },
   logTime: {
     ...theme.typography.bodySmall,
+    color: theme.colors.mutedForeground,
+  },
+  selectedDayEmptyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: theme.spacing.sm,
+  },
+  retroLogLink: {
+    ...theme.typography.labelStrong,
+    color: theme.colors.link,
+  },
+  weeklySummaryBanner: {
+    backgroundColor: theme.colors.primarySoft,
+    borderRadius: theme.radii.button,
+    paddingVertical: theme.spacing.smd,
+    paddingHorizontal: theme.spacing.md,
+    gap: theme.spacing.xs,
+  },
+  weeklySummaryText: {
+    ...theme.typography.bodySmall,
+    color: theme.colors.primarySoftForeground,
+  },
+  weeklySummaryActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing.md,
+  },
+  weeklySummaryLink: {
+    ...theme.typography.labelStrong,
+    color: theme.colors.link,
+  },
+  weeklySummaryDismiss: {
+    ...theme.typography.caption,
     color: theme.colors.mutedForeground,
   },
 });

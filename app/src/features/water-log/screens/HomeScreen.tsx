@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HeartsBar } from '@/features/pet/components/HeartsBar';
@@ -11,7 +11,11 @@ import type { PetVisualEvent } from '@/features/pet/types';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { SHARED_QUERY_KEYS } from '@/shared/api/queryKeys';
 import type { ContainerKind, DrinkKind, PetResponse } from '@/shared/api/types';
-import { triggerLightHaptic, triggerSuccessHaptic } from '@/shared/lib/haptics';
+import {
+  triggerLightHaptic,
+  triggerSelectionHaptic,
+  triggerSuccessHaptic,
+} from '@/shared/lib/haptics';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { theme } from '@/shared/theme/tokens';
 import {
@@ -99,6 +103,8 @@ export function HomeScreen({
   const [welcomeBannerVisible, setWelcomeBannerVisible] = useState(wokenUpFromFaint);
   const [pauseNoticeVisible, setPauseNoticeVisible] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [petSpeechIndex, setPetSpeechIndex] = useState<number | null>(null);
+  const [petBounceScale] = useState(() => new Animated.Value(1));
   const triggeredNavigationRef = useRef<'fainted' | 'life_lost' | null>(null);
 
   const showWelcomeBanner = welcomeBannerVisible || wakeUpNoticeActive;
@@ -185,14 +191,46 @@ export function HomeScreen({
     };
   }, [undoToast]);
 
+  useEffect(() => {
+    if (petSpeechIndex === null) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setPetSpeechIndex(null);
+    }, 3500);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [petSpeechIndex]);
+
+  const handlePetPress = () => {
+    triggerSelectionHaptic();
+    setPetSpeechIndex((prev) => (prev === null ? 0 : (prev + 1) % 4));
+    Animated.sequence([
+      Animated.timing(petBounceScale, {
+        toValue: 0.93,
+        duration: 80,
+        useNativeDriver: true,
+      }),
+      Animated.spring(petBounceScale, {
+        toValue: 1,
+        friction: 4,
+        tension: 140,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
   const executeWaterLog = async (input: LogWaterInput) => {
     setErrorMessage(null);
     try {
       const result = await createWaterLog.logWater(input);
       const serverEvents = result.serverResponse?.events ?? [];
+      const isFirstLogToday =
+        (input.isToday ?? true) && (result.previousPet?.today.logs ?? 0) === 0;
       const nextEvent: PetVisualEvent = serverEvents.includes('wake_up')
         ? 'wake_up'
-        : serverEvents.includes('celebrate')
+        : serverEvents.includes('celebrate') || isFirstLogToday
           ? 'celebrate'
           : null;
 
@@ -492,6 +530,19 @@ export function HomeScreen({
           />
         ) : null}
 
+        {pet.state === 'paused' && pet.pause_until ? (
+          <NoticeBanner
+            variant="info"
+            message={t('home.pausedUntilBanner', {
+              name: pet.name,
+              date: pet.pause_until.split('-').reverse().slice(0, 2).join('/'),
+            })}
+            actionLabel={onNavigateToPause ? t('home.managePause') : undefined}
+            onAction={onNavigateToPause}
+            testID="home-paused-until-banner"
+          />
+        ) : null}
+
         {pauseNoticeVisible ? (
           <NoticeBanner
             variant="info"
@@ -542,15 +593,32 @@ export function HomeScreen({
             </View>
           ) : null}
 
-          <PetDrop
-            state={pet.state}
-            color={pet.color}
-            name={pet.name}
-            scene={pet.scene}
-            accessory={pet.accessory}
-            event={displayedEvent}
-            size={theme.sizes.petDefaultSize}
-          />
+          {petSpeechIndex !== null ? (
+            <View style={styles.petSpeechBubble} testID="home-pet-speech-bubble">
+              <Text style={styles.petSpeechText}>
+                {t(`home.petTalks.${petSpeechIndex}`, { name: pet.name })}
+              </Text>
+            </View>
+          ) : null}
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('home.tapPetLabel', { name: pet.name })}
+            onPress={handlePetPress}
+            testID="home-pet-touchable"
+          >
+            <Animated.View style={{ transform: [{ scale: petBounceScale }] }}>
+              <PetDrop
+                state={pet.state}
+                color={pet.color}
+                name={pet.name}
+                scene={pet.scene}
+                accessory={pet.accessory}
+                event={displayedEvent}
+                size={theme.sizes.petDefaultSize}
+              />
+            </Animated.View>
+          </Pressable>
 
           <HeartsBar lives={pet.lives} maxLives={pet.max_lives} />
 
@@ -924,5 +992,17 @@ const styles = StyleSheet.create({
     width: '100%',
     textAlign: 'center',
     includeFontPadding: false,
+  },
+  petSpeechBubble: {
+    backgroundColor: theme.colors.primarySoft,
+    borderRadius: theme.radii.button,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.xs,
+    maxWidth: '88%',
+  },
+  petSpeechText: {
+    ...theme.typography.caption,
+    color: theme.colors.primarySoftForeground,
+    textAlign: 'center',
   },
 });

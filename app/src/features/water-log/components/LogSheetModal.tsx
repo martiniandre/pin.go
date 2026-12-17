@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 
@@ -13,6 +14,12 @@ import type { ContainerKind, DrinkKind } from '@/shared/api/types';
 import { theme } from '@/shared/theme/tokens';
 import { Button, Chip, IconButton } from '@/shared/ui';
 
+import {
+  addCustomPreset,
+  getCustomPresets,
+  removeCustomPreset,
+  type CustomPreset,
+} from '../lib/customPresets';
 import { formatTimeHHmm, formatVolumeNumber } from '../utils/formatters';
 
 import {
@@ -39,6 +46,7 @@ export interface LogSheetSubmitPayload {
 export interface LogSheetModalProps {
   visible: boolean;
   defaultVolumeMl?: number;
+  fixedDate?: string | null;
   isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (payload: LogSheetSubmitPayload) => void;
@@ -87,6 +95,7 @@ function renderDrinkIcon(drink: DrinkKind, selected: boolean) {
 export function LogSheetModal({
   visible,
   defaultVolumeMl = 250,
+  fixedDate = null,
   isSubmitting = false,
   onClose,
   onSubmit,
@@ -100,6 +109,10 @@ export function LogSheetModal({
   const [selectedVolume, setSelectedVolume] = useState<number>(initialVolume);
   const [selectedWhen, setSelectedWhen] = useState<LogWhenOption>('now');
   const [selectedDrink, setSelectedDrink] = useState<DrinkKind>('water');
+  const [customPresets, setCustomPresets] = useState<CustomPreset[]>(() => getCustomPresets());
+  const [addingPreset, setAddingPreset] = useState(false);
+  const [newPresetLabel, setNewPresetLabel] = useState('');
+  const [newPresetVolume, setNewPresetVolume] = useState('');
   const [referenceNow, setReferenceNow] = useState<Date>(() => new Date());
   const [earlierMinutes, setEarlierMinutes] = useState<number>(() => {
     const nowMinutes = getMinutesSinceMidnight(new Date());
@@ -124,6 +137,10 @@ export function LogSheetModal({
     setSelectedVolume(nextInitialVolume);
     setSelectedWhen('now');
     setSelectedDrink('water');
+    setCustomPresets(getCustomPresets());
+    setAddingPreset(false);
+    setNewPresetLabel('');
+    setNewPresetVolume('');
     setReferenceNow(now);
     setEarlierMinutes(Math.max(0, nowMinutes - EARLIER_STEP_MINUTES));
   }, [defaultVolumeMl, visible]);
@@ -155,12 +172,30 @@ export function LogSheetModal({
     setEarlierMinutes((prev) => Math.max(0, Math.min(maxNow, prev + deltaMinutes)));
   };
 
+  const handleSavePreset = () => {
+    const parsedVol = Number(newPresetVolume.replace(/[^0-9]/g, ''));
+    const volumeToSave = Number.isFinite(parsedVol) && parsedVol >= 50 ? parsedVol : selectedVolume;
+    const labelToSave = newPresetLabel.trim() || `${volumeToSave} ml`;
+    const updated = addCustomPreset(labelToSave, volumeToSave);
+    setCustomPresets(updated);
+    setSelectedVolume(Math.max(50, Math.min(1500, Math.round(volumeToSave))));
+    setAddingPreset(false);
+    setNewPresetLabel('');
+    setNewPresetVolume('');
+  };
+
   const handleSubmit = () => {
     const now = new Date();
     let loggedAtDate = now;
     let isToday = true;
 
-    if (selectedWhen === 'earlier') {
+    if (fixedDate) {
+      const [y, m, d] = fixedDate.split('-').map(Number);
+      if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)) {
+        loggedAtDate = new Date(y!, m! - 1, d!, 12, 0, 0, 0);
+        isToday = false;
+      }
+    } else if (selectedWhen === 'earlier') {
       const maxNow = getMinutesSinceMidnight(now);
       const safeMinutes = Math.max(0, Math.min(maxNow, clampedEarlierMinutes));
       loggedAtDate = buildDateWithMinutes(now, safeMinutes);
@@ -260,58 +295,143 @@ export function LogSheetModal({
               })}
             </View>
 
-            <Text style={styles.sectionLabel}>{t('logSheet.whenLabel')}</Text>
-            <View style={styles.chipsRow}>
-              <Chip
-                label={t('logSheet.whenNow')}
-                selected={selectedWhen === 'now'}
-                disabled={isSubmitting}
-                onPress={() => handleSelectWhen('now')}
-                testID="log-sheet-when-now"
-              />
-              <Chip
-                label={t('logSheet.whenEarlier')}
-                selected={selectedWhen === 'earlier'}
-                disabled={isSubmitting}
-                onPress={() => handleSelectWhen('earlier')}
-                testID="log-sheet-when-earlier"
-              />
-              <Chip
-                label={t('logSheet.whenYesterday')}
-                selected={selectedWhen === 'yesterday'}
-                disabled={isSubmitting}
-                onPress={() => handleSelectWhen('yesterday')}
-                testID="log-sheet-when-yesterday"
-              />
+            <View style={styles.favoritesHeaderRow}>
+              <Text style={styles.sectionLabel}>{t('logSheet.favoritesLabel')}</Text>
+              {customPresets.length < 3 && !addingPreset ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setNewPresetVolume(String(selectedVolume));
+                    setAddingPreset(true);
+                  }}
+                  testID="log-sheet-add-favorite-button"
+                >
+                  <Text style={styles.addFavoriteLink}>{t('logSheet.addFavorite')}</Text>
+                </Pressable>
+              ) : null}
             </View>
 
-            {selectedWhen === 'earlier' ? (
-              <View style={styles.earlierBox} testID="log-sheet-earlier-picker">
-                <IconButton
-                  accessibilityLabel={t('logSheet.timeEarlierDecrease')}
-                  icon={<MinusIcon />}
-                  disabled={isSubmitting || clampedEarlierMinutes <= 0}
-                  onPress={() => handleAdjustEarlier(-EARLIER_STEP_MINUTES)}
-                  testID="log-sheet-earlier-minus"
-                />
-                <Text accessibilityLiveRegion="polite" style={styles.earlierTimeText}>
-                  {t('logSheet.timeEarlierLabel', { time: earlierTimeLabel })}
-                </Text>
-                <IconButton
-                  accessibilityLabel={t('logSheet.timeEarlierIncrease')}
-                  icon={<PlusIcon />}
-                  disabled={isSubmitting || clampedEarlierMinutes >= maxEarlierMinutes}
-                  onPress={() => handleAdjustEarlier(EARLIER_STEP_MINUTES)}
-                  testID="log-sheet-earlier-plus"
-                />
+            {customPresets.length > 0 ? (
+              <View style={styles.chipsRow} testID="log-sheet-favorites-row">
+                {customPresets.map((preset) => (
+                  <View key={preset.id} style={styles.favoriteChipWrap}>
+                    <Chip
+                      label={`${preset.label} · ${formatVolumeNumber(preset.volume_ml, i18n.language)} ml`}
+                      selected={selectedVolume === preset.volume_ml}
+                      disabled={isSubmitting}
+                      onPress={() => setSelectedVolume(preset.volume_ml)}
+                      testID={`log-sheet-favorite-${preset.id}`}
+                    />
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('logSheet.removeFavorite', { label: preset.label })}
+                      onPress={() => setCustomPresets(removeCustomPreset(preset.id))}
+                      style={styles.removeFavoriteBtn}
+                      testID={`log-sheet-remove-favorite-${preset.id}`}
+                    >
+                      <Text style={styles.removeFavoriteText}>×</Text>
+                    </Pressable>
+                  </View>
+                ))}
               </View>
             ) : null}
 
-            {selectedWhen === 'yesterday' ? (
-              <Text style={styles.yesterdayHint} testID="log-sheet-yesterday-hint">
-                {t('logSheet.yesterdayHint', { time: yesterdayTimeLabel })}
-              </Text>
+            {addingPreset ? (
+              <View style={styles.addFavoriteBox} testID="log-sheet-add-favorite-form">
+                <TextInput
+                  value={newPresetLabel}
+                  onChangeText={setNewPresetLabel}
+                  placeholder={t('logSheet.favoriteNamePlaceholder')}
+                  placeholderTextColor={theme.colors.mutedForeground}
+                  maxLength={20}
+                  style={styles.favoriteInput}
+                  testID="log-sheet-favorite-name-input"
+                />
+                <TextInput
+                  value={newPresetVolume}
+                  onChangeText={setNewPresetVolume}
+                  placeholder="ml"
+                  placeholderTextColor={theme.colors.mutedForeground}
+                  keyboardType="number-pad"
+                  maxLength={4}
+                  style={styles.favoriteVolumeInput}
+                  testID="log-sheet-favorite-volume-input"
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={handleSavePreset}
+                  style={styles.saveFavoriteBtn}
+                  testID="log-sheet-save-favorite-button"
+                >
+                  <Text style={styles.saveFavoriteBtnText}>{t('common.save')}</Text>
+                </Pressable>
+              </View>
             ) : null}
+
+            {fixedDate ? (
+              <View style={styles.fixedDateBanner} testID="log-sheet-fixed-date">
+                <Text style={styles.fixedDateText}>
+                  {t('logSheet.fixedDateLabel', {
+                    date: fixedDate.split('-').reverse().slice(0, 2).join('/'),
+                  })}
+                </Text>
+              </View>
+            ) : (
+              <>
+                <Text style={styles.sectionLabel}>{t('logSheet.whenLabel')}</Text>
+                <View style={styles.chipsRow}>
+                  <Chip
+                    label={t('logSheet.whenNow')}
+                    selected={selectedWhen === 'now'}
+                    disabled={isSubmitting}
+                    onPress={() => handleSelectWhen('now')}
+                    testID="log-sheet-when-now"
+                  />
+                  <Chip
+                    label={t('logSheet.whenEarlier')}
+                    selected={selectedWhen === 'earlier'}
+                    disabled={isSubmitting}
+                    onPress={() => handleSelectWhen('earlier')}
+                    testID="log-sheet-when-earlier"
+                  />
+                  <Chip
+                    label={t('logSheet.whenYesterday')}
+                    selected={selectedWhen === 'yesterday'}
+                    disabled={isSubmitting}
+                    onPress={() => handleSelectWhen('yesterday')}
+                    testID="log-sheet-when-yesterday"
+                  />
+                </View>
+
+                {selectedWhen === 'earlier' ? (
+                  <View style={styles.earlierBox} testID="log-sheet-earlier-picker">
+                    <IconButton
+                      accessibilityLabel={t('logSheet.timeEarlierDecrease')}
+                      icon={<MinusIcon />}
+                      disabled={isSubmitting || clampedEarlierMinutes <= 0}
+                      onPress={() => handleAdjustEarlier(-EARLIER_STEP_MINUTES)}
+                      testID="log-sheet-earlier-minus"
+                    />
+                    <Text accessibilityLiveRegion="polite" style={styles.earlierTimeText}>
+                      {t('logSheet.timeEarlierLabel', { time: earlierTimeLabel })}
+                    </Text>
+                    <IconButton
+                      accessibilityLabel={t('logSheet.timeEarlierIncrease')}
+                      icon={<PlusIcon />}
+                      disabled={isSubmitting || clampedEarlierMinutes >= maxEarlierMinutes}
+                      onPress={() => handleAdjustEarlier(EARLIER_STEP_MINUTES)}
+                      testID="log-sheet-earlier-plus"
+                    />
+                  </View>
+                ) : null}
+
+                {selectedWhen === 'yesterday' ? (
+                  <Text style={styles.yesterdayHint} testID="log-sheet-yesterday-hint">
+                    {t('logSheet.yesterdayHint', { time: yesterdayTimeLabel })}
+                  </Text>
+                ) : null}
+              </>
+            )}
 
             <Text style={styles.sectionLabel}>{t('logSheet.drinkLabel')}</Text>
             <View style={styles.chipsRow}>
@@ -454,5 +574,82 @@ const styles = StyleSheet.create({
   yesterdayHint: {
     ...theme.typography.caption,
     color: theme.colors.mutedForeground,
+  },
+  favoritesHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing.sm,
+  },
+  addFavoriteLink: {
+    ...theme.typography.labelStrong,
+    color: theme.colors.link,
+  },
+  favoriteChipWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xxxs,
+  },
+  removeFavoriteBtn: {
+    width: theme.sizes.checkboxSize,
+    height: theme.sizes.checkboxSize,
+    borderRadius: theme.radii.chip,
+    backgroundColor: theme.colors.chipNeutralBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  removeFavoriteText: {
+    ...theme.typography.caption,
+    color: theme.colors.mutedForeground,
+  },
+  addFavoriteBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+  },
+  favoriteInput: {
+    flex: 1,
+    minHeight: theme.sizes.minTouchTarget,
+    borderRadius: theme.radii.input,
+    borderWidth: theme.sizes.borderWidthThin,
+    borderColor: theme.colors.inputBorder,
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: theme.spacing.md,
+    ...theme.typography.bodySmall,
+    color: theme.colors.foreground,
+  },
+  favoriteVolumeInput: {
+    width: theme.sizes.tabItemMinWidth,
+    minHeight: theme.sizes.minTouchTarget,
+    borderRadius: theme.radii.input,
+    borderWidth: theme.sizes.borderWidthThin,
+    borderColor: theme.colors.inputBorder,
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: theme.spacing.sm,
+    textAlign: 'center',
+    ...theme.typography.bodySmall,
+    color: theme.colors.foreground,
+  },
+  saveFavoriteBtn: {
+    minHeight: theme.sizes.minTouchTarget,
+    borderRadius: theme.radii.input,
+    backgroundColor: theme.colors.primary,
+    paddingHorizontal: theme.spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveFavoriteBtnText: {
+    ...theme.typography.labelStrong,
+    color: theme.colors.primaryForeground,
+  },
+  fixedDateBanner: {
+    backgroundColor: theme.colors.primarySoft,
+    borderRadius: theme.radii.input,
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+  },
+  fixedDateText: {
+    ...theme.typography.bodySmall,
+    color: theme.colors.primarySoftForeground,
   },
 });

@@ -388,6 +388,7 @@ class PingoWidgetProvider : AppWidgetProvider() {
       if (ids.isNotEmpty()) {
         renderWidgets(context, manager, ids)
       }
+      PingoCompactWidgetProvider.updateAllCompactWidgets(context)
     }
 
     private fun renderWidgets(
@@ -721,6 +722,212 @@ function writeFileEnsuringDir(filePath, content) {
   fs.writeFileSync(filePath, content, 'utf8');
 }
 
+const WIDGET_COMPACT_INFO_XML = `<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="56dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/pingo_widget_compact"
+    android:resizeMode="horizontal"
+    android:widgetCategory="home_screen" />
+`;
+
+const WIDGET_COMPACT_LAYOUT_XML = `<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_compact_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/pingo_widget_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingEnd="10dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+
+    <LinearLayout
+        android:id="@+id/widget_compact_pet_area"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/widget_compact_pet_icon"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:contentDescription="Pingo"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_pingo_drop" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_compact_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Pingo"
+                android:textColor="#14202E"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_compact_volume"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="0 ml"
+                android:textColor="#556070"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_compact_cup_btn"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/pingo_widget_btn_primary_bg"
+        android:gravity="center"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:maxLines="1"
+        android:text="+ Copo"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+</LinearLayout>
+`;
+
+function buildCompactWidgetProviderKt(packageName) {
+  return `package ${packageName}
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.RemoteViews
+import org.json.JSONObject
+import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class PingoCompactWidgetProvider : AppWidgetProvider() {
+  override fun onUpdate(
+    context: Context,
+    appWidgetManager: AppWidgetManager,
+    appWidgetIds: IntArray
+  ) {
+    renderCompactWidgets(context, appWidgetManager, appWidgetIds)
+  }
+
+  companion object {
+    private const val SNAPSHOT_KEY = "snapshot_json"
+
+    private fun localTodayDate(): String =
+      SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    fun updateAllCompactWidgets(context: Context) {
+      val manager = AppWidgetManager.getInstance(context)
+      val component = ComponentName(context, PingoCompactWidgetProvider::class.java)
+      val ids = manager.getAppWidgetIds(component)
+      if (ids.isNotEmpty()) {
+        renderCompactWidgets(context, manager, ids)
+      }
+    }
+
+    private fun renderCompactWidgets(
+      context: Context,
+      appWidgetManager: AppWidgetManager,
+      appWidgetIds: IntArray
+    ) {
+      val prefs = context.getSharedPreferences("${WIDGET_PREFS_NAME}", Context.MODE_PRIVATE)
+      val raw = prefs.getString(SNAPSHOT_KEY, null)
+      val json = try {
+        if (raw != null) JSONObject(raw) else null
+      } catch (_: Exception) {
+        null
+      }
+
+      val isSignedOut = json == null
+      val snapshotDate = json?.optString("snapshotDate", "") ?: ""
+      val todayDate = localTodayDate()
+      val isStaleDay = !isSignedOut && snapshotDate.isNotEmpty() && snapshotDate != todayDate
+
+      val lang = json?.optString("language", "pt-BR") ?: "pt-BR"
+      val isEn = lang.startsWith("en", ignoreCase = true)
+      val petName = json?.optString("petName", "Pingo") ?: "Pingo"
+      val petColor = json?.optString("petColor", "blue") ?: "blue"
+      val totalMl = if (isStaleDay || isSignedOut) 0 else (json?.optInt("totalMl", 0) ?: 0)
+      val numberLocale = if (isEn) Locale.US else Locale("pt", "BR")
+      val fmt = NumberFormat.getIntegerInstance(numberLocale)
+
+      val dropDrawable = when (petColor) {
+        "teal" -> R.drawable.ic_pingo_drop_teal
+        "lilac" -> R.drawable.ic_pingo_drop_lilac
+        "orange" -> R.drawable.ic_pingo_drop_orange
+        else -> R.drawable.ic_pingo_drop
+      }
+
+      val openAppIntent = PendingIntent.getActivity(
+        context,
+        200,
+        Intent(Intent.ACTION_VIEW, Uri.parse("pingo://")).apply {
+          flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+      )
+
+      val logCupIntent = if (isSignedOut) {
+        openAppIntent
+      } else {
+        PendingIntent.getBroadcast(
+          context,
+          201,
+          Intent(context, PingoWidgetProvider::class.java).apply {
+            action = PingoWidgetProvider.ACTION_LOG_CUP
+          },
+          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+      }
+
+      for (appWidgetId in appWidgetIds) {
+        val views = RemoteViews(context.packageName, R.layout.pingo_widget_compact)
+        views.setImageViewResource(R.id.widget_compact_pet_icon, dropDrawable)
+        views.setTextViewText(R.id.widget_compact_name, if (isSignedOut) "pin.go" else petName)
+        views.setTextViewText(
+          R.id.widget_compact_volume,
+          if (isSignedOut) (if (isEn) "Tap to sign in" else "Toque para entrar") else "\${fmt.format(totalMl)} ml"
+        )
+        views.setTextViewText(
+          R.id.widget_compact_cup_btn,
+          if (isSignedOut) (if (isEn) "Open" else "Abrir") else (if (isEn) "+ Cup" else "+ Copo")
+        )
+        views.setOnClickPendingIntent(R.id.widget_compact_pet_area, openAppIntent)
+        views.setOnClickPendingIntent(R.id.widget_compact_cup_btn, logCupIntent)
+        appWidgetManager.updateAppWidget(appWidgetId, views)
+      }
+    }
+  }
+}
+`;
+}
+
 function withPingoWidgets(config) {
   const ios = config.ios ?? {};
   const entitlements = ios.entitlements ?? {};
@@ -826,6 +1033,34 @@ function withPingoWidgets(config) {
       });
     }
 
+    const hasCompactReceiver = application.receiver.some(
+      (r) => r.$?.['android:name'] === '.PingoCompactWidgetProvider',
+    );
+    if (!hasCompactReceiver) {
+      application.receiver.push({
+        $: {
+          'android:name': '.PingoCompactWidgetProvider',
+          'android:exported': 'true',
+          'android:label': 'pin.go (2x1)',
+        },
+        'intent-filter': [
+          {
+            action: [
+              { $: { 'android:name': 'android.appwidget.action.APPWIDGET_UPDATE' } },
+            ],
+          },
+        ],
+        'meta-data': [
+          {
+            $: {
+              'android:name': 'android.appwidget.provider',
+              'android:resource': '@xml/pingo_widget_compact_info',
+            },
+          },
+        ],
+      });
+    }
+
     return mod;
   });
 
@@ -872,12 +1107,20 @@ function withPingoWidgets(config) {
 
       writeFileEnsuringDir(path.join(resDir, 'xml', 'shortcuts.xml'), SHORTCUTS_XML);
       writeFileEnsuringDir(path.join(resDir, 'xml', 'pingo_widget_info.xml'), WIDGET_INFO_XML);
+      writeFileEnsuringDir(
+        path.join(resDir, 'xml', 'pingo_widget_compact_info.xml'),
+        WIDGET_COMPACT_INFO_XML,
+      );
       writeFileEnsuringDir(path.join(resDir, 'values', 'pingo_widgets.xml'), SHORTCUT_STRINGS_XML);
       writeFileEnsuringDir(
         path.join(resDir, 'values-en', 'pingo_widgets.xml'),
         SHORTCUT_STRINGS_EN_XML,
       );
       writeFileEnsuringDir(path.join(resDir, 'layout', 'pingo_widget.xml'), WIDGET_LAYOUT_XML);
+      writeFileEnsuringDir(
+        path.join(resDir, 'layout', 'pingo_widget_compact.xml'),
+        WIDGET_COMPACT_LAYOUT_XML,
+      );
       writeFileEnsuringDir(
         path.join(resDir, 'drawable', 'pingo_widget_bg.xml'),
         WIDGET_BG_DRAWABLE,
@@ -925,6 +1168,10 @@ function withPingoWidgets(config) {
       writeFileEnsuringDir(
         path.join(packageDir, 'PingoWidgetProvider.kt'),
         buildWidgetProviderKt(packageName),
+      );
+      writeFileEnsuringDir(
+        path.join(packageDir, 'PingoCompactWidgetProvider.kt'),
+        buildCompactWidgetProviderKt(packageName),
       );
       writeFileEnsuringDir(
         path.join(packageDir, 'PingoWidgetBridgeModule.kt'),

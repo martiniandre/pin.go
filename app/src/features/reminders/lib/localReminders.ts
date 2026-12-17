@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
 import type { PetState, ReminderSettingsResponse } from '@/shared/api/types';
+import { isSoundEnabled } from '@/shared/lib/preferences';
 
 export interface ReminderSlot {
   hour: number;
@@ -88,6 +89,47 @@ export function computeReminderSlots(settings: ReminderSettingsResponse): Remind
     hour: Math.floor(mins / 60),
     minute: mins % 60,
   }));
+}
+
+/**
+ * Computes an optional gentle "last-call" reminder 45 minutes before quiet hours start,
+ * strictly respecting the 6/day safety cap, quiet hours, and never scheduling in early morning (00:00–07:00).
+ */
+export function computeLastCallSlot(
+  settings: ReminderSettingsResponse,
+  existingSlots: readonly ReminderSlot[],
+): ReminderSlot | null {
+  if (!settings.enabled) {
+    return null;
+  }
+  const cap = Math.max(0, Math.min(settings.max_per_day, settings.max_allowed_per_day, MAX_DAILY_CAP));
+  if (existingSlots.length >= cap) {
+    return null;
+  }
+  const quietStartMinutes = parseTimeToMinutes(settings.quiet_start);
+  if (quietStartMinutes === null) {
+    return null;
+  }
+  const candidateMinutes = quietStartMinutes - 45;
+  // Never schedule in early morning (before 07:00) or inside quiet hours.
+  if (candidateMinutes < 7 * 60) {
+    return null;
+  }
+  if (isInsideQuietHours(candidateMinutes, settings.quiet_start, settings.quiet_end)) {
+    return null;
+  }
+  // Avoid duplicating if another reminder is already within 30 minutes of last-call.
+  const tooClose = existingSlots.some((slot) => {
+    const slotMins = slot.hour * 60 + slot.minute;
+    return Math.abs(slotMins - candidateMinutes) < 30;
+  });
+  if (tooClose) {
+    return null;
+  }
+  return {
+    hour: Math.floor(candidateMinutes / 60),
+    minute: candidateMinutes % 60,
+  };
 }
 
 interface ExpoNotificationsLike {
@@ -196,6 +238,8 @@ export async function syncLocalReminders(input: {
     }
 
     const slots = computeReminderSlots(input.settings);
+    const lastCallSlot = computeLastCallSlot(input.settings, slots);
+    const soundEnabled = isSoundEnabled();
     const title =
       input.language === 'en'
         ? `${input.petName} is waiting for a glass`
@@ -210,7 +254,7 @@ export async function syncLocalReminders(input: {
         content: {
           title,
           body,
-          sound: true,
+          sound: soundEnabled,
           categoryIdentifier: REMINDER_CATEGORY_ID,
           data: { type: 'hydration-reminder' },
         },
@@ -223,7 +267,33 @@ export async function syncLocalReminders(input: {
       });
     }
 
-    return slots.length;
+    if (lastCallSlot) {
+      const lastCallTitle =
+        input.language === 'en'
+          ? `Gentle reminder before quiet hours`
+          : `Um lembrete gentil antes de descansar`;
+      const lastCallBody =
+        input.language === 'en'
+          ? `One glass keeps ${input.petName} happy before the day wraps up.`
+          : `Um copo já mantém ${input.petName} animado antes do fim do dia.`;
+      await notifications.scheduleNotificationAsync({
+        content: {
+          title: lastCallTitle,
+          body: lastCallBody,
+          sound: soundEnabled,
+          categoryIdentifier: REMINDER_CATEGORY_ID,
+          data: { type: 'hydration-last-call' },
+        },
+        trigger: {
+          type: 'daily',
+          hour: lastCallSlot.hour,
+          minute: lastCallSlot.minute,
+          ...(Platform.OS === 'android' ? { channelId: ANDROID_CHANNEL_ID } : {}),
+        },
+      });
+    }
+
+    return slots.length + (lastCallSlot ? 1 : 0);
   } catch {
     return 0;
   }

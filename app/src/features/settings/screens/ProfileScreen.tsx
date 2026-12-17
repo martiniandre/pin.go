@@ -13,6 +13,11 @@ import {
 import { formatVolumeNumber } from '@/features/water-log/utils/formatters';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { normalizeLanguage, setAppLanguage, type SupportedLanguage } from '@/shared/i18n';
+import {
+  updateAppPreferences,
+  useAppPreferences,
+  type ThemeModePreference,
+} from '@/shared/lib/preferences';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { theme } from '@/shared/theme/tokens';
 import { AppModal, Button, Card, ListRow, NoticeBanner, SkeletonBlock } from '@/shared/ui';
@@ -94,6 +99,9 @@ export function ProfileScreen({
   const [containersModalVisible, setContainersModalVisible] = useState(false);
   const [timezoneModalVisible, setTimezoneModalVisible] = useState(false);
   const [languageModalVisible, setLanguageModalVisible] = useState(false);
+  const [appearanceModalVisible, setAppearanceModalVisible] = useState(false);
+  const [feedbackPrefsModalVisible, setFeedbackPrefsModalVisible] = useState(false);
+  const preferences = useAppPreferences();
   const [isExporting, setIsExporting] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [topFeedback, setTopFeedback] = useState<Omit<FeedbackState, 'retryTarget'> | null>(null);
@@ -370,6 +378,26 @@ export function ProfileScreen({
             testID="profile-row-language"
           />
           <ListRow
+            label={t('profile.rows.appearance')}
+            leftIcon={<InfoCircleIcon />}
+            value={t(`profile.appearanceModal.${preferences.themeMode}`)}
+            showDivider
+            onPress={() => setAppearanceModalVisible(true)}
+            testID="profile-row-appearance"
+          />
+          <ListRow
+            label={t('profile.rows.soundAndHaptics')}
+            leftIcon={<InfoCircleIcon />}
+            value={
+              preferences.soundEnabled || preferences.hapticsEnabled
+                ? t('profile.feedbackPrefsModal.active')
+                : t('profile.feedbackPrefsModal.muted')
+            }
+            showDivider
+            onPress={() => setFeedbackPrefsModalVisible(true)}
+            testID="profile-row-sound-haptics"
+          />
+          <ListRow
             label={t('profile.rows.healthNotice')}
             leftIcon={<InfoCircleIcon />}
             showDivider
@@ -467,6 +495,72 @@ export function ProfileScreen({
               />
             );
           })}
+        </View>
+      </AppModal>
+
+      <AppModal
+        visible={appearanceModalVisible}
+        title={t('profile.appearanceModal.title')}
+        closeLabel={t('common.close')}
+        onClose={() => setAppearanceModalVisible(false)}
+        testID="appearance-modal"
+      >
+        <Text style={styles.languageSubtitle}>{t('profile.appearanceModal.subtitle')}</Text>
+        <View style={styles.languageOptions}>
+          {(['system', 'light', 'dark'] as ThemeModePreference[]).map((mode) => {
+            const selected = preferences.themeMode === mode;
+            return (
+              <Button
+                key={mode}
+                label={t(`profile.appearanceModal.${mode}`)}
+                variant={selected ? 'primary' : 'secondary'}
+                fullWidth
+                onPress={() => {
+                  updateAppPreferences({ themeMode: mode });
+                  setAppearanceModalVisible(false);
+                }}
+                testID={`appearance-option-${mode}`}
+              />
+            );
+          })}
+        </View>
+      </AppModal>
+
+      <AppModal
+        visible={feedbackPrefsModalVisible}
+        title={t('profile.feedbackPrefsModal.title')}
+        closeLabel={t('common.close')}
+        onClose={() => setFeedbackPrefsModalVisible(false)}
+        testID="feedback-prefs-modal"
+      >
+        <Text style={styles.languageSubtitle}>{t('profile.feedbackPrefsModal.subtitle')}</Text>
+        <View style={styles.languageOptions}>
+          <Button
+            label={
+              preferences.hapticsEnabled
+                ? t('profile.feedbackPrefsModal.hapticsOn')
+                : t('profile.feedbackPrefsModal.hapticsOff')
+            }
+            variant={preferences.hapticsEnabled ? 'primary' : 'secondary'}
+            fullWidth
+            onPress={() => {
+              updateAppPreferences({ hapticsEnabled: !preferences.hapticsEnabled });
+            }}
+            testID="toggle-haptics-button"
+          />
+          <Button
+            label={
+              preferences.soundEnabled
+                ? t('profile.feedbackPrefsModal.soundOn')
+                : t('profile.feedbackPrefsModal.soundOff')
+            }
+            variant={preferences.soundEnabled ? 'primary' : 'secondary'}
+            fullWidth
+            onPress={() => {
+              updateAppPreferences({ soundEnabled: !preferences.soundEnabled });
+            }}
+            testID="toggle-sound-button"
+          />
         </View>
       </AppModal>
 

@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDashboardQuery } from '@/features/subscription/hooks/usePremium';
@@ -15,7 +15,11 @@ import {
   SkeletonBlock,
 } from '@/shared/ui';
 
-import { evaluateConsistencyMilestones } from '../lib/milestones';
+import { ShareMilestoneCardModal } from '../components/ShareMilestoneCardModal';
+import {
+  evaluateConsistencyMilestones,
+  type ConsistencyMilestone,
+} from '../lib/milestones';
 
 export interface DashboardScreenProps {
   onBack?: () => void;
@@ -27,6 +31,7 @@ export interface DashboardScreenProps {
 export function DashboardScreen({ onBack }: DashboardScreenProps) {
   const { t } = useTranslation();
   const dashboardQuery = useDashboardQuery();
+  const [selectedMilestone, setSelectedMilestone] = useState<ConsistencyMilestone | null>(null);
 
   if (dashboardQuery.isLoading && !dashboardQuery.data) {
     return (
@@ -199,8 +204,15 @@ export function DashboardScreen({ onBack }: DashboardScreenProps) {
 
           <View style={styles.milestonesGrid}>
             {milestoneSummary.milestones.map((item) => (
-              <View
+              <Pressable
                 key={item.id}
+                disabled={!item.unlocked}
+                accessibilityRole={item.unlocked ? 'button' : 'text'}
+                onPress={() => {
+                  if (item.unlocked) {
+                    setSelectedMilestone(item);
+                  }
+                }}
                 style={[
                   styles.milestonePill,
                   item.unlocked ? styles.milestonePillUnlocked : styles.milestonePillLocked,
@@ -223,7 +235,12 @@ export function DashboardScreen({ onBack }: DashboardScreenProps) {
                 >
                   {t(`premium.dashboard.milestones.items.${item.id}`)}
                 </Text>
-              </View>
+                {item.unlocked ? (
+                  <Text style={styles.milestoneShareHint}>
+                    {t('premium.dashboard.milestones.tapToShare')}
+                  </Text>
+                ) : null}
+              </Pressable>
             ))}
           </View>
         </Card>
@@ -273,6 +290,12 @@ export function DashboardScreen({ onBack }: DashboardScreenProps) {
           testID="dashboard-share-button"
         />
       </ScrollView>
+
+      <ShareMilestoneCardModal
+        visible={Boolean(selectedMilestone)}
+        milestone={selectedMilestone}
+        onClose={() => setSelectedMilestone(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -428,6 +451,11 @@ const styles = StyleSheet.create({
   },
   milestoneLabelUnlocked: {
     color: theme.colors.successForeground,
+  },
+  milestoneShareHint: {
+    ...theme.typography.tabLabel,
+    color: theme.colors.successForeground,
+    opacity: 0.85,
   },
   premiumGateContent: {
     flex: 1,

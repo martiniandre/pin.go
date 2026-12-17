@@ -1,7 +1,9 @@
 import { Platform, Vibration } from 'react-native';
 
+import { isHapticsEnabled } from './preferences';
+
 function canVibrate(): boolean {
-  return Platform.OS !== 'web' && process.env.NODE_ENV !== 'test';
+  return Platform.OS !== 'web' && process.env.NODE_ENV !== 'test' && isHapticsEnabled();
 }
 
 /**

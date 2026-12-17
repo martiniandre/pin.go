@@ -1,4 +1,8 @@
-import { computeReminderSlots, isInsideQuietHours } from '../lib/localReminders';
+import {
+  computeLastCallSlot,
+  computeReminderSlots,
+  isInsideQuietHours,
+} from '../lib/localReminders';
 
 describe('localReminders (RF-35, RF-36)', () => {
   it('respects overnight quiet hours and the safety cap of 6 reminders/day', () => {
@@ -38,5 +42,26 @@ describe('localReminders (RF-35, RF-36)', () => {
       max_allowed_per_day: 6,
     });
     expect(slots).toEqual([]);
+  });
+
+  it('schedules a gentle last-call slot 45 min before quiet_start when under the 6/day cap', () => {
+    const settings = {
+      enabled: true,
+      kind: 'fixed' as const,
+      times: ['09:00', '14:00', '18:00'],
+      interval_minutes: 120,
+      interval_start: '09:00',
+      interval_end: '18:00',
+      quiet_start: '22:00',
+      quiet_end: '07:00',
+      max_per_day: 6,
+      max_allowed_per_day: 6,
+    };
+    const slots = computeReminderSlots(settings);
+    expect(computeLastCallSlot(settings, slots)).toEqual({ hour: 21, minute: 15 });
+
+    // Respects cap when already at 6 slots
+    const sixSlots = Array.from({ length: 6 }, (_, i) => ({ hour: 8 + i * 2, minute: 0 }));
+    expect(computeLastCallSlot(settings, sixSlots)).toBeNull();
   });
 });
