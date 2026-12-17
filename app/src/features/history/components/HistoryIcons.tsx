@@ -118,6 +118,51 @@ export function HistoryBottleIcon({
   );
 }
 
+export function CalendarIcon({
+  color = theme.colors.primarySoftForeground,
+  size = theme.sizes.iconMd,
+}: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect
+        x="3"
+        y="5"
+        width="18"
+        height="16"
+        rx="3"
+        stroke={color}
+        strokeWidth={theme.sizes.borderWidthSelected}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M8 3v4M16 3v4M3 10h18"
+        stroke={color}
+        strokeWidth={theme.sizes.borderWidthSelected}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function ChevronRightIcon({
+  color = theme.colors.mutedForeground,
+  size = theme.sizes.iconMd,
+}: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M9 6l6 6-6 6"
+        stroke={color}
+        strokeWidth={theme.sizes.borderWidthSelected}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 export function HistoryDropIcon({
   color = theme.colors.primarySoftForeground,
   size = theme.sizes.iconBody,

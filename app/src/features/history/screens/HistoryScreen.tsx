@@ -1,6 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Line } from 'react-native-svg';
 
@@ -8,14 +15,15 @@ import { formatTimeHHmm, formatVolumeNumber } from '@/features/water-log/utils/f
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import type { HistoryDayItem, WaterLogItem } from '@/shared/api/types';
 import { theme } from '@/shared/theme/tokens';
-import { Button, Card, Chip, IconButton, NoticeBanner, SkeletonBlock } from '@/shared/ui';
+import { Button, Card, IconButton, NoticeBanner, SkeletonBlock } from '@/shared/ui';
 
 import {
+  CalendarIcon,
   CheckTabIcon,
+  ChevronRightIcon,
   HistoryBottleIcon,
   HistoryCupIcon,
   HistoryDropIcon,
-  LockIcon,
   TrashIcon,
 } from '../components/HistoryIcons';
 import {
@@ -30,7 +38,6 @@ export const HISTORY_UNDO_TOAST_DURATION_MS = 5000;
 export interface HistoryScreenProps {
   onNavigateToHome?: () => void;
   onNavigateToDashboard?: () => void;
-  onNavigateToPaywall?: () => void;
 }
 
 type HistoryPeriodTab = '7d' | '30d';
@@ -46,6 +53,14 @@ function parseLocalDate(dateStr: string): Date {
   return new Date(year, month - 1, day, 12, 0, 0, 0);
 }
 
+function formatShortDayMonth(dateStr: string): string {
+  const [, monthPart, dayPart] = dateStr.split('-');
+  if (!monthPart || !dayPart) {
+    return dateStr;
+  }
+  return `${dayPart}/${monthPart}`;
+}
+
 function renderLogIcon(log: WaterLogItem) {
   if (log.drink === 'water') {
     if (log.container === 'bottle') {
@@ -59,7 +74,8 @@ function renderLogIcon(log: WaterLogItem) {
 }
 
 /**
- * Screen 10 (Histórico): faithful to History.html with 7-day chart, locked 30+ day tab, today log deletion, and 5s Undo (RF-22, RF-50).
+ * Screen 10 (Histórico): interactive 7-day / scrollable 30-day chart with tap-to-inspect day details,
+ * consistency dashboard shortcut, pull-to-refresh, today log deletion, and 5s Undo (RF-22, RF-50).
  */
 export function HistoryScreen({
   onNavigateToHome,
@@ -68,8 +84,11 @@ export function HistoryScreen({
   const { t, i18n } = useTranslation();
 
   const [activeTab, setActiveTab] = useState<HistoryPeriodTab>('7d');
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [undoLog, setUndoLog] = useState<WaterLogItem | null>(null);
   const [mutationError, setMutationError] = useState<unknown | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const chartScrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
 
   const activeDays = activeTab === '30d' ? 30 : 7;
   const historyQuery = useHistoryQuery(activeDays);
@@ -89,6 +108,36 @@ export function HistoryScreen({
       clearTimeout(timer);
     };
   }, [undoLog]);
+
+  const history = historyQuery.data;
+  const petName = petQuery.data?.name ?? 'Pingo';
+  const streakDays = petQuery.data?.streak ?? 0;
+
+  const selectedDayItem = useMemo<HistoryDayItem | null>(() => {
+    if (!history || history.items.length === 0) {
+      return null;
+    }
+    if (selectedDate) {
+      const match = history.items.find((item) => item.date === selectedDate);
+      if (match) {
+        return match;
+      }
+    }
+    return (
+      history.items.find((item) => item.is_today) ??
+      history.items[history.items.length - 1] ??
+      null
+    );
+  }, [history, selectedDate]);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      await Promise.all([historyQuery.refetch(), petQuery.refetch()]);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   const handleDeleteLog = async (log: WaterLogItem) => {
     setMutationError(null);
@@ -114,9 +163,6 @@ export function HistoryScreen({
       setMutationError(error);
     }
   };
-
-  const history = historyQuery.data;
-  const petName = petQuery.data?.name ?? 'Pingo';
 
   const getChartCaption = (items: HistoryDayItem[], goalDays: number, loggedDaysCount: number) => {
     if (loggedDaysCount === 0) {
@@ -177,6 +223,11 @@ export function HistoryScreen({
   const isCompletelyEmpty =
     Boolean(history) && history!.logged_days_count === 0 && history!.today_logs.length === 0;
 
+  const goalMetDaysCount = useMemo(
+    () => (history ? history.items.filter((item) => item.goal_met).length : 0),
+    [history],
+  );
+
   const maxChartVolume = history
     ? Math.max(
         history.goal_ml * 1.25,
@@ -194,11 +245,135 @@ export function HistoryScreen({
       )
     : 28;
 
+  const isScrollableChart = activeTab === '30d' && (history?.items.length ?? 0) > 7;
+
+  const renderBarItem = (item: HistoryDayItem) => {
+    const dayOfWeek = parseLocalDate(item.date).getDay();
+    const shortLabel = item.is_today
+      ? t('history.todayLabel')
+      : isScrollableChart
+        ? formatShortDayMonth(item.date)
+        : t(`history.weekdaysShort.${dayOfWeek}`);
+    const accessibleDay = item.is_today
+      ? t('history.todayLabel')
+      : `${t(`history.weekdaysFull.${dayOfWeek}`)}, ${formatShortDayMonth(item.date)}`;
+    const accessibilityLabel = item.has_log
+      ? t('history.barDayLoggedLabel', {
+          day: accessibleDay,
+          volume: item.total_ml,
+        })
+      : t('history.barDayEmptyLabel', { day: accessibleDay });
+
+    const barHeight = item.has_log
+      ? Math.max(
+          theme.sizes.chartMinBarHeight,
+          Math.round((item.total_ml / maxChartVolume) * theme.sizes.chartBarMaxHeight),
+        )
+      : theme.sizes.chartMissingHeight;
+
+    const isSelected = selectedDayItem?.date === item.date;
+
+    return (
+      <Pressable
+        key={item.date}
+        accessible
+        accessibilityRole="button"
+        accessibilityState={{ selected: isSelected }}
+        accessibilityLabel={accessibilityLabel}
+        onPress={() => setSelectedDate(item.date)}
+        style={[
+          styles.barColumn,
+          isScrollableChart ? styles.barColumnScrollable : undefined,
+          isSelected ? styles.barColumnSelected : undefined,
+        ]}
+        testID={`history-bar-${item.date}`}
+      >
+        <View style={styles.barTrack}>
+          {item.has_log ? (
+            <View
+              style={[
+                styles.barFill,
+                {
+                  height: barHeight,
+                  backgroundColor:
+                    isSelected || item.is_today
+                      ? theme.colors.primary
+                      : theme.colors.chartBar,
+                },
+              ]}
+              testID={`history-bar-fill-${item.date}`}
+            />
+          ) : (
+            <View
+              style={[
+                styles.barMissing,
+                { height: barHeight },
+                isSelected ? styles.barMissingSelected : undefined,
+              ]}
+              testID={`history-bar-missing-${item.date}`}
+            />
+          )}
+        </View>
+        <Text
+          numberOfLines={1}
+          style={[
+            styles.barDayLabel,
+            isSelected || item.is_today ? styles.barTodayLabel : undefined,
+          ]}
+        >
+          {shortLabel}
+        </Text>
+      </Pressable>
+    );
+  };
+
+  const renderSelectedDayDetail = (day: HistoryDayItem) => {
+    const dayOfWeek = parseLocalDate(day.date).getDay();
+    const dayTitle = day.is_today
+      ? `${t('history.todayLabel')} · ${formatShortDayMonth(day.date)}`
+      : `${t(`history.weekdaysFull.${dayOfWeek}`)} · ${formatShortDayMonth(day.date)}`;
+
+    return (
+      <View style={styles.selectedDayCard} testID="history-selected-day-detail">
+        <View style={styles.selectedDayHeader}>
+          <Text style={styles.selectedDayTitle}>{dayTitle}</Text>
+          {day.goal_met ? (
+            <View style={styles.goalMetBadge}>
+              <Text style={styles.goalMetBadgeText}>{t('history.goalMetBadge')}</Text>
+            </View>
+          ) : null}
+        </View>
+        {day.has_log ? (
+          <Text style={styles.selectedDayMetrics}>
+            {t('history.selectedDayLogged', {
+              volume: formatVolumeNumber(day.total_ml, i18n.language),
+              count: day.logs_count,
+            })}
+          </Text>
+        ) : (
+          <Text style={styles.selectedDayMetricsMuted}>
+            {day.is_today ? t('history.todayEmpty') : t('history.selectedDayEmpty')}
+          </Text>
+        )}
+      </View>
+    );
+  };
+
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={() => {
+              void handleRefresh();
+            }}
+            tintColor={theme.colors.primary}
+            colors={[theme.colors.primary]}
+          />
+        }
       >
         <Text accessibilityRole="header" style={styles.title} testID="history-screen-title">
           {t('history.title')}
@@ -212,7 +387,10 @@ export function HistoryScreen({
           <Pressable
             accessibilityRole="tab"
             accessibilityState={{ selected: activeTab === '7d' }}
-            onPress={() => setActiveTab('7d')}
+            onPress={() => {
+              setActiveTab('7d');
+              setSelectedDate(null);
+            }}
             style={[
               styles.segmentTab,
               activeTab === '7d' ? styles.segmentTabActive : undefined,
@@ -234,11 +412,8 @@ export function HistoryScreen({
             accessibilityRole="tab"
             accessibilityState={{ selected: activeTab === '30d' }}
             onPress={() => {
-              if (onNavigateToDashboard) {
-                onNavigateToDashboard();
-              } else {
-                setActiveTab('30d');
-              }
+              setActiveTab('30d');
+              setSelectedDate(null);
             }}
             style={[
               styles.segmentTab,
@@ -246,9 +421,7 @@ export function HistoryScreen({
             ]}
             testID="history-tab-30d"
           >
-            <LockIcon
-              color={activeTab === '30d' ? theme.colors.foreground : theme.colors.mutedForeground}
-            />
+            {activeTab === '30d' ? <CheckTabIcon color={theme.colors.foreground} /> : null}
             <Text
               style={[
                 styles.segmentTabText,
@@ -295,6 +468,23 @@ export function HistoryScreen({
               />
             ) : null}
 
+            <View style={styles.statsStrip} testID="history-stats-strip">
+              <View style={styles.statPill}>
+                <Text style={styles.statValue}>
+                  {history.logged_days_count}/{history.days}
+                </Text>
+                <Text style={styles.statLabel}>{t('history.statLoggedDays')}</Text>
+              </View>
+              <View style={styles.statPill}>
+                <Text style={styles.statValue}>{streakDays}</Text>
+                <Text style={styles.statLabel}>{t('history.statStreak')}</Text>
+              </View>
+              <View style={styles.statPill}>
+                <Text style={styles.statValue}>{goalMetDaysCount}</Text>
+                <Text style={styles.statLabel}>{t('history.statGoalDays')}</Text>
+              </View>
+            </View>
+
             <Card radius="default" padding="lg" style={styles.chartCard} testID="history-chart-card">
               <View style={styles.chartHeader}>
                 <Text style={styles.chartHeaderTitle} testID="history-logged-days-summary">
@@ -310,96 +500,92 @@ export function HistoryScreen({
                 </Text>
               </View>
 
-              <View style={styles.chartPlotWrapper}>
-                <View
-                  pointerEvents="none"
-                  style={[styles.goalLineContainer, { top: goalLineTop }]}
-                  testID="history-goal-line"
+              {isScrollableChart ? (
+                <ScrollView
+                  ref={chartScrollRef}
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.barsScrollContent}
+                  onContentSizeChange={() => {
+                    chartScrollRef.current?.scrollToEnd({ animated: false });
+                  }}
+                  testID="history-chart-scroll"
                 >
-                  <Svg height={theme.sizes.borderWidthSelected} width="100%">
-                    <Line
-                      x1="0"
-                      y1="1"
-                      x2="100%"
-                      y2="1"
-                      stroke={theme.colors.chartGoalLine}
-                      strokeWidth={theme.sizes.borderWidthSelected}
-                      strokeDasharray="6 4"
-                    />
-                  </Svg>
+                  <View style={styles.chartPlotWrapper}>
+                    <View
+                      pointerEvents="none"
+                      style={[styles.goalLineContainer, { top: goalLineTop }]}
+                      testID="history-goal-line"
+                    >
+                      <Svg height={theme.sizes.borderWidthSelected} width="100%">
+                        <Line
+                          x1="0"
+                          y1="1"
+                          x2="100%"
+                          y2="1"
+                          stroke={theme.colors.chartGoalLine}
+                          strokeWidth={theme.sizes.borderWidthSelected}
+                          strokeDasharray="6 4"
+                        />
+                      </Svg>
+                    </View>
+                    <View style={styles.barsRowScrollable}>
+                      {history.items.map(renderBarItem)}
+                    </View>
+                  </View>
+                </ScrollView>
+              ) : (
+                <View style={styles.chartPlotWrapper}>
+                  <View
+                    pointerEvents="none"
+                    style={[styles.goalLineContainer, { top: goalLineTop }]}
+                    testID="history-goal-line"
+                  >
+                    <Svg height={theme.sizes.borderWidthSelected} width="100%">
+                      <Line
+                        x1="0"
+                        y1="1"
+                        x2="100%"
+                        y2="1"
+                        stroke={theme.colors.chartGoalLine}
+                        strokeWidth={theme.sizes.borderWidthSelected}
+                        strokeDasharray="6 4"
+                      />
+                    </Svg>
+                  </View>
+
+                  <View style={styles.barsRow}>{history.items.map(renderBarItem)}</View>
                 </View>
+              )}
 
-                <View style={styles.barsRow}>
-                  {history.items.map((item) => {
-                    const dayOfWeek = parseLocalDate(item.date).getDay();
-                    const shortLabel = item.is_today
-                      ? t('history.todayLabel')
-                      : t(`history.weekdaysShort.${dayOfWeek}`);
-                    const accessibleDay = item.is_today
-                      ? t('history.todayLabel')
-                      : t(`history.weekdaysFull.${dayOfWeek}`);
-                    const accessibilityLabel = item.has_log
-                      ? t('history.barDayLoggedLabel', {
-                          day: accessibleDay,
-                          volume: item.total_ml,
-                        })
-                      : t('history.barDayEmptyLabel', { day: accessibleDay });
-
-                    const barHeight = item.has_log
-                      ? Math.max(
-                          theme.sizes.chartMinBarHeight,
-                          Math.round((item.total_ml / maxChartVolume) * theme.sizes.chartBarMaxHeight),
-                        )
-                      : theme.sizes.chartMissingHeight;
-
-                    return (
-                      <View
-                        key={item.date}
-                        accessible
-                        accessibilityRole="image"
-                        accessibilityLabel={accessibilityLabel}
-                        style={styles.barColumn}
-                        testID={`history-bar-${item.date}`}
-                      >
-                        <View style={styles.barTrack}>
-                          {item.has_log ? (
-                            <View
-                              style={[
-                                styles.barFill,
-                                {
-                                  height: barHeight,
-                                  backgroundColor: item.is_today
-                                    ? theme.colors.primary
-                                    : theme.colors.chartBar,
-                                },
-                              ]}
-                              testID={`history-bar-fill-${item.date}`}
-                            />
-                          ) : (
-                            <View
-                              style={[styles.barMissing, { height: barHeight }]}
-                              testID={`history-bar-missing-${item.date}`}
-                            />
-                          )}
-                        </View>
-                        <Text
-                          style={[
-                            styles.barDayLabel,
-                            item.is_today ? styles.barTodayLabel : undefined,
-                          ]}
-                        >
-                          {shortLabel}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              </View>
+              {selectedDayItem ? renderSelectedDayDetail(selectedDayItem) : null}
 
               <Text style={styles.chartCaption} testID="history-chart-caption">
                 {getChartCaption(history.items, history.days, history.logged_days_count)}
               </Text>
             </Card>
+
+            {onNavigateToDashboard ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={onNavigateToDashboard}
+                style={({ pressed }) => [pressed && styles.dashboardCardPressed]}
+                testID="history-dashboard-card"
+              >
+                <Card radius="md" padding="md" style={styles.dashboardCard}>
+                  <View style={styles.dashboardIconBox}>
+                    <CalendarIcon />
+                  </View>
+                  <View style={styles.dashboardTextBlock}>
+                    <Text style={styles.dashboardTitle}>{t('history.dashboardCardTitle')}</Text>
+                    <Text style={styles.dashboardSubtitle}>
+                      {t('history.dashboardCardSubtitle')}
+                    </Text>
+                  </View>
+                  <ChevronRightIcon />
+                </Card>
+              </Pressable>
+            ) : null}
 
             {undoLog ? (
               <View
@@ -441,28 +627,44 @@ export function HistoryScreen({
                 ) : null}
               </Card>
             ) : (
-              <View style={styles.todaySection}>
+              <Card radius="default" padding="lg" style={styles.todayCard}>
                 <View style={styles.todayHeaderRow}>
                   <Text style={styles.todayHeaderTitle} testID="history-today-header">
                     {t('history.todayHeader', {
                       volume: formatVolumeNumber(todayTotalMl, i18n.language),
                     })}
                   </Text>
-                  <Text style={styles.deleteHint}>{t('history.deleteHint')}</Text>
+                  {history.today_logs.length > 0 ? (
+                    <Text style={styles.deleteHint}>{t('history.deleteHint')}</Text>
+                  ) : null}
                 </View>
 
                 {history.today_logs.length === 0 ? (
-                  <Text style={styles.todayEmptyText} testID="history-today-empty">
-                    {t('history.todayEmpty')}
-                  </Text>
+                  <View style={styles.todayEmptyBlock}>
+                    <Text style={styles.todayEmptyText} testID="history-today-empty">
+                      {t('history.todayEmpty')}
+                    </Text>
+                    {onNavigateToHome ? (
+                      <Button
+                        variant="secondary"
+                        fullWidth
+                        label={t('history.emptyCta')}
+                        onPress={onNavigateToHome}
+                        testID="history-today-home-button"
+                      />
+                    ) : null}
+                  </View>
                 ) : (
                   <View style={styles.logsList} testID="history-today-logs-list">
-                    {history.today_logs.map((log) => {
+                    {history.today_logs.map((log, index) => {
                       const timeLabel = formatTimeHHmm(log.logged_at, i18n.language);
                       return (
                         <View
                           key={log.id}
-                          style={styles.logRow}
+                          style={[
+                            styles.logRow,
+                            index === 0 ? styles.logRowFirst : undefined,
+                          ]}
                           testID={`history-log-row-${log.id}`}
                         >
                           <View style={styles.logIconBox}>{renderLogIcon(log)}</View>
@@ -483,7 +685,7 @@ export function HistoryScreen({
                     })}
                   </View>
                 )}
-              </View>
+              </Card>
             )}
           </>
         ) : null}
@@ -537,25 +739,35 @@ const styles = StyleSheet.create({
     ...theme.typography.rowTitle,
     color: theme.colors.foreground,
   },
-  premiumCard: {
-    gap: theme.spacing.md,
+  statsStrip: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
   },
-  premiumChipRow: {
-    alignItems: 'flex-start',
+  statPill: {
+    flex: 1,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radii.button,
+    borderWidth: theme.sizes.borderWidthThin,
+    borderColor: theme.colors.borderSubtle,
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.sm,
+    alignItems: 'center',
+    gap: theme.spacing.xxxs,
   },
-  premiumTitle: {
+  statValue: {
     ...theme.typography.subHeaderTitle,
     color: theme.colors.foreground,
   },
-  premiumBody: {
-    ...theme.typography.body,
+  statLabel: {
+    ...theme.typography.tabLabel,
     color: theme.colors.mutedForeground,
+    textAlign: 'center',
   },
   loadingBlock: {
     gap: theme.spacing.md,
   },
   chartCard: {
-    gap: theme.spacing.mlg,
+    gap: theme.spacing.md,
   },
   chartHeader: {
     flexDirection: 'row',
@@ -586,9 +798,26 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-end',
   },
+  barsScrollContent: {
+    paddingRight: theme.spacing.xs,
+  },
+  barsRowScrollable: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: theme.spacing.xs,
+  },
   barColumn: {
     alignItems: 'center',
     gap: theme.spacing.xs,
+    paddingVertical: theme.spacing.xxs,
+    paddingHorizontal: theme.spacing.xxs,
+    borderRadius: theme.radii.segmentTab,
+  },
+  barColumnScrollable: {
+    minWidth: theme.sizes.minTouchTarget,
+  },
+  barColumnSelected: {
+    backgroundColor: theme.colors.primarySoft,
   },
   barTrack: {
     width: theme.sizes.chartBarWidth,
@@ -607,6 +836,9 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: theme.colors.inputBorder,
   },
+  barMissingSelected: {
+    borderColor: theme.colors.primary,
+  },
   barDayLabel: {
     ...theme.typography.tabLabel,
     color: theme.colors.mutedForeground,
@@ -615,7 +847,71 @@ const styles = StyleSheet.create({
     ...theme.typography.tabLabelSelected,
     color: theme.colors.foreground,
   },
+  selectedDayCard: {
+    backgroundColor: theme.colors.background,
+    borderRadius: theme.radii.input,
+    paddingVertical: theme.spacing.smd,
+    paddingHorizontal: theme.spacing.md,
+    gap: theme.spacing.xxs,
+  },
+  selectedDayHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing.sm,
+    flexWrap: 'wrap',
+  },
+  selectedDayTitle: {
+    ...theme.typography.rowTitle,
+    color: theme.colors.foreground,
+  },
+  goalMetBadge: {
+    backgroundColor: theme.colors.successSoft,
+    borderRadius: theme.radii.chip,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxxs,
+  },
+  goalMetBadgeText: {
+    ...theme.typography.tabLabelSelected,
+    color: theme.colors.successForeground,
+  },
+  selectedDayMetrics: {
+    ...theme.typography.bodySmall,
+    color: theme.colors.foreground,
+  },
+  selectedDayMetricsMuted: {
+    ...theme.typography.bodySmall,
+    color: theme.colors.mutedForeground,
+  },
   chartCaption: {
+    ...theme.typography.caption,
+    color: theme.colors.mutedForeground,
+  },
+  dashboardCardPressed: {
+    opacity: 0.85,
+  },
+  dashboardCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+  },
+  dashboardIconBox: {
+    width: theme.sizes.notifPreviewIconBox,
+    height: theme.sizes.notifPreviewIconBox,
+    borderRadius: theme.radii.chartLogIcon,
+    backgroundColor: theme.colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dashboardTextBlock: {
+    flex: 1,
+    gap: theme.spacing.xxxs,
+  },
+  dashboardTitle: {
+    ...theme.typography.rowTitle,
+    color: theme.colors.foreground,
+  },
+  dashboardSubtitle: {
     ...theme.typography.caption,
     color: theme.colors.mutedForeground,
   },
@@ -654,9 +950,8 @@ const styles = StyleSheet.create({
     ...theme.typography.body,
     color: theme.colors.mutedForeground,
   },
-  todaySection: {
-    marginTop: theme.spacing.xxs,
-    gap: theme.spacing.xs,
+  todayCard: {
+    gap: theme.spacing.sm,
   },
   todayHeaderRow: {
     flexDirection: 'row',
@@ -673,13 +968,15 @@ const styles = StyleSheet.create({
     ...theme.typography.caption,
     color: theme.colors.mutedForeground,
   },
+  todayEmptyBlock: {
+    gap: theme.spacing.sm,
+  },
   todayEmptyText: {
     ...theme.typography.bodySmall,
     color: theme.colors.mutedForeground,
-    paddingVertical: theme.spacing.sm,
   },
   logsList: {
-    marginTop: theme.spacing.xxs,
+    marginTop: theme.spacing.xxxs,
   },
   logRow: {
     flexDirection: 'row',
@@ -689,6 +986,9 @@ const styles = StyleSheet.create({
     borderTopWidth: theme.sizes.borderWidthThin,
     borderColor: theme.colors.borderSubtle,
     paddingVertical: theme.spacing.xxs,
+  },
+  logRowFirst: {
+    borderTopWidth: 0,
   },
   logIconBox: {
     width: theme.sizes.chartRowIconBox,

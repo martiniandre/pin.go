@@ -185,11 +185,12 @@ describe('HistoryScreen (Tela 10)', () => {
     expect(onNavigateToHome).toHaveBeenCalledTimes(1);
   });
 
-  it('loads 30-day history freely without any paywall lock', async () => {
+  it('loads 30-day scrollable history inline and opens consistency dashboard from its dedicated card', async () => {
     const user = buildFakeUser({
       has_required_consents: true,
       consents: buildDefaultConsents(),
     });
+    const onNavigateToDashboard = jest.fn();
 
     await render(
       <AppProviders
@@ -197,15 +198,56 @@ describe('HistoryScreen (Tela 10)', () => {
         tokenStorage={createMemoryStorage()}
         initialAuthSnapshot={{ status: 'authenticated', user }}
       >
-        <HistoryScreen />
+        <HistoryScreen onNavigateToDashboard={onNavigateToDashboard} />
       </AppProviders>,
     );
 
     expect(await screen.findByTestId('history-chart-card')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('history-tab-30d'));
 
-    expect(screen.queryByTestId('history-premium-locked-card')).toBeNull();
-    expect(await screen.findByTestId('history-chart-card')).toBeOnTheScreen();
+    expect(onNavigateToDashboard).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('history-chart-scroll')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('history-dashboard-card'));
+    expect(onNavigateToDashboard).toHaveBeenCalledTimes(1);
+  });
+
+  it('updates selected day detail when user taps a bar on the chart', async () => {
+    const user = buildFakeUser({
+      has_required_consents: true,
+      consents: buildDefaultConsents(),
+    });
+    const basePet = buildFakePet();
+    const { items, missedDate } = buildSevenDayItemsWithMissedDay(basePet.today.date);
+    const loggedPastDay = items.find((item) => !item.is_today && item.has_log)!;
+
+    await render(
+      <AppProviders
+        apiClient={
+          new FakeAccountApiClient({
+            initialUser: user,
+            initialPet: basePet,
+            initialHistoryItems: items,
+          })
+        }
+        tokenStorage={createMemoryStorage()}
+        initialAuthSnapshot={{ status: 'authenticated', user }}
+      >
+        <HistoryScreen />
+      </AppProviders>,
+    );
+
+    expect(await screen.findByTestId('history-selected-day-detail')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId(`history-bar-${missedDate}`));
+    expect(screen.getByTestId('history-selected-day-detail')).toHaveTextContent(
+      /Sem registro neste dia/,
+    );
+
+    await fireEvent.press(screen.getByTestId(`history-bar-${loggedPastDay.date}`));
+    expect(screen.getByTestId('history-selected-day-detail')).toHaveTextContent(
+      /1\.750 ml · 2 registros/,
+    );
   });
 
   it('deletes a today log optimistically and restores it with new UUID when Desfazer is tapped within 5s', async () => {
