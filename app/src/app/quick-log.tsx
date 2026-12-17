@@ -6,6 +6,7 @@ import {
   useContainersQuery,
   useCreateWaterLogMutation,
 } from '@/features/water-log/hooks/useWaterLog';
+import { triggerLightHaptic } from '@/shared/lib/haptics';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { RouteLoadingView } from '@/shared/ui';
 
@@ -35,6 +36,7 @@ export default function QuickLogRoute() {
       containersQuery.data?.items.find((item) => item.kind === 'bottle')?.volume_ml ?? 500;
     const volumeMl = container === 'bottle' ? bottleMl : cupMl;
 
+    triggerLightHaptic();
     void createLog
       .logWater({
         volume_ml: volumeMl,

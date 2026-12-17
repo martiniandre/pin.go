@@ -11,6 +11,7 @@ import type { PetVisualEvent } from '@/features/pet/types';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import { SHARED_QUERY_KEYS } from '@/shared/api/queryKeys';
 import type { ContainerKind, DrinkKind, PetResponse } from '@/shared/api/types';
+import { triggerLightHaptic, triggerSuccessHaptic } from '@/shared/lib/haptics';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { theme } from '@/shared/theme/tokens';
 import {
@@ -196,6 +197,11 @@ export function HomeScreen({
           : null;
 
       setActiveEvent(nextEvent);
+      if (nextEvent === 'wake_up' || nextEvent === 'celebrate') {
+        triggerSuccessHaptic();
+      } else {
+        triggerLightHaptic();
+      }
       if (nextEvent === 'wake_up') {
         setWelcomeBannerVisible(true);
       }

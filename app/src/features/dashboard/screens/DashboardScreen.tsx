@@ -15,6 +15,8 @@ import {
   SkeletonBlock,
 } from '@/shared/ui';
 
+import { evaluateConsistencyMilestones } from '../lib/milestones';
+
 export interface DashboardScreenProps {
   onBack?: () => void;
 }
@@ -72,6 +74,11 @@ export function DashboardScreen({ onBack }: DashboardScreenProps) {
   if (!data) {
     return null;
   }
+
+  const milestoneSummary = evaluateConsistencyMilestones(
+    data.current_streak,
+    data.best_streak,
+  );
 
   const handleShareWeekly = async () => {
     await Share.share({
@@ -150,6 +157,71 @@ export function DashboardScreen({ onBack }: DashboardScreenProps) {
                   ]}
                 >
                   {item.day}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </Card>
+
+        <Card radius="default" padding="lg" style={styles.sectionCard} testID="dashboard-milestones-card">
+          <View style={styles.milestonesHeader}>
+            <Text style={styles.sectionTitle}>{t('premium.dashboard.milestones.title')}</Text>
+            <Text style={styles.milestonesCount}>
+              {t('premium.dashboard.milestones.count', {
+                unlocked: milestoneSummary.unlockedCount,
+                total: milestoneSummary.milestones.length,
+              })}
+            </Text>
+          </View>
+
+          {milestoneSummary.nextMilestone ? (
+            <View style={styles.nextMilestoneBox}>
+              <Text style={styles.nextMilestoneText}>
+                {t('premium.dashboard.milestones.nextHint', {
+                  count: milestoneSummary.daysRemainingForNext,
+                  label: t(`premium.dashboard.milestones.items.${milestoneSummary.nextMilestone.id}`),
+                })}
+              </Text>
+              <ProgressBar
+                value={milestoneSummary.progressPercent}
+                max={100}
+                accessibilityLabel={t('premium.dashboard.milestones.nextHint', {
+                  count: milestoneSummary.daysRemainingForNext,
+                  label: t(`premium.dashboard.milestones.items.${milestoneSummary.nextMilestone.id}`),
+                })}
+              />
+            </View>
+          ) : (
+            <Text style={styles.allUnlockedText}>
+              {t('premium.dashboard.milestones.allUnlocked')}
+            </Text>
+          )}
+
+          <View style={styles.milestonesGrid}>
+            {milestoneSummary.milestones.map((item) => (
+              <View
+                key={item.id}
+                style={[
+                  styles.milestonePill,
+                  item.unlocked ? styles.milestonePillUnlocked : styles.milestonePillLocked,
+                ]}
+                testID={`dashboard-milestone-${item.id}`}
+              >
+                <Text
+                  style={[
+                    styles.milestoneDays,
+                    item.unlocked ? styles.milestoneDaysUnlocked : undefined,
+                  ]}
+                >
+                  {item.unlocked ? `✓ ${item.days}d` : `${item.days}d`}
+                </Text>
+                <Text
+                  style={[
+                    styles.milestoneLabel,
+                    item.unlocked ? styles.milestoneLabelUnlocked : undefined,
+                  ]}
+                >
+                  {t(`premium.dashboard.milestones.items.${item.id}`)}
                 </Text>
               </View>
             ))}
@@ -299,6 +371,63 @@ const styles = StyleSheet.create({
   mutedText: {
     ...theme.typography.body,
     color: theme.colors.mutedForeground,
+  },
+  milestonesHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  milestonesCount: {
+    ...theme.typography.chipLabel,
+    color: theme.colors.mutedForeground,
+  },
+  nextMilestoneBox: {
+    gap: theme.spacing.xs,
+  },
+  nextMilestoneText: {
+    ...theme.typography.caption,
+    color: theme.colors.mutedForeground,
+  },
+  allUnlockedText: {
+    ...theme.typography.bodySmall,
+    color: theme.colors.successForeground,
+  },
+  milestonesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.sm,
+  },
+  milestonePill: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    borderRadius: theme.radii.input,
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    gap: theme.spacing.xxxs,
+    borderWidth: theme.sizes.borderWidthThin,
+  },
+  milestonePillUnlocked: {
+    backgroundColor: theme.colors.successSoft,
+    borderColor: theme.colors.successSoft,
+  },
+  milestonePillLocked: {
+    backgroundColor: theme.colors.background,
+    borderColor: theme.colors.borderSubtle,
+  },
+  milestoneDays: {
+    ...theme.typography.rowTitle,
+    color: theme.colors.mutedForeground,
+  },
+  milestoneDaysUnlocked: {
+    color: theme.colors.successForeground,
+  },
+  milestoneLabel: {
+    ...theme.typography.caption,
+    color: theme.colors.mutedForeground,
+  },
+  milestoneLabelUnlocked: {
+    color: theme.colors.successForeground,
   },
   premiumGateContent: {
     flex: 1,

@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
+import { useNotificationActionHandler } from '@/features/reminders/hooks/useNotificationActionHandler';
 import { AppProviders } from '@/shared/providers/AppProviders';
 import { theme } from '@/shared/theme/tokens';
 import { useAppFonts } from '@/shared/theme/useAppFonts';
@@ -12,6 +13,11 @@ if (Platform.OS !== 'web' && process.env.NODE_ENV !== 'test') {
   void SplashScreen.preventAutoHideAsync().catch(() => {
     // Ignore if splash screen was already hidden.
   });
+}
+
+function NotificationActionBridge() {
+  useNotificationActionHandler();
+  return null;
 }
 
 export default function RootLayout() {
@@ -86,6 +92,7 @@ export default function RootLayout() {
 
   return (
     <AppProviders>
+      <NotificationActionBridge />
       {Platform.OS === 'web' ? (
         <View style={styles.webBackdrop}>
           <View style={styles.webFrame}>{navigator}</View>

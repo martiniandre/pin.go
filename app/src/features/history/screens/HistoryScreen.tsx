@@ -14,6 +14,7 @@ import Svg, { Line } from 'react-native-svg';
 import { formatTimeHHmm, formatVolumeNumber } from '@/features/water-log/utils/formatters';
 import { isNetworkError, mapErrorToTranslationKey } from '@/shared/api/client';
 import type { HistoryDayItem, WaterLogItem } from '@/shared/api/types';
+import { triggerSelectionHaptic } from '@/shared/lib/haptics';
 import { theme } from '@/shared/theme/tokens';
 import { Button, Card, IconButton, NoticeBanner, SkeletonBlock } from '@/shared/ui';
 
@@ -280,7 +281,10 @@ export function HistoryScreen({
         accessibilityRole="button"
         accessibilityState={{ selected: isSelected }}
         accessibilityLabel={accessibilityLabel}
-        onPress={() => setSelectedDate(item.date)}
+        onPress={() => {
+          triggerSelectionHaptic();
+          setSelectedDate(item.date);
+        }}
         style={[
           styles.barColumn,
           isScrollableChart ? styles.barColumnScrollable : undefined,

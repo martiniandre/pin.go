@@ -530,6 +530,21 @@
         "future": "Dia {{day}}: futuro"
       },
       "periodsTitle": "Registros por período",
+      "milestones": {
+        "title": "Marcos de constância",
+        "count": "{{unlocked}} de {{total}}",
+        "nextHint_one": "Falta {{count}} dia seguido para: {{label}}",
+        "nextHint_other": "Faltam {{count}} dias seguidos para: {{label}}",
+        "allUnlocked": "Você alcançou todos os marcos de constância. Incrível!",
+        "items": {
+          "first_step": "Primeiro passo",
+          "three_days": "Pegando ritmo",
+          "one_week": "Semana completa",
+          "two_weeks": "Duas semanas firme",
+          "one_month": "Hábito de um mês",
+          "two_months": "Constância sólida"
+        }
+      },
       "notEnoughData": "Registre em pelo menos 3 dias para liberar a análise por período.",
       "period": {
         "morning": "Manhã",

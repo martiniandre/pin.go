@@ -9,6 +9,9 @@ export interface ReminderSlot {
 
 const MAX_DAILY_CAP = 6;
 const ANDROID_CHANNEL_ID = 'hydration-reminders';
+export const REMINDER_CATEGORY_ID = 'pingo-reminder-actions';
+export const REMINDER_ACTION_LOG_CUP = 'log-cup';
+export const REMINDER_ACTION_LOG_BOTTLE = 'log-bottle';
 
 function parseTimeToMinutes(value: string): number | null {
   const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
@@ -94,8 +97,22 @@ interface ExpoNotificationsLike {
     channelId: string,
     channel: { name: string; importance: number },
   ) => Promise<unknown>;
+  setNotificationCategoryAsync?: (
+    identifier: string,
+    actions: {
+      identifier: string;
+      buttonTitle: string;
+      options?: { opensAppToForeground?: boolean };
+    }[],
+  ) => Promise<unknown>;
   scheduleNotificationAsync: (request: {
-    content: { title: string; body: string; sound?: boolean };
+    content: {
+      title: string;
+      body: string;
+      sound?: boolean;
+      categoryIdentifier?: string;
+      data?: Record<string, unknown>;
+    };
     trigger: { type: string; hour: number; minute: number; channelId?: string };
   }) => Promise<string>;
 }
@@ -163,6 +180,21 @@ export async function syncLocalReminders(input: {
       });
     }
 
+    if (notifications.setNotificationCategoryAsync) {
+      await notifications.setNotificationCategoryAsync(REMINDER_CATEGORY_ID, [
+        {
+          identifier: REMINDER_ACTION_LOG_CUP,
+          buttonTitle: input.language === 'en' ? '+ Cup' : '+ Copo',
+          options: { opensAppToForeground: true },
+        },
+        {
+          identifier: REMINDER_ACTION_LOG_BOTTLE,
+          buttonTitle: input.language === 'en' ? '+ Bottle' : '+ Garrafa',
+          options: { opensAppToForeground: true },
+        },
+      ]);
+    }
+
     const slots = computeReminderSlots(input.settings);
     const title =
       input.language === 'en'
@@ -179,6 +211,8 @@ export async function syncLocalReminders(input: {
           title,
           body,
           sound: true,
+          categoryIdentifier: REMINDER_CATEGORY_ID,
+          data: { type: 'hydration-reminder' },
         },
         trigger: {
           type: 'daily',

@@ -530,6 +530,21 @@
         "future": "Day {{day}}: upcoming"
       },
       "periodsTitle": "Logs by period",
+      "milestones": {
+        "title": "Consistency milestones",
+        "count": "{{unlocked}} of {{total}}",
+        "nextHint_one": "{{count}} day in a row until: {{label}}",
+        "nextHint_other": "{{count}} days in a row until: {{label}}",
+        "allUnlocked": "You reached every consistency milestone. Amazing!",
+        "items": {
+          "first_step": "First step",
+          "three_days": "Building rhythm",
+          "one_week": "Full week",
+          "two_weeks": "Two weeks strong",
+          "one_month": "One-month habit",
+          "two_months": "Solid consistency"
+        }
+      },
       "notEnoughData": "Log on at least 3 days to unlock period insights.",
       "period": {
         "morning": "Morning",
