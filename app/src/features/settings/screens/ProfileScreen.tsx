@@ -3,6 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  LegalDocumentModal,
+  type LegalDocumentKind,
+} from '@/features/onboarding/components/LegalDocumentModal';
 import { SharePetCardModal } from '@/features/pet/components/SharePetCardModal';
 import { useRemindersQuery } from '@/features/reminders/hooks/useReminders';
 import {
@@ -16,7 +20,6 @@ import { normalizeLanguage, setAppLanguage, type SupportedLanguage } from '@/sha
 import {
   updateAppPreferences,
   useAppPreferences,
-  type ThemeModePreference,
 } from '@/shared/lib/preferences';
 import { useAuth } from '@/shared/providers/AuthProvider';
 import { theme } from '@/shared/theme/tokens';
@@ -99,7 +102,7 @@ export function ProfileScreen({
   const [containersModalVisible, setContainersModalVisible] = useState(false);
   const [timezoneModalVisible, setTimezoneModalVisible] = useState(false);
   const [languageModalVisible, setLanguageModalVisible] = useState(false);
-  const [appearanceModalVisible, setAppearanceModalVisible] = useState(false);
+  const [legalDocument, setLegalDocument] = useState<LegalDocumentKind | null>(null);
   const [feedbackPrefsModalVisible, setFeedbackPrefsModalVisible] = useState(false);
   const preferences = useAppPreferences();
   const [isExporting, setIsExporting] = useState(false);
@@ -378,14 +381,6 @@ export function ProfileScreen({
             testID="profile-row-language"
           />
           <ListRow
-            label={t('profile.rows.appearance')}
-            leftIcon={<InfoCircleIcon />}
-            value={t(`profile.appearanceModal.${preferences.themeMode}`)}
-            showDivider
-            onPress={() => setAppearanceModalVisible(true)}
-            testID="profile-row-appearance"
-          />
-          <ListRow
             label={t('profile.rows.soundAndHaptics')}
             leftIcon={<InfoCircleIcon />}
             value={
@@ -396,6 +391,20 @@ export function ProfileScreen({
             showDivider
             onPress={() => setFeedbackPrefsModalVisible(true)}
             testID="profile-row-sound-haptics"
+          />
+          <ListRow
+            label={t('profile.rows.privacyPolicy')}
+            leftIcon={<InfoCircleIcon />}
+            showDivider
+            onPress={() => setLegalDocument('privacy')}
+            testID="profile-row-privacy"
+          />
+          <ListRow
+            label={t('profile.rows.termsOfUse')}
+            leftIcon={<InfoCircleIcon />}
+            showDivider
+            onPress={() => setLegalDocument('terms')}
+            testID="profile-row-terms"
           />
           <ListRow
             label={t('profile.rows.healthNotice')}
@@ -498,33 +507,10 @@ export function ProfileScreen({
         </View>
       </AppModal>
 
-      <AppModal
-        visible={appearanceModalVisible}
-        title={t('profile.appearanceModal.title')}
-        closeLabel={t('common.close')}
-        onClose={() => setAppearanceModalVisible(false)}
-        testID="appearance-modal"
-      >
-        <Text style={styles.languageSubtitle}>{t('profile.appearanceModal.subtitle')}</Text>
-        <View style={styles.languageOptions}>
-          {(['system', 'light', 'dark'] as ThemeModePreference[]).map((mode) => {
-            const selected = preferences.themeMode === mode;
-            return (
-              <Button
-                key={mode}
-                label={t(`profile.appearanceModal.${mode}`)}
-                variant={selected ? 'primary' : 'secondary'}
-                fullWidth
-                onPress={() => {
-                  updateAppPreferences({ themeMode: mode });
-                  setAppearanceModalVisible(false);
-                }}
-                testID={`appearance-option-${mode}`}
-              />
-            );
-          })}
-        </View>
-      </AppModal>
+      <LegalDocumentModal
+        document={legalDocument}
+        onClose={() => setLegalDocument(null)}
+      />
 
       <AppModal
         visible={feedbackPrefsModalVisible}

@@ -26,11 +26,18 @@ function parseSafeHttpsUrl(raw: string | undefined): string | null {
 }
 
 function getExternalLegalUrl(document: LegalDocumentKind | null): string | null {
+  const apiBase = parseSafeHttpsUrl(process.env.EXPO_PUBLIC_API_URL)?.replace(/\/+$/, '') ?? null;
   if (document === 'privacy') {
-    return parseSafeHttpsUrl(process.env.EXPO_PUBLIC_PRIVACY_URL);
+    return (
+      parseSafeHttpsUrl(process.env.EXPO_PUBLIC_PRIVACY_URL) ??
+      (apiBase ? `${apiBase}/privacy` : null)
+    );
   }
   if (document === 'terms') {
-    return parseSafeHttpsUrl(process.env.EXPO_PUBLIC_TERMS_URL);
+    return (
+      parseSafeHttpsUrl(process.env.EXPO_PUBLIC_TERMS_URL) ??
+      (apiBase ? `${apiBase}/terms` : null)
+    );
   }
   return null;
 }

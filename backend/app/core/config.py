@@ -72,6 +72,8 @@ class Settings(BaseSettings):
     default_timezone: str = "America/Sao_Paulo"
     apple_client_id: str | None = None
     google_client_id: str | None = None
+    review_demo_email: str | None = None
+    review_demo_otp: str | None = None
 
     resend_api_key: str | None = None
     resend_from_email: str = "pin.go <no-reply@pingo.app>"

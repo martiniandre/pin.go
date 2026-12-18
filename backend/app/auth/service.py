@@ -161,6 +161,24 @@ class AuthService:
             reactivation_canceled=reactivation_canceled,
         )
 
+    @staticmethod
+    def _is_review_demo_email(email: str) -> bool:
+        demo_email = (settings.review_demo_email or "").strip().lower()
+        demo_otp = (settings.review_demo_otp or "").strip()
+        return bool(
+            demo_email
+            and len(demo_otp) == 6
+            and demo_otp.isdigit()
+            and email.lower() == demo_email
+        )
+
+    @staticmethod
+    def _is_valid_review_demo_otp(email: str, code: str) -> bool:
+        if not AuthService._is_review_demo_email(email):
+            return False
+        demo_otp = (settings.review_demo_otp or "").strip()
+        return hmac.compare_digest(code.strip(), demo_otp)
+
     async def request_email_otp(
         self,
         payload: EmailOtpRequest,
@@ -168,6 +186,10 @@ class AuthService:
         """Issue a 6-digit one-time code for passwordless email login or signup (RF-01)."""
         rate_key = self._rate_limit_key(f"otp_req_{payload.purpose}", payload.email)
         await self._rate_limiter.check_and_increment(rate_key)
+
+        if self._is_review_demo_email(payload.email):
+            logger.info("auth.email_otp.review_demo_requested", extra={"purpose": payload.purpose})
+            return EmailOtpRequestResponse(sent=True, expires_in_seconds=_OTP_TTL_SECONDS)
 
         existing = await self._account_repo.get_by_email(payload.email)
         if payload.purpose == "signup" and existing is not None:
@@ -219,29 +241,37 @@ class AuthService:
             )
 
         now = utc_now()
-        otp_row = await self._auth_repo.get_latest_active_email_otp(
-            email=payload.email,
-            purpose=payload.purpose,
-        )
-        if otp_row is None or otp_row.expires_at <= now or otp_row.attempts >= _OTP_MAX_ATTEMPTS:
-            raise AppError(ErrorCode.INVALID_OTP_CODE)
+        is_review_demo = self._is_valid_review_demo_otp(payload.email, payload.code)
+        if not is_review_demo:
+            otp_row = await self._auth_repo.get_latest_active_email_otp(
+                email=payload.email,
+                purpose=payload.purpose,
+            )
+            if (
+                otp_row is None
+                or otp_row.expires_at <= now
+                or otp_row.attempts >= _OTP_MAX_ATTEMPTS
+            ):
+                raise AppError(ErrorCode.INVALID_OTP_CODE)
 
-        expected_hash = _hash_otp_code(payload.email, payload.purpose, payload.code)
-        if not hmac.compare_digest(otp_row.code_hash, expected_hash):
-            otp_row.attempts += 1
-            if otp_row.attempts >= _OTP_MAX_ATTEMPTS:
-                otp_row.used_at = now
-            await self._session.commit()
-            raise AppError(ErrorCode.INVALID_OTP_CODE)
+            expected_hash = _hash_otp_code(payload.email, payload.purpose, payload.code)
+            if not hmac.compare_digest(otp_row.code_hash, expected_hash):
+                otp_row.attempts += 1
+                if otp_row.attempts >= _OTP_MAX_ATTEMPTS:
+                    otp_row.used_at = now
+                await self._session.commit()
+                raise AppError(ErrorCode.INVALID_OTP_CODE)
 
-        consumed = await self._auth_repo.consume_email_otp_if_unused(
-            otp_id=otp_row.id,
-            used_at=now,
-        )
-        if not consumed:
-            raise AppError(ErrorCode.INVALID_OTP_CODE)
+            consumed = await self._auth_repo.consume_email_otp_if_unused(
+                otp_id=otp_row.id,
+                used_at=now,
+            )
+            if not consumed:
+                raise AppError(ErrorCode.INVALID_OTP_CODE)
 
-        if payload.purpose == "signup":
+        if payload.purpose == "signup" or (
+            is_review_demo and await self._account_repo.get_by_email(payload.email) is None
+        ):
             existing = await self._account_repo.get_by_email(payload.email)
             if existing is not None:
                 await self._session.rollback()

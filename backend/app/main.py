@@ -17,6 +17,7 @@ from app.core.logging import configure_logging, get_logger
 from app.core.rate_limit_middleware import IpRateLimitMiddleware
 from app.export.router import router as export_router
 from app.goal.router import router as goal_router
+from app.legal.router import router as legal_router
 from app.observability.router import admin_router, flags_router
 from app.pet.router import router as pet_router
 from app.reminders.router import push_tokens_router, reminders_router
@@ -202,6 +203,7 @@ def create_app() -> FastAPI:
     async def health_check() -> HealthResponse:
         return HealthResponse(status="ok", service="pingo-backend")
 
+    application.include_router(legal_router)
     application.include_router(auth_router, prefix=settings.api_prefix)
     application.include_router(consent_router, prefix=settings.api_prefix)
     application.include_router(account_router, prefix=settings.api_prefix)

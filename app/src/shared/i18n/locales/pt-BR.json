@@ -374,6 +374,8 @@
       "language": "Idioma",
       "appearance": "Aparência",
       "soundAndHaptics": "Som e vibração",
+      "privacyPolicy": "Política de Privacidade",
+      "termsOfUse": "Termos de Uso",
       "healthNotice": "Aviso de saúde",
       "exportData": "Exportar meus dados",
       "deleteAccount": "Excluir conta",
